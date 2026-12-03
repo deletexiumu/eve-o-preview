@@ -25,6 +25,10 @@ protocol OverlayStrings: Sendable {
     var menuScrollToLatest: String { get }
     /// 复制光标下的那一条。
     var menuCopyLine: String { get }
+    /// 回复光标下的那一条：打开回复输入，语言取这一条的语言（docs/design-reply-translation.md 第 9 节）。
+    var menuReplyToLine: String { get }
+    /// 显示输入条（带勾选，对应 reply.showBar）。
+    var menuShowReplyBar: String { get }
     /// 「在浏览器中打开」子菜单（6.9 节增补）。
     var menuOpenInBrowser: String { get }
     /// 清空活动角色在这个浮窗里的列表。

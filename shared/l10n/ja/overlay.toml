@@ -7,6 +7,8 @@ emptyList = "まだメッセージはありません"
 
 menuScrollToLatest = "最新までスクロール"
 menuCopyLine = "この行をコピー"
+menuReplyToLine = "この行に返信…"
+menuShowReplyBar = "入力バーを表示"
 menuOpenInBrowser = "ブラウザで開く"
 menuClear = "リストを消去"
 menuLockLayout = "レイアウトをロック"

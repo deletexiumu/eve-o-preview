@@ -56,7 +56,7 @@ testFailed = "Failed: {reason}"
 cacheHeader = "Translation Cache"
 cacheCount = { one = "{count} entry", other = "{count} entries" }
 clearCache = "Clear Cache"
-privacyNote = { macos = "Message text from these channels is sent to the model service you choose. The key is stored only in this Mac's keychain and sent only to that service.", windows = "Message text from these channels is sent to the model service you choose. The key is stored only in this PC's Windows Credential Manager and sent only to that service." }
+privacyNote = { macos = "Message text from these channels and what you write in the input bar are sent to the model service you choose. The key is stored only in this Mac's keychain and sent only to that service.", windows = "Message text from these channels and what you write in the input bar are sent to the model service you choose. The key is stored only in this PC's Windows Credential Manager and sent only to that service." }
 costNote = "Only messages received by the active client's character are translated. Identical sentences are translated once."
 
 overlayTitle = "Translation · {character}"
@@ -65,3 +65,19 @@ statusNoLogFiles = "EVE has not written a chat log for {channels:list} on this c
 statusNoLogFilesBuiltIn = "EVE wrote no log for {channels:list}: a non-English client may skip system channels, so set EVE to English"
 pending = "translating…"
 failed = "not translated"
+
+replyPlaceholder = "Type a message, Enter to translate into {language}"
+replyPending = "Translating…"
+replyCopy = "Copy"
+replyCopied = "Copied ✓"
+replyRetry = "Retry"
+replyFailed = "Couldn't translate: {reason}"
+replyBackCheck = "Check: {text}"
+replyLanguageAuto = "Auto ({language})"
+replyHeader = "Reply Translation"
+replyShowBar = "Show input bar at the bottom of the translation overlay"
+replyHotkey = "Open reply input"
+replyAutoCopy = "Copy automatically when translated"
+replyReturnToGame = "Return to game after copying"
+replyShowBackCheck = "Show check line"
+replyHelp = "Write in your own language in the input bar and press Enter: it is translated into the language used in the channel and copied. Go back to the game, paste and send. The app never types anything into the game for you."

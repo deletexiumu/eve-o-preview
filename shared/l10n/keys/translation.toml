@@ -209,3 +209,53 @@ doc = "等待翻译的状态词。"
 
 [TranslationStrings.failed]
 doc = "翻译失败的状态词。"
+
+[TranslationStrings.replyPlaceholder]
+section = "回复翻译"
+doc = "回复输入条的占位文字，附要译成的语言名（docs/design-reply-translation.md 第 9 节）。"
+params = ["_ language: String"]
+
+[TranslationStrings.replyPending]
+doc = "回复卡片：翻译中。"
+
+[TranslationStrings.replyCopy]
+doc = "回复卡片的「复制」按钮。"
+
+[TranslationStrings.replyCopied]
+doc = "回复卡片：已复制到剪贴板（各语言保留末尾的「 ✓」）。"
+
+[TranslationStrings.replyRetry]
+doc = "回复卡片的「重试」按钮。"
+
+[TranslationStrings.replyFailed]
+doc = "回复卡片：没译出来，附原因（沿用翻译失败的原因文字）。"
+params = ["_ reason: String"]
+
+[TranslationStrings.replyBackCheck]
+doc = "回复卡片的核对行：译文再译回用户语言的意思。"
+params = ["_ text: String"]
+
+[TranslationStrings.replyLanguageAuto]
+doc = "输入条语言菜单的「自动」项，附自动选出的语言名。"
+params = ["_ language: String"]
+
+[TranslationStrings.replyHeader]
+doc = "「翻译」页回复翻译一组的标题。"
+
+[TranslationStrings.replyShowBar]
+doc = "开关：在翻译浮窗底部显示输入条（reply.showBar）。"
+
+[TranslationStrings.replyHotkey]
+doc = "热键：打开回复输入（hotkeys.replyInput）。"
+
+[TranslationStrings.replyAutoCopy]
+doc = "开关：译好后自动复制（reply.autoCopy）。"
+
+[TranslationStrings.replyReturnToGame]
+doc = "开关：复制后回到游戏（reply.returnToGame，autoCopy 关着时置灰）。"
+
+[TranslationStrings.replyShowBackCheck]
+doc = "开关：显示核对行（reply.showBackCheck）。"
+
+[TranslationStrings.replyHelp]
+doc = "回复翻译一组的说明文字。"

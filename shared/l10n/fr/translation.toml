@@ -56,7 +56,7 @@ testFailed = "Échec : {reason}"
 cacheHeader = "Cache des traductions"
 cacheCount = { one = "{count} entrée", other = "{count} entrées" }
 clearCache = "Vider le cache"
-privacyNote = { macos = "Le texte des messages de ces canaux est envoyé au service de modèle que vous choisissez. La clé est conservée uniquement dans le trousseau de ce Mac et envoyée uniquement à ce service.", windows = "Le texte des messages de ces canaux est envoyé au service de modèle choisi. La clé est stockée uniquement dans le Gestionnaire d'identification Windows de ce PC et n'est envoyée qu'à ce service." }
+privacyNote = { macos = "Le texte des messages de ces canaux et ce que vous écrivez dans la barre de saisie sont envoyés au service de modèle que vous choisissez. La clé est conservée uniquement dans le trousseau de ce Mac et envoyée uniquement à ce service.", windows = "Le texte des messages de ces canaux et ce que vous écrivez dans la barre de saisie sont envoyés au service de modèle choisi. La clé est stockée uniquement dans le Gestionnaire d'identification Windows de ce PC et n'est envoyée qu'à ce service." }
 costNote = "Seuls les messages reçus par le personnage du client actif sont traduits. Les phrases identiques ne sont traduites qu'une fois."
 
 overlayTitle = "Traduction · {character}"
@@ -65,3 +65,19 @@ statusNoLogFiles = "EVE n'a écrit aucun journal de discussion {channels:list} p
 statusNoLogFilesBuiltIn = "EVE n'écrit pas de journal {channels:list} : un client non anglais peut ignorer les canaux système, passez EVE en English"
 pending = "traduction…"
 failed = "non traduit"
+
+replyPlaceholder = "Saisissez un message, Enter pour traduire en {language}"
+replyPending = "Traduction…"
+replyCopy = "Copier"
+replyCopied = "Copié ✓"
+replyRetry = "Réessayer"
+replyFailed = "Traduction impossible : {reason}"
+replyBackCheck = "Vérification : {text}"
+replyLanguageAuto = "Auto ({language})"
+replyHeader = "Traduction des réponses"
+replyShowBar = "Afficher la barre de saisie en bas de la superposition de traduction"
+replyHotkey = "Ouvrir la saisie de réponse"
+replyAutoCopy = "Copier automatiquement après la traduction"
+replyReturnToGame = "Revenir au jeu après la copie"
+replyShowBackCheck = "Afficher la ligne de vérification"
+replyHelp = "Écrivez dans votre langue dans la barre de saisie et appuyez sur Enter : le texte est traduit dans la langue de votre interlocuteur sur le canal et copié. Revenez au jeu, collez et envoyez. L'application ne saisit jamais rien dans le jeu à votre place."

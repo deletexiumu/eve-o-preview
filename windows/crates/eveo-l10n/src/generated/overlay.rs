@@ -22,6 +22,10 @@ pub trait OverlayStrings: Sync {
     fn menu_scroll_to_latest(&self) -> &'static str;
     /// 复制光标下的那一条。
     fn menu_copy_line(&self) -> &'static str;
+    /// 回复光标下的那一条：打开回复输入，语言取这一条的语言（docs/design-reply-translation.md 第 9 节）。
+    fn menu_reply_to_line(&self) -> &'static str;
+    /// 显示输入条（带勾选，对应 reply.showBar）。
+    fn menu_show_reply_bar(&self) -> &'static str;
     /// 「在浏览器中打开」子菜单（6.9 节增补）。
     fn menu_open_in_browser(&self) -> &'static str;
     /// 清空活动角色在这个浮窗里的列表。
@@ -115,6 +119,12 @@ impl OverlayStrings for OverlayStringsEn {
     }
     fn menu_copy_line(&self) -> &'static str {
         "Copy This Line"
+    }
+    fn menu_reply_to_line(&self) -> &'static str {
+        "Reply to This Line…"
+    }
+    fn menu_show_reply_bar(&self) -> &'static str {
+        "Show Input Bar"
     }
     fn menu_open_in_browser(&self) -> &'static str {
         "Open in Browser"
@@ -244,6 +254,12 @@ impl OverlayStrings for OverlayStringsZh {
     }
     fn menu_copy_line(&self) -> &'static str {
         "复制这一条"
+    }
+    fn menu_reply_to_line(&self) -> &'static str {
+        "回复这一条…"
+    }
+    fn menu_show_reply_bar(&self) -> &'static str {
+        "显示输入条"
     }
     fn menu_open_in_browser(&self) -> &'static str {
         "在浏览器中打开"
@@ -375,6 +391,12 @@ impl OverlayStrings for OverlayStringsRu {
     fn menu_copy_line(&self) -> &'static str {
         "Копировать эту строку"
     }
+    fn menu_reply_to_line(&self) -> &'static str {
+        "Ответить на эту строку…"
+    }
+    fn menu_show_reply_bar(&self) -> &'static str {
+        "Показывать строку ввода"
+    }
     fn menu_open_in_browser(&self) -> &'static str {
         "Открыть в браузере"
     }
@@ -505,6 +527,12 @@ impl OverlayStrings for OverlayStringsJa {
     fn menu_copy_line(&self) -> &'static str {
         "この行をコピー"
     }
+    fn menu_reply_to_line(&self) -> &'static str {
+        "この行に返信…"
+    }
+    fn menu_show_reply_bar(&self) -> &'static str {
+        "入力バーを表示"
+    }
     fn menu_open_in_browser(&self) -> &'static str {
         "ブラウザで開く"
     }
@@ -630,6 +658,12 @@ impl OverlayStrings for OverlayStringsKo {
     }
     fn menu_copy_line(&self) -> &'static str {
         "이 줄 복사"
+    }
+    fn menu_reply_to_line(&self) -> &'static str {
+        "이 줄에 답장…"
+    }
+    fn menu_show_reply_bar(&self) -> &'static str {
+        "입력 바 표시"
     }
     fn menu_open_in_browser(&self) -> &'static str {
         "브라우저에서 열기"
@@ -760,6 +794,12 @@ impl OverlayStrings for OverlayStringsFr {
     fn menu_copy_line(&self) -> &'static str {
         "Copier cette ligne"
     }
+    fn menu_reply_to_line(&self) -> &'static str {
+        "Répondre à cette ligne…"
+    }
+    fn menu_show_reply_bar(&self) -> &'static str {
+        "Afficher la barre de saisie"
+    }
     fn menu_open_in_browser(&self) -> &'static str {
         "Ouvrir dans le navigateur"
     }
@@ -888,6 +928,12 @@ impl OverlayStrings for OverlayStringsDe {
     }
     fn menu_copy_line(&self) -> &'static str {
         "Diese Zeile kopieren"
+    }
+    fn menu_reply_to_line(&self) -> &'static str {
+        "Auf diese Zeile antworten …"
+    }
+    fn menu_show_reply_bar(&self) -> &'static str {
+        "Eingabeleiste anzeigen"
     }
     fn menu_open_in_browser(&self) -> &'static str {
         "Im Browser öffnen"
@@ -1020,6 +1066,12 @@ impl OverlayStrings for OverlayStringsEs {
     }
     fn menu_copy_line(&self) -> &'static str {
         "Copiar esta línea"
+    }
+    fn menu_reply_to_line(&self) -> &'static str {
+        "Responder a esta línea…"
+    }
+    fn menu_show_reply_bar(&self) -> &'static str {
+        "Mostrar barra de entrada"
     }
     fn menu_open_in_browser(&self) -> &'static str {
         "Abrir en el navegador"

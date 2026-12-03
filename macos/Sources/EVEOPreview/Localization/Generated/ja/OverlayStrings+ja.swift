@@ -14,6 +14,8 @@ struct OverlayStringsJA: OverlayStrings {
     // MARK: 浮窗的右键菜单
     var menuScrollToLatest: String { "最新までスクロール" }
     var menuCopyLine: String { "この行をコピー" }
+    var menuReplyToLine: String { "この行に返信…" }
+    var menuShowReplyBar: String { "入力バーを表示" }
     var menuOpenInBrowser: String { "ブラウザで開く" }
     var menuClear: String { "リストを消去" }
     var menuLockLayout: String { "レイアウトをロック" }

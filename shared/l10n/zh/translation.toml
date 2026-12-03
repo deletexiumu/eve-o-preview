@@ -56,7 +56,7 @@ testFailed = "失败：{reason}"
 cacheHeader = "译文缓存"
 cacheCount = "{count} 条"
 clearCache = "清空缓存"
-privacyNote = { macos = "翻译时，频道里的消息正文会发给你选择的模型服务。Key 只保存在本机的钥匙串里，只发给这个服务。", windows = "翻译时，频道里的消息正文会发给你选择的模型服务。Key 只保存在本机的 Windows 凭据管理器里，只发给这个服务。" }
+privacyNote = { macos = "翻译时，频道里的消息正文和你在输入条里写的内容会发给你选择的模型服务。Key 只保存在本机的钥匙串里，只发给这个服务。", windows = "翻译时，频道里的消息正文和你在输入条里写的内容会发给你选择的模型服务。Key 只保存在本机的 Windows 凭据管理器里，只发给这个服务。" }
 costNote = "只翻译活动客户端的角色收到的消息。相同的句子只翻译一次。"
 
 overlayTitle = "翻译 · {character}"
@@ -65,3 +65,19 @@ statusNoLogFiles = "近 48 小时 EVE 没有写入这个角色在{channels:list_
 statusNoLogFilesBuiltIn = "EVE 没有写{channels:list_cjk}的日志：非英文客户端可能不写系统频道，可把 EVE 语言改为 English"
 pending = "翻译中…"
 failed = "未翻译"
+
+replyPlaceholder = "输入内容，Enter 翻译成{language}"
+replyPending = "翻译中…"
+replyCopy = "复制"
+replyCopied = "已复制 ✓"
+replyRetry = "重试"
+replyFailed = "没译出来：{reason}"
+replyBackCheck = "核对：{text}"
+replyLanguageAuto = "自动（{language}）"
+replyHeader = "回复翻译"
+replyShowBar = "在翻译浮窗底部显示输入条"
+replyHotkey = "打开回复输入"
+replyAutoCopy = "译好后自动复制"
+replyReturnToGame = "复制后回到游戏"
+replyShowBackCheck = "显示核对行"
+replyHelp = "在输入条里写你的语言，按 Enter 译成频道里对方的语言并复制，回到游戏粘贴发送。应用不会替你向游戏输入任何内容。"

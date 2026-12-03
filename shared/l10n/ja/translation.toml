@@ -56,7 +56,7 @@ testFailed = "失敗：{reason}"
 cacheHeader = "翻訳キャッシュ"
 cacheCount = "{count} 件"
 clearCache = "キャッシュを消去"
-privacyNote = { macos = "これらのチャンネルのメッセージ本文は、選択したモデルサービスに送信されます。キーはこの Mac のキーチェーンにのみ保存され、そのサービスにのみ送信されます。", windows = "翻訳するとき、これらのチャンネルのメッセージ本文は選んだモデルサービスに送られます。キーはこの PC の Windows 資格情報マネージャーにだけ保存され、そのサービスにだけ送られます。" }
+privacyNote = { macos = "これらのチャンネルのメッセージ本文と入力バーに書いた内容は、選択したモデルサービスに送信されます。キーはこの Mac のキーチェーンにのみ保存され、そのサービスにのみ送信されます。", windows = "翻訳するとき、これらのチャンネルのメッセージ本文と入力バーに書いた内容は選んだモデルサービスに送られます。キーはこの PC の Windows 資格情報マネージャーにだけ保存され、そのサービスにだけ送られます。" }
 costNote = "アクティブなクライアントのキャラクターが受け取ったメッセージだけを翻訳します。同じ文は一度だけ翻訳します。"
 
 overlayTitle = "翻訳 · {character}"
@@ -65,3 +65,19 @@ statusNoLogFiles = "直近 48 時間、EVE はこのキャラクターの{channe
 statusNoLogFilesBuiltIn = "EVE が{channels:list_cjk}のログを書いていません。英語以外のクライアントはシステムチャンネルを書かないことがあるため、EVE の言語を English に"
 pending = "翻訳中…"
 failed = "未翻訳"
+
+replyPlaceholder = "内容を入力、Enter で{language}に翻訳"
+replyPending = "翻訳中…"
+replyCopy = "コピー"
+replyCopied = "コピーしました ✓"
+replyRetry = "再試行"
+replyFailed = "翻訳できませんでした：{reason}"
+replyBackCheck = "確認：{text}"
+replyLanguageAuto = "自動（{language}）"
+replyHeader = "返信の翻訳"
+replyShowBar = "翻訳オーバーレイの下に入力バーを表示"
+replyHotkey = "返信入力を開く"
+replyAutoCopy = "翻訳したら自動でコピー"
+replyReturnToGame = "コピー後にゲームへ戻る"
+replyShowBackCheck = "確認行を表示"
+replyHelp = "入力バーに自分の言語で書き、Enter を押すとチャンネルの相手の言語に翻訳してコピーします。ゲームに戻って貼り付けて送信してください。アプリがゲームに代わりに入力することはありません。"

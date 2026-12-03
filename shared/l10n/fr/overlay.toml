@@ -7,6 +7,8 @@ emptyList = "Aucun message pour l’instant"
 
 menuScrollToLatest = "Faire défiler jusqu’au plus récent"
 menuCopyLine = "Copier cette ligne"
+menuReplyToLine = "Répondre à cette ligne…"
+menuShowReplyBar = "Afficher la barre de saisie"
 menuOpenInBrowser = "Ouvrir dans le navigateur"
 menuClear = "Vider la liste"
 menuLockLayout = "Verrouiller la disposition"

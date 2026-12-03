@@ -20,6 +20,8 @@ struct OverlayStringsRU: OverlayStrings {
     // MARK: 浮窗的右键菜单
     var menuScrollToLatest: String { "Прокрутить к последним" }
     var menuCopyLine: String { "Копировать эту строку" }
+    var menuReplyToLine: String { "Ответить на эту строку…" }
+    var menuShowReplyBar: String { "Показывать строку ввода" }
     var menuOpenInBrowser: String { "Открыть в браузере" }
     var menuClear: String { "Очистить список" }
     var menuLockLayout: String { "Закрепить расположение" }

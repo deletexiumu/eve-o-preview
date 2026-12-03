@@ -14,6 +14,8 @@ struct OverlayStringsKO: OverlayStrings {
     // MARK: 浮窗的右键菜单
     var menuScrollToLatest: String { "최신으로 스크롤" }
     var menuCopyLine: String { "이 줄 복사" }
+    var menuReplyToLine: String { "이 줄에 답장…" }
+    var menuShowReplyBar: String { "입력 바 표시" }
     var menuOpenInBrowser: String { "브라우저에서 열기" }
     var menuClear: String { "목록 지우기" }
     var menuLockLayout: String { "레이아웃 잠금" }

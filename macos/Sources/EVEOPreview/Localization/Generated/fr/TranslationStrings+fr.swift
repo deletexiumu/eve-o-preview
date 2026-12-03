@@ -72,7 +72,7 @@ struct TranslationStringsFR: TranslationStrings {
         }
     }
     var clearCache: String { "Vider le cache" }
-    var privacyNote: String { "Le texte des messages de ces canaux est envoyé au service de modèle que vous choisissez. La clé est conservée uniquement dans le trousseau de ce Mac et envoyée uniquement à ce service." }
+    var privacyNote: String { "Le texte des messages de ces canaux et ce que vous écrivez dans la barre de saisie sont envoyés au service de modèle que vous choisissez. La clé est conservée uniquement dans le trousseau de ce Mac et envoyée uniquement à ce service." }
     var costNote: String { "Seuls les messages reçus par le personnage du client actif sont traduits. Les phrases identiques ne sont traduites qu'une fois." }
     // MARK: 浮窗
     func overlayTitle(_ character: String) -> String { "Traduction · \(character)" }
@@ -81,4 +81,20 @@ struct TranslationStringsFR: TranslationStrings {
     func statusNoLogFilesBuiltIn(_ channels: [String]) -> String { "EVE n'écrit pas de journal \(channels.joined(separator: ", ")) : un client non anglais peut ignorer les canaux système, passez EVE en English" }
     var pending: String { "traduction…" }
     var failed: String { "non traduit" }
+    // MARK: 回复翻译
+    func replyPlaceholder(_ language: String) -> String { "Saisissez un message, Enter pour traduire en \(language)" }
+    var replyPending: String { "Traduction…" }
+    var replyCopy: String { "Copier" }
+    var replyCopied: String { "Copié ✓" }
+    var replyRetry: String { "Réessayer" }
+    func replyFailed(_ reason: String) -> String { "Traduction impossible : \(reason)" }
+    func replyBackCheck(_ text: String) -> String { "Vérification : \(text)" }
+    func replyLanguageAuto(_ language: String) -> String { "Auto (\(language))" }
+    var replyHeader: String { "Traduction des réponses" }
+    var replyShowBar: String { "Afficher la barre de saisie en bas de la superposition de traduction" }
+    var replyHotkey: String { "Ouvrir la saisie de réponse" }
+    var replyAutoCopy: String { "Copier automatiquement après la traduction" }
+    var replyReturnToGame: String { "Revenir au jeu après la copie" }
+    var replyShowBackCheck: String { "Afficher la ligne de vérification" }
+    var replyHelp: String { "Écrivez dans votre langue dans la barre de saisie et appuyez sur Enter : le texte est traduit dans la langue de votre interlocuteur sur le canal et copié. Revenez au jeu, collez et envoyez. L'application ne saisit jamais rien dans le jeu à votre place." }
 }

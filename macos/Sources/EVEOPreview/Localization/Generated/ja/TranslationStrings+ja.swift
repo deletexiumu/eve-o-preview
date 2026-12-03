@@ -67,7 +67,7 @@ struct TranslationStringsJA: TranslationStrings {
     var cacheHeader: String { "翻訳キャッシュ" }
     func cacheCount(_ count: Int) -> String { "\(count) 件" }
     var clearCache: String { "キャッシュを消去" }
-    var privacyNote: String { "これらのチャンネルのメッセージ本文は、選択したモデルサービスに送信されます。キーはこの Mac のキーチェーンにのみ保存され、そのサービスにのみ送信されます。" }
+    var privacyNote: String { "これらのチャンネルのメッセージ本文と入力バーに書いた内容は、選択したモデルサービスに送信されます。キーはこの Mac のキーチェーンにのみ保存され、そのサービスにのみ送信されます。" }
     var costNote: String { "アクティブなクライアントのキャラクターが受け取ったメッセージだけを翻訳します。同じ文は一度だけ翻訳します。" }
     // MARK: 浮窗
     func overlayTitle(_ character: String) -> String { "翻訳 · \(character)" }
@@ -76,4 +76,20 @@ struct TranslationStringsJA: TranslationStrings {
     func statusNoLogFilesBuiltIn(_ channels: [String]) -> String { "EVE が\(channels.map { "「\($0)」" }.joined(separator: "、"))のログを書いていません。英語以外のクライアントはシステムチャンネルを書かないことがあるため、EVE の言語を English に" }
     var pending: String { "翻訳中…" }
     var failed: String { "未翻訳" }
+    // MARK: 回复翻译
+    func replyPlaceholder(_ language: String) -> String { "内容を入力、Enter で\(language)に翻訳" }
+    var replyPending: String { "翻訳中…" }
+    var replyCopy: String { "コピー" }
+    var replyCopied: String { "コピーしました ✓" }
+    var replyRetry: String { "再試行" }
+    func replyFailed(_ reason: String) -> String { "翻訳できませんでした：\(reason)" }
+    func replyBackCheck(_ text: String) -> String { "確認：\(text)" }
+    func replyLanguageAuto(_ language: String) -> String { "自動（\(language)）" }
+    var replyHeader: String { "返信の翻訳" }
+    var replyShowBar: String { "翻訳オーバーレイの下に入力バーを表示" }
+    var replyHotkey: String { "返信入力を開く" }
+    var replyAutoCopy: String { "翻訳したら自動でコピー" }
+    var replyReturnToGame: String { "コピー後にゲームへ戻る" }
+    var replyShowBackCheck: String { "確認行を表示" }
+    var replyHelp: String { "入力バーに自分の言語で書き、Enter を押すとチャンネルの相手の言語に翻訳してコピーします。ゲームに戻って貼り付けて送信してください。アプリがゲームに代わりに入力することはありません。" }
 }
