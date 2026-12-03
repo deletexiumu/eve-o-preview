@@ -18,6 +18,8 @@ public enum HotkeyAction: Sendable, Hashable {
     case toggleHideAll
     /// 最小化全部客户端。
     case minimizeAll
+    /// 打开（或在编辑时取消）回复翻译的输入（docs/design-reply-translation.md 7.5 节）。
+    case replyInput
 }
 
 /// 一条要注册的热键绑定。
@@ -81,7 +83,7 @@ public struct HotkeyPlan: Sendable, Equatable {
 public enum HotkeyPlanner {
     /// 由配置方案得出要注册的绑定与问题。
     ///
-    /// - 遍历顺序：`hotkeys.toggleHideAll`、`minimizeAll`、`cycleLoginClients`，然后按 `cycleGroups`
+    /// - 遍历顺序：`hotkeys.toggleHideAll`、`minimizeAll`、`cycleLoginClients`、`replyInput`，然后按 `cycleGroups`
     ///   的顺序（每组先前进后后退），最后是按角色名排序的 `characterHotkeys`
     ///   （Swift 字符串的默认顺序，即按 Unicode 码位，大写字母排在小写字母之前）。
     /// - 每条字符串依次检查：`HotkeySpec` 无法解析记 `unparsable`；键盘触发键是系统保留记
@@ -94,6 +96,8 @@ public enum HotkeyPlanner {
         builder.add(profile.hotkeys.toggleHideAll, action: .toggleHideAll)
         builder.add(profile.hotkeys.minimizeAll, action: .minimizeAll)
         builder.add(profile.hotkeys.cycleLoginClients, action: .cycleLoginClients)
+        // 回复输入排在三个全局热键之后、循环组之前：已有热键的相对顺序与编号不变。
+        builder.add(profile.hotkeys.replyInput, action: .replyInput)
         for group in profile.cycleGroups {
             builder.add(group.forwardHotkeys, action: .cycle(groupID: group.id, direction: .forward))
             builder.add(group.backwardHotkeys, action: .cycle(groupID: group.id, direction: .backward))

@@ -113,7 +113,7 @@ struct ConfigCodableTests {
         #expect(Set(try #require(object["capture"] as? [String: Any]).keys) == ["frameRate", "titleBarCropHeight"])
         #expect(Set(try #require(object["loginPosition"] as? [String: Any]).keys) == ["x", "y"])
         #expect(Set(try #require(object["hotkeys"] as? [String: Any]).keys)
-            == ["toggleHideAll", "minimizeAll", "cycleLoginClients"])
+            == ["toggleHideAll", "minimizeAll", "cycleLoginClients", "replyInput"])
         let group = try #require((object["cycleGroups"] as? [[String: Any]])?.first)
         #expect(Set(group.keys) == ["id", "name", "forwardHotkeys", "backwardHotkeys", "members"])
     }
@@ -345,7 +345,9 @@ struct ChatConfigCodableTests {
         #expect(Set((overlay["frame"] as? [String: Any])?.keys ?? [:].keys) == ["x", "y", "width", "height"])
         let translation = try #require(object["translation"] as? [String: Any])
         #expect(Set(translation.keys) == ["enabled", "channels", "targetLanguage", "showOriginal", "foreignOnly",
-                                          "overlay"])
+                                          "overlay", "reply"])
+        let reply = try #require(translation["reply"] as? [String: Any])
+        #expect(Set(reply.keys) == ["showBar", "autoCopy", "returnToGame", "showBackCheck", "targets"])
         let general = try jsonObject(GeneralSettings())
         let endpoint = try #require(general["translationEndpoint"] as? [String: Any])
         #expect(Set(endpoint.keys) == ["provider", "baseURL", "model"])

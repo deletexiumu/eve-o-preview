@@ -29,7 +29,8 @@ public enum ConfigValidator {
     ///   `eveLogDirectory` 去掉首尾空白后是空串时改成 nil（反馈文档 3.2 节）。
     /// - `general.logLevel` 不是 info 或 debug 时改成 info（v1.1 设计 3.1 节）。
     /// - 预警与翻译：数值夹到范围内，频道去重与截断，空的参考星系改成 nil，不可用的浮窗 frame 改成 nil，
-    ///   接口地址与模型名去掉首尾空白（docs/macos/design-intel-translate.md 3.2 节）。
+    ///   接口地址与模型名去掉首尾空白（docs/macos/design-intel-translate.md 3.2 节）；
+    ///   回复翻译的语言表去掉无效项，至多留 32 项（docs/design-reply-translation.md 2 节）。
     /// - 配置方案的 id 为空或重复时换新 UUID；名称去掉首尾空白，为空时用 `Profile`，
     ///   超长时截断，不区分大小写重名时追加 ` 2`、` 3` 等序号。循环组 id 同理。
     /// - 没有配置方案时补一个 `Default`；activeProfileID 无效时取第一个配置方案。
@@ -244,11 +245,31 @@ public enum ConfigValidator {
         normalizeOverlayPanel(&intel.overlay, path: "\(path).overlay", fixer: &fixer)
     }
 
-    /// 改正翻译设置：频道与浮窗。目标语言已在解码时由宽松解码兜底。
+    /// 改正翻译设置：频道、浮窗与回复翻译的语言表。目标语言已在解码时由宽松解码兜底。
     private static func normalizeTranslation(_ translation: inout TranslationSettings, path: String,
                                              fixer: inout FieldFixer) {
         normalizeChannels(&translation.channels, path: "\(path).channels", fixer: &fixer)
         normalizeOverlayPanel(&translation.overlay, path: "\(path).overlay", fixer: &fixer)
+        normalizeReplyTargets(&translation.reply.targets, path: "\(path).reply.targets", fixer: &fixer)
+    }
+
+    /// 改正回复翻译的「频道键 → 回复语言」表（docs/design-reply-translation.md 2 节）：
+    /// 值经 `ReplyTargetRules.normalize` 后为空的丢掉；键去首尾空白后为空的丢掉；先去掉无效项，
+    /// 超过 32 项时再按键的 Unicode 码位字典序留前 32 项。留下的项原样保留（键与值都不改写），
+    /// 所以合法的表校验后不变。
+    private static func normalizeReplyTargets(_ targets: inout [String: String], path: String,
+                                              fixer: inout FieldFixer) {
+        let valid = targets.filter { key, code in
+            !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ReplyTargetRules.normalize(code) != nil
+        }
+        // 与 Windows 的 BTreeMap 相同：按码位比较，不用 Swift 字符串的默认顺序（它按字素与规范等价比较）。
+        let kept = valid.keys.sorted { lhs, rhs in
+            lhs.unicodeScalars.map(\.value).lexicographicallyPrecedes(rhs.unicodeScalars.map(\.value))
+        }.prefix(ReplySettings.maxTargets)
+        let result = Dictionary(uniqueKeysWithValues: kept.map { ($0, valid[$0] ?? "") })
+        guard result != targets else { return }
+        targets = result
+        fixer.record(path)
     }
 
     /// 改正频道列表（第 3、4 条）：名字去掉首尾空白；空白的 id 改成 nil；名字与 id 都空的项、私聊频道的项删除；

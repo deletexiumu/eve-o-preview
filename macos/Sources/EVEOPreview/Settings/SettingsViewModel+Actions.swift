@@ -243,6 +243,7 @@ extension SettingsViewModel {
         case .toggleHideAll: return L10n.hotkeys.hotkeyToggleHideAll
         case .minimizeAll: return L10n.hotkeys.hotkeyMinimizeAll
         case .cycleLoginClients: return L10n.hotkeys.hotkeyCycleLogin
+        case .replyInput: return L10n.translation.replyHotkey
         case .activateCharacter(let name): return name
         case .cycle(let groupID, let direction):
             let name = profile.cycleGroups.first { $0.id == groupID }?.name ?? groupID
