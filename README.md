@@ -47,7 +47,7 @@ The rest of this document describes the macOS app.
 - Cycle groups: forward and backward hotkeys, skip for the current session; per-character hotkeys; a hotkey to cycle through login-screen clients; Hide All and Minimize All hotkeys. Hotkeys can use the middle and side mouse buttons, and each hotkey can be global or EVE-only.
 - Combat alerts (off by default): reads the game logs and flashes a character's thumbnail when that character is attacked.
 - Intel overlay (off by default): reads the chat logs of the intel channels you choose and shows, for the character in the EVE window in front, which systems hostiles are reported in, how many jumps away they are, how many there are and which ships (see [Intel overlay](#intel-overlay)).
-- Chat translation overlay (off by default): translates messages in other languages from the channels you choose into your language, using a model service you choose with your own API key (see [Chat translation](#chat-translation)).
+- Chat translation overlay (off by default): translates messages in other languages from the channels you choose into your language, using a model service you choose with your own API key; an input bar at the bottom translates what you write into the channel's language and copies it for you to paste (see [Chat translation](#chat-translation)).
 - Profiles: create, clone, rename, delete and switch.
 - Updates: checks GitHub for new releases and installs them from inside the app after verifying the download and its code signature (see [Updates](#updates)).
 - Problem reports: builds a redacted diagnostics zip and opens a prefilled GitHub issue; after an unexpected quit, the next launch offers to report it (see [Reporting a problem](#reporting-a-problem)).
@@ -191,6 +191,16 @@ Turn it on with "Show translation overlay" on the Translation page, or with "Sho
 - Requests use your account with the service you choose and may cost money.
 - After a rebuild with a different signature, macOS may ask for permission to read the Keychain item when you click "Test" or "Retry Now". Reads in the background are designed not to show this prompt; the status line asks you to save the key again instead. This still has to be checked by hand after a real rebuild.
 
+Replying in their language: the translation overlay has an input bar at the bottom. Click it, write in your own language and press Enter. The text is translated into the language the others in the channel use, shown in a card above the bar and copied to the clipboard; go back to the game, paste and send. The app never types anything into the game or sends anything for you.
+
+- Reply language: automatic by default, the language used most in the latest translated messages (English if there are none). "Reply to This Line…" in the right-click menu replies in that line's language. The language button on the right of the bar, such as "→ RU ▾", chooses a language for the channel; "Auto" goes back to automatic.
+- Game terms: system, region and ship names become their official names in the reply language, and a built-in glossary of player slang turns, for example, 诱导 or 蹲门 into "cyno" or "gate camp". The model decides from the context whether a word is meant as a term.
+- Below the translation, a "Check" line translates it back into your language so you can confirm the meaning.
+- The card has "Copy" and × to dismiss it; click the translation to edit your text and translate again. If translation fails, the card says why and offers "Retry".
+- While you type, the keyboard goes to the input bar instead of the game. Enter translates and Esc cancels; while an input method is composing, Enter and Esc go to the input method. Clicking elsewhere stops typing and keeps what you wrote.
+- The "Reply Translation" group on the Translation page has "Show input bar at the bottom of the translation overlay", a hotkey to "Open reply input" while the overlay is shown, "Copy automatically when translated", "Return to game after copying" and "Show check line".
+- Replies use the same service and key as chat translation; each reply is one request and may cost money. When your message appears in the chat log, its translation comes from the cache and is not sent again.
+
 ### Overlay gestures
 
 The intel and translation overlays are separate panels that behave like thumbnails: they never take focus, appear on all Spaces, and show only the character of the EVE window in front, switching content as soon as you switch clients. Clicks do not pass through to the game. The newest message is at the bottom and the list stays there. When you scroll up, the list stops following new messages and a bar at the bottom shows "N new"; click it to return to the latest.
@@ -203,8 +213,10 @@ The intel and translation overlays are separate panels that behave like thumbnai
 | Temporarily disable snapping | Hold Shift while dragging |
 | Open the menu | Right-click (moving less than 4 points between press and release) |
 | Return to the latest | Click the "N new" bar |
+| Type a reply (translation overlay) | Click the input bar |
+| Choose the reply language | Click the language button on the right of the input bar |
 
-The right-click menu offers Scroll to Latest, Copy This Line, Open in Browser (only on lines with links), Clear List, Lock Layout, Reset Position and Size, Hide This Overlay and Open Settings…. "Background Opacity" (20%–100%, background only; text stays opaque) and "Font Size" (10–24 points) are on each feature's page. "Lock layout" and "Hide thumbnails when EVE is not in front" also apply to the overlays; Hide All applies to thumbnails only.
+The right-click menu offers Scroll to Latest, Copy This Line, Reply to This Line… (translation overlay only), Open in Browser (only on lines with links), Clear List, Show Input Bar (translation overlay only), Lock Layout, Reset Position and Size, Hide This Overlay and Open Settings…. "Background Opacity" (20%–100%, background only; text stays opaque) and "Font Size" (10–24 points) are on each feature's page. "Lock layout" and "Hide thumbnails when EVE is not in front" also apply to the overlays; Hide All applies to thumbnails only.
 
 ### Menu bar
 
@@ -242,7 +254,7 @@ The requests carry only the app version in the `User-Agent` header, a fixed `Acc
 The intel and translation overlays read the chat logs and game logs only; they never write to them, and private conversations are never read. Two optional features connect to other services:
 
 - Pilot name checks: "Check pilot names online (ESI)" is on by default once you turn on the intel overlay. When an intel message received by the active character contains pilot names of two or more words that run together, the app sends those words, alone and in combinations of up to three, to CCP's ESI at `esi.evetech.net/universe/ids`. It does not send the sender, the channel or the rest of the message; your own character names are included only if someone typed them into an intel message. A name that stands alone as one word is never looked up. CCP sees your IP address and the `User-Agent` header, which contains the app version and the project URL. Turn the setting off on the Intel page to stop these requests. The app itself never contacts zKillboard: "Open in Browser" opens a character's zKillboard page in your browser, with only the character ID in the address.
-- Chat translation (off by default): the text of messages received by the active client's character in your translation channels is sent to the model service chosen on the Translation page, together with the official names of the systems and ships they mention. Sender and channel names are not sent; "Test" sends one fixed sample sentence. The API key is stored only in the macOS Keychain, under the service `io.github.deletexiumu.eveopreview-macos.translation` with one item per service, and is sent only to that service. It never appears in the configuration file, the logs or problem reports. Public addresses must use `https`; `http` is accepted only for this Mac or the local network, for example Ollama. What the service does with the text is governed by its own terms.
+- Chat translation (off by default): the text of messages received by the active client's character in your translation channels is sent to the model service chosen on the Translation page, together with the official names of the systems and ships they mention. Sender and channel names are not sent; "Test" sends one fixed sample sentence. What you write in the input bar is also sent to that service, together with the names of the game terms it may contain; the app only copies the result to the clipboard and never types into the game. The API key is stored only in the macOS Keychain, under the service `io.github.deletexiumu.eveopreview-macos.translation` with one item per service, and is sent only to that service. It never appears in the configuration file, the logs or problem reports. Public addresses must use `https`; `http` is accepted only for this Mac or the local network, for example Ollama. What the service does with the text is governed by its own terms.
 
 Problem reports contain the settings of these features as numbers and switches (such as the channel count and the chosen service), but no channel names, system names, API addresses, model names, pilot names, chat text or keys.
 
