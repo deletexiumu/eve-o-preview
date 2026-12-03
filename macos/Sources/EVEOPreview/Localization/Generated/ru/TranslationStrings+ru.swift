@@ -73,7 +73,7 @@ struct TranslationStringsRU: TranslationStrings {
         }
     }
     var clearCache: String { "Очистить кэш" }
-    var privacyNote: String { "Текст сообщений из этих каналов отправляется выбранному вами сервису модели. Ключ хранится только в связке ключей этого Mac и отправляется только этому сервису." }
+    var privacyNote: String { "Текст сообщений из этих каналов и то, что вы пишете в строке ввода, отправляются выбранному вами сервису модели. Ключ хранится только в связке ключей этого Mac и отправляется только этому сервису." }
     var costNote: String { "Переводятся только сообщения, полученные персонажем активного клиента. Одинаковые фразы переводятся один раз." }
     // MARK: 浮窗
     func overlayTitle(_ character: String) -> String { "Перевод · \(character)" }
@@ -82,4 +82,20 @@ struct TranslationStringsRU: TranslationStrings {
     func statusNoLogFilesBuiltIn(_ channels: [String]) -> String { "EVE не пишет журнал \(channels.joined(separator: ", ")): клиент не на английском может пропускать системные каналы, переключите EVE на English" }
     var pending: String { "перевод…" }
     var failed: String { "не переведено" }
+    // MARK: 回复翻译
+    func replyPlaceholder(_ language: String) -> String { "Введите текст, Enter — перевод на \(language)" }
+    var replyPending: String { "Перевод…" }
+    var replyCopy: String { "Копировать" }
+    var replyCopied: String { "Скопировано ✓" }
+    var replyRetry: String { "Повторить" }
+    func replyFailed(_ reason: String) -> String { "Не удалось перевести: \(reason)" }
+    func replyBackCheck(_ text: String) -> String { "Проверка: \(text)" }
+    func replyLanguageAuto(_ language: String) -> String { "Авто (\(language))" }
+    var replyHeader: String { "Перевод ответов" }
+    var replyShowBar: String { "Показывать строку ввода внизу оверлея перевода" }
+    var replyHotkey: String { "Открыть ввод ответа" }
+    var replyAutoCopy: String { "Копировать сразу после перевода" }
+    var replyReturnToGame: String { "Возвращаться в игру после копирования" }
+    var replyShowBackCheck: String { "Показывать строку проверки" }
+    var replyHelp: String { "Пишите в строке ввода на своём языке и нажмите Enter: текст переведётся на язык собеседника в канале и скопируется. Вернитесь в игру, вставьте и отправьте. Приложение ничего не вводит в игру за вас." }
 }

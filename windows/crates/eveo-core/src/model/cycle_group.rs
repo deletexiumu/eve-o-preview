@@ -34,6 +34,9 @@ config_struct! {
         req minimize_all: Vec<String> = Vec::new(), "minimizeAll";
         /// 在登录客户端之间循环（按 PID 升序）。
         req cycle_login_clients: Vec<String> = Vec::new(), "cycleLoginClients";
+        /// 打开回复输入（docs/design-reply-translation.md 2 节、7.5 节）。解析、规划与作用范围的规则同
+        /// toggle_hide_all；新建的配置方案也不绑定，没有一次性默认值。
+        req reply_input: Vec<String> = Vec::new(), "replyInput";
     }
 }
 

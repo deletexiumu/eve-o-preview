@@ -59,6 +59,7 @@ fn action_name(action: &HotkeyAction) -> String {
         HotkeyAction::CycleLoginClients => "cycleLoginClients".into(),
         HotkeyAction::ToggleHideAll => "toggleHideAll".into(),
         HotkeyAction::MinimizeAll => "minimizeAll".into(),
+        HotkeyAction::ReplyInput => "replyInput".into(),
     }
 }
 

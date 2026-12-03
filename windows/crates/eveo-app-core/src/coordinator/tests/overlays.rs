@@ -174,3 +174,43 @@ fn overlays_in_plan(coordinator: &Coordinator) -> ScreenRect {
         .expect("预警浮窗在规划里")
         .frame
 }
+
+/// 「打开回复输入」的热键交给应用层（回复翻译设计 7.5 节）；编辑窗口在前台时（ReplyComposing）按最后活动的
+/// 客户端仍在前台规划：「仅游戏内」的浮窗不隐藏，活动角色不变。标志没变时不重算。
+#[test]
+fn reply_hotkey_and_composing() {
+    let mut config = intel_on(true);
+    if let Some(profile) = config.active_profile_mut() {
+        profile.hotkeys.reply_input = vec!["ctrl+F15".to_owned()];
+        profile.translation.overlay.visibility = eveo_core::model::OverlayVisibility::GameOnly;
+    }
+    let mut coordinator = started(config, three_characters());
+    let id = coordinator
+        .hotkey_plan()
+        .bindings
+        .iter()
+        .find(|b| b.action == eveo_core::hotkeys::HotkeyAction::ReplyInput)
+        .map(|b| b.id)
+        .expect("回复输入的热键已规划");
+    assert_eq!(
+        coordinator.handle(Event::HotkeyFired(id), 2.0),
+        vec![Effect::ReplyInput]
+    );
+    // 在 Bravo 里玩，随后编辑窗口到了前台，前台报成其他应用（输入法窗口等）：浮窗仍可见，活动角色仍是 Bravo。
+    coordinator.handle(Event::ForegroundChanged(ForegroundOwner::Process(102)), 3.0);
+    coordinator.handle(Event::ReplyComposing(true), 3.1);
+    coordinator.handle(Event::ForegroundChanged(ForegroundOwner::Nobody), 3.2);
+    assert!(coordinator.overlay_presentations().iter().all(|p| p.is_visible));
+    assert_eq!(coordinator.active_character(), Some("Bravo"));
+    assert!(coordinator.session().is_composing_reply);
+    // 同样的标志再报一次不重算，没有任何效果。
+    assert!(coordinator.handle(Event::ReplyComposing(true), 3.3).is_empty());
+    // 收起编辑窗口后照常判断：前台不是 EVE，「仅游戏内」的翻译浮窗隐藏。
+    let effects = coordinator.handle(Event::ReplyComposing(false), 3.4);
+    let (presentations, _) = overlays_in(&effects).expect("浮窗的可见性变了");
+    let translation = presentations
+        .iter()
+        .find(|p| p.kind == OverlayKind::Translation)
+        .expect("翻译浮窗已规划");
+    assert!(!translation.is_visible);
+}

@@ -21,6 +21,8 @@ use crate::{OverlayWindow, SettingsWindow};
 
 mod overlay_sample;
 
+pub use overlay_sample::ReplySample;
+
 /// 一次截图的设定。
 #[derive(Debug, Clone)]
 pub struct ShotOptions {
@@ -234,6 +236,20 @@ pub fn settings_png(options: &ShotOptions) -> Result<Vec<u8>, String> {
 /// 内容经 OverlayView 显示，与应用里走同一条路：富文本的拼法、说明与新消息条的规则都在截图里看得到。
 /// 背景不透明度与字号取默认值（0.85、12），与新配置第一次打开时一样。
 pub fn overlay_png(options: &ShotOptions) -> Result<Vec<u8>, String> {
+    render_overlay(options, &overlay_sample::content())
+}
+
+/// 把翻译浮窗画成 PNG，底部是回复翻译 sample 状态的输入条与卡片（docs/design-reply-translation.md 7.2 节）。
+/// 其余同 overlay_png。编辑中的文字由应用层的原生编辑窗口显示，截图里只有高亮的输入条。
+pub fn reply_overlay_png(options: &ShotOptions, sample: ReplySample) -> Result<Vec<u8>, String> {
+    render_overlay(options, &overlay_sample::translation(options.language, sample))
+}
+
+/// 按 options 的尺寸与缩放建浮窗，显示 content，画在深灰底色上并编码成 PNG。
+fn render_overlay(
+    options: &ShotOptions,
+    content: &eveo_core::overlay::OverlayContent,
+) -> Result<Vec<u8>, String> {
     let window = window()?;
     window.dispatch_event(WindowEvent::ScaleFactorChanged {
         scale_factor: options.scale,
@@ -246,7 +262,7 @@ pub fn overlay_png(options: &ShotOptions) -> Result<Vec<u8>, String> {
     ui.show().map_err(|e| e.to_string())?;
     let view = crate::overlay::OverlayView::attach(ui.clone_strong(), options.language);
     view.borrow().set_appearance(0.85, 12.0);
-    view.borrow_mut().set_content(&overlay_sample::content());
+    view.borrow_mut().set_content(content);
     // 推进一次定时器，让 changed 回调（贴住底部时滚到底部）生效。
     slint::platform::update_timers_and_animations();
     // 底色：接近游戏里太空背景的深灰蓝，预乘后不透明。

@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 翻译规则的用例，对应 macOS 的 TranslationProvidersTests、TranslationRulesTests、TranslationPromptTests 与
-// TranslationWireTests，以及 TranslationCacheTests、TranslationQueueTests、TranslationPresenterTests。
-// 术语匹配与情报分段都手工构造，不依赖星图数据。人名、频道名与 Key 都是编造的。
+// TranslationWireTests，以及 TranslationCacheTests、TranslationQueueTests、TranslationPresenterTests；
+// 回复翻译（reply、reply_terms）对应 macOS 将来的 ReplyTargetRulesTests、ReplyPromptTests、ReplyTermsTests。
+// 术语匹配与情报分段都手工构造，不依赖星图数据（reply_terms 用 static_data 测试里的小夹具）。
+// 人名、频道名与 Key 都是编造的。
 
 mod cache;
 mod presenter;
 mod prompt;
 mod providers;
 mod queue;
+mod reply;
+mod reply_terms;
 mod rules;
 mod switcher;
 mod wire;

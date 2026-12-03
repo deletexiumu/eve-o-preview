@@ -157,6 +157,9 @@ pub enum Event {
         /// 选中的动作。
         action: OverlayMenuAction,
     },
+    /// 回复翻译的编辑窗口显示（真）或收起（假）（docs/design-reply-translation.md 第 8 节）。
+    /// 显示期间前台是本应用的编辑窗口，规划器把这段时间当作「仍在游戏里」（SessionState::is_composing_reply）。
+    ReplyComposing(bool),
 }
 
 /// 浮窗右键菜单里交给协调器的动作（设计文档 8.7 节的表），对应 macOS 的 OverlayMenuAction 去掉 clear：
@@ -213,6 +216,9 @@ pub enum Effect {
         /// 活动角色；没有客户端或前台是登录界面时为 None。
         active_character: Option<String>,
     },
+    /// 「打开回复输入」的热键触发了（docs/design-reply-translation.md 7.5 节）。回复翻译的控制器在应用层，
+    /// 由应用层判断翻译浮窗是否可见，再开始或取消编辑。
+    ReplyInput,
     /// 退出应用：先把配置立即写盘，再拆掉各服务。
     Quit,
 }

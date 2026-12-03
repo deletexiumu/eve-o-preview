@@ -25,7 +25,7 @@ enum OverlayStyle {
         case .dim, .channel, .ageOld, .jumpsUnknown, .noVisual, .pending: return NSColor(white: 1, alpha: 0.55)
         case .speaker: return hex("#A8C7FA")
         case .ageFresh: return hex("#FF6B6B")
-        case .ageRecent, .jumpsMid: return hex("#FFD166")
+        case .ageRecent, .jumpsMid, .slang: return hex("#FFD166")
         case .systemHigh, .clear: return hex("#6BD38A")
         case .systemLow: return hex("#F2B45A")
         case .systemNull, .failed: return hex("#FF7A7A")

@@ -87,6 +87,7 @@ step() {
 
 step "工具链版本" swift --version
 step "文案生成检查" python3 shared/tools/gen_l10n.py --check
+step "行话对照表生成检查" python3 shared/tools/gen_glossary.py --check
 step "质量门禁" python3 scripts/check_quality.py macos/Sources macos/Tests
 step "发布说明标记" python3 scripts/check_release_notes.py
 step "文档链接" python3 scripts/check_links.py

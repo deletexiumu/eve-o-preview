@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 界面截图工具：把设置窗口按明暗两套、首屏与整页两种高度画成 PNG。
+// 另画预警浮窗、翻译浮窗底部回复翻译的几种状态（overlay-reply-*.png）与问题报告窗口。
 // 用法：eveo-ui-shot --out <目录> [--scale 1.5] [--font Inter] [--lang zh]
 // --lang 是界面语言的代码（en、zh、ru、ja、ko、fr、de、es），默认 zh；文件名加上语言代码。
 
@@ -10,7 +11,7 @@ use std::path::PathBuf;
 
 use eveo_core::model::AppLanguage;
 use eveo_core::support::StringEnum;
-use eveo_ui::screenshot::{ShotOptions, settings_png};
+use eveo_ui::screenshot::{ReplySample, ShotOptions, settings_png};
 
 /// 取命令行里某个选项的值。
 fn option(args: &[String], name: &str) -> Option<String> {
@@ -58,6 +59,19 @@ fn main() {
         Err(error) => {
             eprintln!("{name}：{error}");
             std::process::exit(1);
+        }
+    }
+    // 翻译浮窗底部回复翻译的几种状态（回复翻译设计 7.2 节），尺寸与预警浮窗相同。
+    for (sample, state) in ReplySample::ALL {
+        let name = format!("overlay-reply-{state}.{code}.png");
+        match eveo_ui::screenshot::reply_overlay_png(&overlay, sample)
+            .and_then(|png| std::fs::write(out.join(&name), png).map_err(|e| e.to_string()))
+        {
+            Ok(()) => println!("{}", out.join(&name).display()),
+            Err(error) => {
+                eprintln!("{name}：{error}");
+                std::process::exit(1);
+            }
         }
     }
     // 问题报告窗口（崩溃情境），明暗各一张，另加完成页。

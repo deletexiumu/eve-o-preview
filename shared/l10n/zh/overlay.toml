@@ -7,6 +7,8 @@ emptyList = "还没有消息"
 
 menuScrollToLatest = "滚动到最新"
 menuCopyLine = "复制这一条"
+menuReplyToLine = "回复这一条…"
+menuShowReplyBar = "显示输入条"
 menuOpenInBrowser = "在浏览器中打开"
 menuClear = "清空列表"
 menuLockLayout = "锁定布局"

@@ -11,6 +11,7 @@
 // - 舰船分组 Frigate、Interdictor、Interceptor、Logistics；10 艘舰船，Naga、Crow、Stabber 另带日文与韩文名称。
 
 mod data;
+mod glossary;
 mod jumps;
 mod matcher;
 

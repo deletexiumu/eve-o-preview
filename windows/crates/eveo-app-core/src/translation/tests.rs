@@ -31,6 +31,9 @@ use super::text::{TranslationFormatter, channel_display_name, failure_log_name, 
 use super::{SecretError, SecretStore, TranslationController, TranslationServices};
 use crate::chat::ChatFeedContext;
 
+// 回复翻译的用例（docs/design-reply-translation.md 第 10 节的控制器状态机），共用这里的假服务与环境。
+mod reply;
+
 /// 活动角色（虚构）。
 const ACTIVE: &str = "Kael Doran";
 /// 另一个在线角色（虚构）。
@@ -109,10 +112,12 @@ impl FakeServer {
                 body: br#"{"error":{"message":"secret detail"}}"#.to_vec(),
             });
         }
+        // 回复翻译的请求（用户消息里有「原文：」）按回复的格式答，其余按一批消息答。
+        let body = reply::answer(&request.body).unwrap_or_else(|| echo_answer(&request.body));
         Ok(HttpResponse {
             status: 200,
             headers: BTreeMap::new(),
-            body: echo_answer(&request.body),
+            body,
         })
     }
 
@@ -172,6 +177,10 @@ struct Harness {
     secrets: FakeSecrets,
     /// 缓存文件。
     cache_path: PathBuf,
+    /// 假剪贴板收到的文字，按先后。
+    copied: Arc<Mutex<Vec<String>>>,
+    /// 为真时假剪贴板拒绝写入（模拟被别的程序占着）。
+    clipboard_busy: Arc<Mutex<bool>>,
 }
 
 /// 每个用例自己的临时目录。
@@ -192,10 +201,21 @@ fn harness(name: &str, entries: Option<Vec<CacheEntry>>) -> Harness {
     let server = FakeServer::default();
     let secrets = FakeSecrets::default();
     let handler = server.clone();
+    let copied: Arc<Mutex<Vec<String>>> = Arc::default();
+    let clipboard_busy: Arc<Mutex<bool>> = Arc::default();
+    let (sink, busy) = (copied.clone(), clipboard_busy.clone());
     let controller = TranslationController::new(TranslationServices {
         secrets: Box::new(secrets.clone()),
         transport: Arc::new(move |request: &HttpRequest| handler.handle(request)),
         cache_store: store,
+        // 假剪贴板：记下文字；busy 时像被别的程序占着一样失败。
+        clipboard: Box::new(move |text: &str| {
+            if *busy.lock().unwrap() {
+                return false;
+            }
+            sink.lock().unwrap().push(text.to_owned());
+            true
+        }),
     });
     // 控制器建好后就在后台读缓存文件；服务的克隆留在环境里，用例借它们检查请求与凭据。
     let mut harness = Harness {
@@ -203,6 +223,8 @@ fn harness(name: &str, entries: Option<Vec<CacheEntry>>) -> Harness {
         server,
         secrets,
         cache_path,
+        copied,
+        clipboard_busy,
     };
     // 先等缓存文件读完，用例从确定的状态开始。
     harness.settle(NOW, |c| {

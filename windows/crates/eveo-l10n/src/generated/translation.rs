@@ -136,6 +136,37 @@ pub trait TranslationStrings: Sync {
     fn pending(&self) -> &'static str;
     /// 翻译失败的状态词。
     fn failed(&self) -> &'static str;
+    // 回复翻译
+    /// 回复输入条的占位文字，附要译成的语言名（docs/design-reply-translation.md 第 9 节）。
+    fn reply_placeholder(&self, language: &str) -> String;
+    /// 回复卡片：翻译中。
+    fn reply_pending(&self) -> &'static str;
+    /// 回复卡片的「复制」按钮。
+    fn reply_copy(&self) -> &'static str;
+    /// 回复卡片：已复制到剪贴板（各语言保留末尾的「 ✓」）。
+    fn reply_copied(&self) -> &'static str;
+    /// 回复卡片的「重试」按钮。
+    fn reply_retry(&self) -> &'static str;
+    /// 回复卡片：没译出来，附原因（沿用翻译失败的原因文字）。
+    fn reply_failed(&self, reason: &str) -> String;
+    /// 回复卡片的核对行：译文再译回用户语言的意思。
+    fn reply_back_check(&self, text: &str) -> String;
+    /// 输入条语言菜单的「自动」项，附自动选出的语言名。
+    fn reply_language_auto(&self, language: &str) -> String;
+    /// 「翻译」页回复翻译一组的标题。
+    fn reply_header(&self) -> &'static str;
+    /// 开关：在翻译浮窗底部显示输入条（reply.showBar）。
+    fn reply_show_bar(&self) -> &'static str;
+    /// 热键：打开回复输入（hotkeys.replyInput）。
+    fn reply_hotkey(&self) -> &'static str;
+    /// 开关：译好后自动复制（reply.autoCopy）。
+    fn reply_auto_copy(&self) -> &'static str;
+    /// 开关：复制后回到游戏（reply.returnToGame，autoCopy 关着时置灰）。
+    fn reply_return_to_game(&self) -> &'static str;
+    /// 开关：显示核对行（reply.showBackCheck）。
+    fn reply_show_back_check(&self) -> &'static str;
+    /// 回复翻译一组的说明文字。
+    fn reply_help(&self) -> &'static str;
 }
 
 /// 翻译域的文字（en）。
@@ -303,7 +334,7 @@ impl TranslationStrings for TranslationStringsEn {
         "Clear Cache"
     }
     fn privacy_note(&self) -> &'static str {
-        "Message text from these channels is sent to the model service you choose. The key is stored only in this PC's Windows Credential Manager and sent only to that service."
+        "Message text from these channels and what you write in the input bar are sent to the model service you choose. The key is stored only in this PC's Windows Credential Manager and sent only to that service."
     }
     fn cost_note(&self) -> &'static str {
         "Only messages received by the active client's character are translated. Identical sentences are translated once."
@@ -325,6 +356,51 @@ impl TranslationStrings for TranslationStringsEn {
     }
     fn failed(&self) -> &'static str {
         "not translated"
+    }
+    fn reply_placeholder(&self, language: &str) -> String {
+        format!("Type a message, Enter to translate into {}", language)
+    }
+    fn reply_pending(&self) -> &'static str {
+        "Translating…"
+    }
+    fn reply_copy(&self) -> &'static str {
+        "Copy"
+    }
+    fn reply_copied(&self) -> &'static str {
+        "Copied ✓"
+    }
+    fn reply_retry(&self) -> &'static str {
+        "Retry"
+    }
+    fn reply_failed(&self, reason: &str) -> String {
+        format!("Couldn't translate: {}", reason)
+    }
+    fn reply_back_check(&self, text: &str) -> String {
+        format!("Check: {}", text)
+    }
+    fn reply_language_auto(&self, language: &str) -> String {
+        format!("Auto ({})", language)
+    }
+    fn reply_header(&self) -> &'static str {
+        "Reply Translation"
+    }
+    fn reply_show_bar(&self) -> &'static str {
+        "Show input bar at the bottom of the translation overlay"
+    }
+    fn reply_hotkey(&self) -> &'static str {
+        "Open reply input"
+    }
+    fn reply_auto_copy(&self) -> &'static str {
+        "Copy automatically when translated"
+    }
+    fn reply_return_to_game(&self) -> &'static str {
+        "Return to game after copying"
+    }
+    fn reply_show_back_check(&self) -> &'static str {
+        "Show check line"
+    }
+    fn reply_help(&self) -> &'static str {
+        "Write in your own language in the input bar and press Enter: it is translated into the language used in the channel and copied. Go back to the game, paste and send. The app never types anything into the game for you."
     }
 }
 
@@ -490,7 +566,7 @@ impl TranslationStrings for TranslationStringsZh {
         "清空缓存"
     }
     fn privacy_note(&self) -> &'static str {
-        "翻译时，频道里的消息正文会发给你选择的模型服务。Key 只保存在本机的 Windows 凭据管理器里，只发给这个服务。"
+        "翻译时，频道里的消息正文和你在输入条里写的内容会发给你选择的模型服务。Key 只保存在本机的 Windows 凭据管理器里，只发给这个服务。"
     }
     fn cost_note(&self) -> &'static str {
         "只翻译活动客户端的角色收到的消息。相同的句子只翻译一次。"
@@ -512,6 +588,51 @@ impl TranslationStrings for TranslationStringsZh {
     }
     fn failed(&self) -> &'static str {
         "未翻译"
+    }
+    fn reply_placeholder(&self, language: &str) -> String {
+        format!("输入内容，Enter 翻译成 {}", language)
+    }
+    fn reply_pending(&self) -> &'static str {
+        "翻译中…"
+    }
+    fn reply_copy(&self) -> &'static str {
+        "复制"
+    }
+    fn reply_copied(&self) -> &'static str {
+        "已复制 ✓"
+    }
+    fn reply_retry(&self) -> &'static str {
+        "重试"
+    }
+    fn reply_failed(&self, reason: &str) -> String {
+        format!("没译出来：{}", reason)
+    }
+    fn reply_back_check(&self, text: &str) -> String {
+        format!("核对：{}", text)
+    }
+    fn reply_language_auto(&self, language: &str) -> String {
+        format!("自动（{}）", language)
+    }
+    fn reply_header(&self) -> &'static str {
+        "回复翻译"
+    }
+    fn reply_show_bar(&self) -> &'static str {
+        "在翻译浮窗底部显示输入条"
+    }
+    fn reply_hotkey(&self) -> &'static str {
+        "打开回复输入"
+    }
+    fn reply_auto_copy(&self) -> &'static str {
+        "译好后自动复制"
+    }
+    fn reply_return_to_game(&self) -> &'static str {
+        "复制后回到游戏"
+    }
+    fn reply_show_back_check(&self) -> &'static str {
+        "显示核对行"
+    }
+    fn reply_help(&self) -> &'static str {
+        "在输入条里写你的语言，按 Enter 译成频道里对方的语言并复制，回到游戏粘贴发送。应用不会替你向游戏输入任何内容。"
     }
 }
 
@@ -681,7 +802,7 @@ impl TranslationStrings for TranslationStringsRu {
         "Очистить кэш"
     }
     fn privacy_note(&self) -> &'static str {
-        "Текст сообщений из этих каналов отправляется выбранному сервису модели. Ключ хранится только в диспетчере учётных данных Windows на этом компьютере и отправляется только этому сервису."
+        "Текст сообщений из этих каналов и то, что вы пишете в строке ввода, отправляются выбранному сервису модели. Ключ хранится только в диспетчере учётных данных Windows на этом компьютере и отправляется только этому сервису."
     }
     fn cost_note(&self) -> &'static str {
         "Переводятся только сообщения, полученные персонажем активного клиента. Одинаковые фразы переводятся один раз."
@@ -703,6 +824,51 @@ impl TranslationStrings for TranslationStringsRu {
     }
     fn failed(&self) -> &'static str {
         "не переведено"
+    }
+    fn reply_placeholder(&self, language: &str) -> String {
+        format!("Введите текст, Enter — перевод на {}", language)
+    }
+    fn reply_pending(&self) -> &'static str {
+        "Перевод…"
+    }
+    fn reply_copy(&self) -> &'static str {
+        "Копировать"
+    }
+    fn reply_copied(&self) -> &'static str {
+        "Скопировано ✓"
+    }
+    fn reply_retry(&self) -> &'static str {
+        "Повторить"
+    }
+    fn reply_failed(&self, reason: &str) -> String {
+        format!("Не удалось перевести: {}", reason)
+    }
+    fn reply_back_check(&self, text: &str) -> String {
+        format!("Проверка: {}", text)
+    }
+    fn reply_language_auto(&self, language: &str) -> String {
+        format!("Авто ({})", language)
+    }
+    fn reply_header(&self) -> &'static str {
+        "Перевод ответов"
+    }
+    fn reply_show_bar(&self) -> &'static str {
+        "Показывать строку ввода внизу оверлея перевода"
+    }
+    fn reply_hotkey(&self) -> &'static str {
+        "Открыть ввод ответа"
+    }
+    fn reply_auto_copy(&self) -> &'static str {
+        "Копировать сразу после перевода"
+    }
+    fn reply_return_to_game(&self) -> &'static str {
+        "Возвращаться в игру после копирования"
+    }
+    fn reply_show_back_check(&self) -> &'static str {
+        "Показывать строку проверки"
+    }
+    fn reply_help(&self) -> &'static str {
+        "Пишите в строке ввода на своём языке и нажмите Enter: текст переведётся на язык собеседника в канале и скопируется. Вернитесь в игру, вставьте и отправьте. Приложение ничего не вводит в игру за вас."
     }
 }
 
@@ -868,7 +1034,7 @@ impl TranslationStrings for TranslationStringsJa {
         "キャッシュを消去"
     }
     fn privacy_note(&self) -> &'static str {
-        "翻訳するとき、これらのチャンネルのメッセージ本文は選んだモデルサービスに送られます。キーはこの PC の Windows 資格情報マネージャーにだけ保存され、そのサービスにだけ送られます。"
+        "翻訳するとき、これらのチャンネルのメッセージ本文と入力バーに書いた内容は選んだモデルサービスに送られます。キーはこの PC の Windows 資格情報マネージャーにだけ保存され、そのサービスにだけ送られます。"
     }
     fn cost_note(&self) -> &'static str {
         "アクティブなクライアントのキャラクターが受け取ったメッセージだけを翻訳します。同じ文は一度だけ翻訳します。"
@@ -890,6 +1056,51 @@ impl TranslationStrings for TranslationStringsJa {
     }
     fn failed(&self) -> &'static str {
         "未翻訳"
+    }
+    fn reply_placeholder(&self, language: &str) -> String {
+        format!("内容を入力、Enter で{}に翻訳", language)
+    }
+    fn reply_pending(&self) -> &'static str {
+        "翻訳中…"
+    }
+    fn reply_copy(&self) -> &'static str {
+        "コピー"
+    }
+    fn reply_copied(&self) -> &'static str {
+        "コピーしました ✓"
+    }
+    fn reply_retry(&self) -> &'static str {
+        "再試行"
+    }
+    fn reply_failed(&self, reason: &str) -> String {
+        format!("翻訳できませんでした：{}", reason)
+    }
+    fn reply_back_check(&self, text: &str) -> String {
+        format!("確認：{}", text)
+    }
+    fn reply_language_auto(&self, language: &str) -> String {
+        format!("自動（{}）", language)
+    }
+    fn reply_header(&self) -> &'static str {
+        "返信の翻訳"
+    }
+    fn reply_show_bar(&self) -> &'static str {
+        "翻訳オーバーレイの下に入力バーを表示"
+    }
+    fn reply_hotkey(&self) -> &'static str {
+        "返信入力を開く"
+    }
+    fn reply_auto_copy(&self) -> &'static str {
+        "翻訳したら自動でコピー"
+    }
+    fn reply_return_to_game(&self) -> &'static str {
+        "コピー後にゲームへ戻る"
+    }
+    fn reply_show_back_check(&self) -> &'static str {
+        "確認行を表示"
+    }
+    fn reply_help(&self) -> &'static str {
+        "入力バーに自分の言語で書き、Enter を押すとチャンネルの相手の言語に翻訳してコピーします。ゲームに戻って貼り付けて送信してください。アプリがゲームに代わりに入力することはありません。"
     }
 }
 
@@ -1055,7 +1266,7 @@ impl TranslationStrings for TranslationStringsKo {
         "캐시 지우기"
     }
     fn privacy_note(&self) -> &'static str {
-        "번역할 때 이 채널들의 메시지 본문이 선택한 모델 서비스로 전송됩니다. 키는 이 PC의 Windows 자격 증명 관리자에만 저장되며 그 서비스로만 전송됩니다."
+        "번역할 때 이 채널들의 메시지 본문과 입력 바에 쓴 내용이 선택한 모델 서비스로 전송됩니다. 키는 이 PC의 Windows 자격 증명 관리자에만 저장되며 그 서비스로만 전송됩니다."
     }
     fn cost_note(&self) -> &'static str {
         "활성 클라이언트의 캐릭터가 받은 메시지만 번역합니다. 같은 문장은 한 번만 번역합니다."
@@ -1077,6 +1288,51 @@ impl TranslationStrings for TranslationStringsKo {
     }
     fn failed(&self) -> &'static str {
         "번역 안 됨"
+    }
+    fn reply_placeholder(&self, language: &str) -> String {
+        format!("내용을 입력하고 Enter를 누르면 {}로 번역", language)
+    }
+    fn reply_pending(&self) -> &'static str {
+        "번역 중…"
+    }
+    fn reply_copy(&self) -> &'static str {
+        "복사"
+    }
+    fn reply_copied(&self) -> &'static str {
+        "복사됨 ✓"
+    }
+    fn reply_retry(&self) -> &'static str {
+        "다시 시도"
+    }
+    fn reply_failed(&self, reason: &str) -> String {
+        format!("번역하지 못했습니다: {}", reason)
+    }
+    fn reply_back_check(&self, text: &str) -> String {
+        format!("확인: {}", text)
+    }
+    fn reply_language_auto(&self, language: &str) -> String {
+        format!("자동({})", language)
+    }
+    fn reply_header(&self) -> &'static str {
+        "답장 번역"
+    }
+    fn reply_show_bar(&self) -> &'static str {
+        "번역 오버레이 아래에 입력 바 표시"
+    }
+    fn reply_hotkey(&self) -> &'static str {
+        "답장 입력 열기"
+    }
+    fn reply_auto_copy(&self) -> &'static str {
+        "번역되면 자동으로 복사"
+    }
+    fn reply_return_to_game(&self) -> &'static str {
+        "복사한 뒤 게임으로 돌아가기"
+    }
+    fn reply_show_back_check(&self) -> &'static str {
+        "확인 줄 표시"
+    }
+    fn reply_help(&self) -> &'static str {
+        "입력 바에 자신의 언어로 쓰고 Enter를 누르면 채널 상대의 언어로 번역해 복사합니다. 게임으로 돌아가 붙여 넣고 보내세요. 앱이 대신 게임에 무언가를 입력하지는 않습니다."
     }
 }
 
@@ -1245,7 +1501,7 @@ impl TranslationStrings for TranslationStringsFr {
         "Vider le cache"
     }
     fn privacy_note(&self) -> &'static str {
-        "Le texte des messages de ces canaux est envoyé au service de modèle choisi. La clé est stockée uniquement dans le Gestionnaire d'identification Windows de ce PC et n'est envoyée qu'à ce service."
+        "Le texte des messages de ces canaux et ce que vous écrivez dans la barre de saisie sont envoyés au service de modèle choisi. La clé est stockée uniquement dans le Gestionnaire d'identification Windows de ce PC et n'est envoyée qu'à ce service."
     }
     fn cost_note(&self) -> &'static str {
         "Seuls les messages reçus par le personnage du client actif sont traduits. Les phrases identiques ne sont traduites qu'une fois."
@@ -1267,6 +1523,51 @@ impl TranslationStrings for TranslationStringsFr {
     }
     fn failed(&self) -> &'static str {
         "non traduit"
+    }
+    fn reply_placeholder(&self, language: &str) -> String {
+        format!("Saisissez un message, Enter pour traduire en {}", language)
+    }
+    fn reply_pending(&self) -> &'static str {
+        "Traduction…"
+    }
+    fn reply_copy(&self) -> &'static str {
+        "Copier"
+    }
+    fn reply_copied(&self) -> &'static str {
+        "Copié ✓"
+    }
+    fn reply_retry(&self) -> &'static str {
+        "Réessayer"
+    }
+    fn reply_failed(&self, reason: &str) -> String {
+        format!("Traduction impossible : {}", reason)
+    }
+    fn reply_back_check(&self, text: &str) -> String {
+        format!("Vérification : {}", text)
+    }
+    fn reply_language_auto(&self, language: &str) -> String {
+        format!("Auto ({})", language)
+    }
+    fn reply_header(&self) -> &'static str {
+        "Traduction des réponses"
+    }
+    fn reply_show_bar(&self) -> &'static str {
+        "Afficher la barre de saisie en bas de la superposition de traduction"
+    }
+    fn reply_hotkey(&self) -> &'static str {
+        "Ouvrir la saisie de réponse"
+    }
+    fn reply_auto_copy(&self) -> &'static str {
+        "Copier automatiquement après la traduction"
+    }
+    fn reply_return_to_game(&self) -> &'static str {
+        "Revenir au jeu après la copie"
+    }
+    fn reply_show_back_check(&self) -> &'static str {
+        "Afficher la ligne de vérification"
+    }
+    fn reply_help(&self) -> &'static str {
+        "Écrivez dans votre langue dans la barre de saisie et appuyez sur Enter : le texte est traduit dans la langue de votre interlocuteur sur le canal et copié. Revenez au jeu, collez et envoyez. L'application ne saisit jamais rien dans le jeu à votre place."
     }
 }
 
@@ -1435,7 +1736,7 @@ impl TranslationStrings for TranslationStringsDe {
         "Cache leeren"
     }
     fn privacy_note(&self) -> &'static str {
-        "Der Text der Nachrichten aus diesen Kanälen wird an den gewählten Modelldienst gesendet. Der Schlüssel wird nur in der Windows-Anmeldeinformationsverwaltung dieses PCs gespeichert und nur an diesen Dienst gesendet."
+        "Der Text der Nachrichten aus diesen Kanälen und was Sie in die Eingabeleiste schreiben, werden an den gewählten Modelldienst gesendet. Der Schlüssel wird nur in der Windows-Anmeldeinformationsverwaltung dieses PCs gespeichert und nur an diesen Dienst gesendet."
     }
     fn cost_note(&self) -> &'static str {
         "Nur Nachrichten, die der Charakter des aktiven Clients empfängt, werden übersetzt. Gleiche Sätze werden nur einmal übersetzt."
@@ -1457,6 +1758,51 @@ impl TranslationStrings for TranslationStringsDe {
     }
     fn failed(&self) -> &'static str {
         "nicht übersetzt"
+    }
+    fn reply_placeholder(&self, language: &str) -> String {
+        format!("Text eingeben, mit Enter auf {} übersetzen", language)
+    }
+    fn reply_pending(&self) -> &'static str {
+        "Wird übersetzt …"
+    }
+    fn reply_copy(&self) -> &'static str {
+        "Kopieren"
+    }
+    fn reply_copied(&self) -> &'static str {
+        "Kopiert ✓"
+    }
+    fn reply_retry(&self) -> &'static str {
+        "Erneut versuchen"
+    }
+    fn reply_failed(&self, reason: &str) -> String {
+        format!("Nicht übersetzt: {}", reason)
+    }
+    fn reply_back_check(&self, text: &str) -> String {
+        format!("Gegenprobe: {}", text)
+    }
+    fn reply_language_auto(&self, language: &str) -> String {
+        format!("Automatisch ({})", language)
+    }
+    fn reply_header(&self) -> &'static str {
+        "Antworten übersetzen"
+    }
+    fn reply_show_bar(&self) -> &'static str {
+        "Eingabeleiste unten im Übersetzungs-Overlay anzeigen"
+    }
+    fn reply_hotkey(&self) -> &'static str {
+        "Antworteingabe öffnen"
+    }
+    fn reply_auto_copy(&self) -> &'static str {
+        "Nach dem Übersetzen automatisch kopieren"
+    }
+    fn reply_return_to_game(&self) -> &'static str {
+        "Nach dem Kopieren zum Spiel zurückkehren"
+    }
+    fn reply_show_back_check(&self) -> &'static str {
+        "Gegenprobe anzeigen"
+    }
+    fn reply_help(&self) -> &'static str {
+        "Schreiben Sie in der Eingabeleiste in Ihrer Sprache und drücken Sie Enter: Der Text wird in die Sprache Ihres Gegenübers im Kanal übersetzt und kopiert. Wechseln Sie zurück ins Spiel, fügen Sie ihn ein und senden Sie ihn. Die App gibt nie selbst etwas ins Spiel ein."
     }
 }
 
@@ -1625,7 +1971,7 @@ impl TranslationStrings for TranslationStringsEs {
         "Vaciar caché"
     }
     fn privacy_note(&self) -> &'static str {
-        "El texto de los mensajes de estos canales se envía al servicio de modelos que elijas. La clave solo se guarda en el Administrador de credenciales de Windows de este PC y solo se envía a ese servicio."
+        "El texto de los mensajes de estos canales y lo que escribes en la barra de entrada se envían al servicio de modelos que elijas. La clave solo se guarda en el Administrador de credenciales de Windows de este PC y solo se envía a ese servicio."
     }
     fn cost_note(&self) -> &'static str {
         "Solo se traducen los mensajes que recibe el personaje del cliente activo. Las frases idénticas se traducen una vez."
@@ -1647,6 +1993,51 @@ impl TranslationStrings for TranslationStringsEs {
     }
     fn failed(&self) -> &'static str {
         "sin traducir"
+    }
+    fn reply_placeholder(&self, language: &str) -> String {
+        format!("Escribe un mensaje, Enter para traducir al {}", language)
+    }
+    fn reply_pending(&self) -> &'static str {
+        "Traduciendo…"
+    }
+    fn reply_copy(&self) -> &'static str {
+        "Copiar"
+    }
+    fn reply_copied(&self) -> &'static str {
+        "Copiado ✓"
+    }
+    fn reply_retry(&self) -> &'static str {
+        "Reintentar"
+    }
+    fn reply_failed(&self, reason: &str) -> String {
+        format!("No se pudo traducir: {}", reason)
+    }
+    fn reply_back_check(&self, text: &str) -> String {
+        format!("Comprobación: {}", text)
+    }
+    fn reply_language_auto(&self, language: &str) -> String {
+        format!("Automático ({})", language)
+    }
+    fn reply_header(&self) -> &'static str {
+        "Traducción de respuestas"
+    }
+    fn reply_show_bar(&self) -> &'static str {
+        "Mostrar la barra de entrada al pie de la superposición de traducción"
+    }
+    fn reply_hotkey(&self) -> &'static str {
+        "Abrir entrada de respuesta"
+    }
+    fn reply_auto_copy(&self) -> &'static str {
+        "Copiar automáticamente al traducir"
+    }
+    fn reply_return_to_game(&self) -> &'static str {
+        "Volver al juego tras copiar"
+    }
+    fn reply_show_back_check(&self) -> &'static str {
+        "Mostrar línea de comprobación"
+    }
+    fn reply_help(&self) -> &'static str {
+        "Escribe en tu idioma en la barra de entrada y pulsa Enter: se traduce al idioma de tu interlocutor en el canal y se copia. Vuelve al juego, pega y envía. La aplicación nunca escribe nada en el juego por ti."
     }
 }
 

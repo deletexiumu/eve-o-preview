@@ -30,6 +30,8 @@ pub enum HotkeyAction {
     ToggleHideAll,
     /// 最小化全部客户端。
     MinimizeAll,
+    /// 打开（或在编辑时取消）回复翻译的输入（docs/design-reply-translation.md 7.5 节）。
+    ReplyInput,
 }
 
 /// 一条要注册的热键绑定。
@@ -104,7 +106,7 @@ impl HotkeyPlan {
 
 /// 由配置方案得出要注册的绑定与问题。
 ///
-/// - 遍历顺序：`hotkeys.toggleHideAll`、`minimizeAll`、`cycleLoginClients`，然后按 `cycleGroups`
+/// - 遍历顺序：`hotkeys.toggleHideAll`、`minimizeAll`、`cycleLoginClients`、`replyInput`，然后按 `cycleGroups`
 ///   的顺序（每组先前进后后退），最后是按角色名排序的 `characterHotkeys`（按 Unicode 码位，同 macOS）。
 /// - 每条字符串依次检查：无法解析记 `Unparsable`；被拒绝记 `Rejected`（见 `rejection`）；
 ///   与已接受的热键相同记 `Duplicate`，只比较触发键与修饰键，不比较作用范围。
@@ -118,6 +120,8 @@ pub fn plan(profile: &Profile) -> HotkeyPlan {
         &profile.hotkeys.cycle_login_clients,
         &HotkeyAction::CycleLoginClients,
     );
+    // 回复输入排在三个全局热键之后、循环组之前：加在最后一个全局热键后面，已有热键的相对顺序不变。
+    builder.add(&profile.hotkeys.reply_input, &HotkeyAction::ReplyInput);
     for group in &profile.cycle_groups {
         for (texts, direction) in [
             (&group.forward_hotkeys, CycleDirection::Forward),

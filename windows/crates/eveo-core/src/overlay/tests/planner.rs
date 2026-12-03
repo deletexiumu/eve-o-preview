@@ -316,3 +316,32 @@ fn visibility_edge_cases() {
         OverlayVisibility::Always
     );
 }
+
+/// 回复翻译的编辑窗口在前台（is_composing_reply，回复翻译设计第 8 节）：前台是本应用或其他应用都按
+/// 最后活动的客户端仍在前台处理，「仅游戏内」与「离开 EVE 时隐藏」都不触发，活动角色沿用它。
+/// 标志为假时结果与原来相同（共用的规划用例不受影响）。
+#[test]
+fn composing_reply_counts_as_in_game() {
+    // 两个浮窗都是「仅游戏内」，另开「离开 EVE 时隐藏」且早已到期：不在编辑时前台是其他应用就全部隐藏。
+    let mut scenario = Scenario::new().hide_away(0.5);
+    scenario.profile.intel.overlay.visibility = OverlayVisibility::GameOnly;
+    scenario.profile.translation.overlay.visibility = OverlayVisibility::GameOnly;
+    scenario.session.last_active_pid = Some(PID_B);
+    assert_eq!(visibility(&scenario.plan()), [false, false]);
+    // 编辑窗口在前台：前台报成本应用或其他应用（输入法窗口）都照常显示，也不安排隐藏的唤醒。
+    scenario.session.is_composing_reply = true;
+    for frontmost in [FrontmostContext::Other, FrontmostContext::SelfApp] {
+        scenario.frontmost = frontmost;
+        let value = scenario.plan();
+        assert_eq!(visibility(&value), [true, true]);
+        assert_eq!(value.next_wake_at, None);
+        // 活动角色仍是最后活动的客户端（Bravo），不会退到列表里的第一个角色。
+        assert_eq!(value.active_character.as_deref(), Some(PILOT_BRAVO));
+    }
+    // 最后活动的客户端已不在：按本应用处理，仍在 EVE 环境内（不隐藏），活动角色退回第一个有角色的客户端。
+    scenario.session.last_active_pid = Some(PID_C);
+    scenario.frontmost = FrontmostContext::Other;
+    let value = scenario.plan();
+    assert_eq!(visibility(&value), [true, true]);
+    assert_eq!(value.active_character.as_deref(), Some(PILOT_ALPHA));
+}

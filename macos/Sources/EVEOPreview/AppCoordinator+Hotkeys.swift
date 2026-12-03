@@ -106,6 +106,8 @@ extension AppCoordinator {
             toggleHideAll()
         case .minimizeAll:
             minimizeAll()
+        case .replyInput:
+            replyInputHotkey()
         }
     }
 

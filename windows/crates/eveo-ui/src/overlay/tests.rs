@@ -39,6 +39,7 @@ fn content(key: &str, ids: impl IntoIterator<Item = u64>) -> OverlayContent {
         channel_label: None,
         status: None,
         lines: ids.into_iter().map(|id| line(id, "")).collect(),
+        reply: None,
     }
 }
 
@@ -330,3 +331,5 @@ fn host_applies_lock_state() {
     assert!(host.view().borrow().window().get_is_locked());
     assert!(host.render().is_some(), "切换锁定状态应触发重画");
 }
+
+mod reply;

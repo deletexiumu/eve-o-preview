@@ -24,10 +24,11 @@
 // 返回值告诉它内容是否变了。Windows 凭据管理器读写不会弹窗，所以没有「要用户确认」的情形。
 // 时刻用墙上时钟的秒数，与日志里的消息时间同一个时钟，由调用方传入。
 // 文件：本文件是类型、上下文、消息的阶段与状态行；send 是发送与答复；settings 是 Key、缓存文件与设置接口；
-// store 是缓存文件的读写；text 是界面文字。
+// store 是缓存文件的读写；text 是界面文字；reply 是回复翻译（docs/design-reply-translation.md 第 6 节）。
 
 //! 翻译功能的控制器：缓冲、发送、译文缓存与 Key。
 
+pub mod reply;
 mod send;
 mod settings;
 pub mod store;
@@ -58,6 +59,7 @@ use eveo_core::translation::{
     TransportError, presenter, rules, switcher,
 };
 
+use self::reply::{ReplyClipboard, ReplyRequest, ReplySession};
 use self::store::TranslationCacheStore;
 use self::text::{TranslationFormatter, channel_display_name, status_text};
 use crate::chat::ChatFeedContext;
@@ -97,6 +99,8 @@ pub struct TranslationServices {
     pub transport: Transport,
     /// 译文缓存文件。
     pub cache_store: TranslationCacheStore,
+    /// 剪贴板：回复翻译的译文放进去（docs/design-reply-translation.md 6.2 节）。
+    pub clipboard: ReplyClipboard,
 }
 
 /// 内存里的 Key 的状态。
@@ -125,6 +129,8 @@ enum Purpose {
     },
     /// 「翻译」页的「测试」。
     Test,
+    /// 回复翻译的一句（不进队列，docs/design-reply-translation.md 6.2 节）。
+    Reply(ReplyRequest),
 }
 
 /// 一个已交给后台线程的请求。
@@ -166,6 +172,10 @@ pub struct TranslationController {
     transport: Transport,
     /// 缓存文件。
     cache_store: TranslationCacheStore,
+    /// 剪贴板（回复翻译）。
+    clipboard: ReplyClipboard,
+    /// 回复翻译的状态、草稿与在途请求。
+    reply: ReplySession,
     /// 最近一次的上下文。
     context: Option<ChatFeedContext>,
     /// 缓冲与队列。
@@ -228,6 +238,8 @@ impl TranslationController {
             secrets: services.secrets,
             transport: services.transport,
             cache_store: services.cache_store,
+            clipboard: services.clipboard,
+            reply: ReplySession::default(),
             context: None,
             queue: TranslationQueue::new(),
             cache: TranslationCache::default(),
@@ -320,9 +332,10 @@ impl TranslationController {
         self.context = Some(context);
         if !enabled {
             if self.last_enabled {
-                // 关掉功能：在途的请求连结果都不要了。
+                // 关掉功能：在途的请求连结果都不要了；回复翻译的请求一并取消，卡片回到 Idle。
                 self.last_enabled = false;
                 self.abandon_in_flight(true);
+                self.reset_reply();
             }
             self.refresh_status();
             return;
@@ -417,6 +430,8 @@ impl TranslationController {
             channel_label: Some(channel_label),
             status: self.status_line(now),
             lines,
+            // 底部的回复输入条与卡片（docs/design-reply-translation.md 7.1 节），见 reply.rs。
+            reply: self.reply_bar(),
         }
     }
 
@@ -471,6 +486,7 @@ impl TranslationController {
             return;
         }
         self.abandon_in_flight(true);
+        self.reset_reply();
         self.sent.clear();
         // 关掉写入线程的发送端，线程写完排着的快照后自己结束；等它结束，免得它稍后用旧快照盖掉下面的最后一次。
         if let Some(writer) = self.writer.take() {

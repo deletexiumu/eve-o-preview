@@ -4,6 +4,11 @@
 // 与菜单栏菜单。
 // 菜单项编号与动作一一对应；托盘菜单里的配置方案从 PROFILE_BASE 起按配置里的顺序编号。
 // 文字按界面语言取自 eveo-l10n，与 macOS 的菜单栏菜单、缩略图右键菜单同一份文案。
+// 翻译浮窗另有回复翻译的两项与语言菜单（docs/design-reply-translation.md 7.4 节，语言菜单在 reply 子模块）。
+
+mod reply;
+
+pub use reply::{ReplyLanguageChoice, reply_language_choice, reply_language_menu};
 
 use eveo_app_core::translation::text::channel_display_name;
 use eveo_app_core::update::machine::MenuHint;
@@ -60,6 +65,10 @@ const OVERLAY_RESET: u32 = 205;
 const OVERLAY_HIDE: u32 = 206;
 /// 浮窗菜单「打开设置…」。
 const OVERLAY_SETTINGS: u32 = 207;
+/// 翻译浮窗菜单「回复这一条…」（回复翻译设计 7.4 节）。
+const OVERLAY_REPLY_TO_LINE: u32 = 208;
+/// 翻译浮窗菜单「显示输入条」（带勾选）。
+const OVERLAY_SHOW_REPLY_BAR: u32 = 209;
 /// 浮窗菜单「在浏览器中打开」子菜单里第一个链接的编号，其余按链接的顺序往后排。
 const OVERLAY_LINK_BASE: u32 = 300;
 /// 频道切换菜单里不可点标题/占位项的编号（置灰，不会触发选择）。
@@ -261,11 +270,22 @@ pub enum OverlayChoice {
     Clear,
     /// 改配置的动作，交给协调器。
     Coordinator(OverlayMenuAction),
+    /// 翻译浮窗的「回复这一条…」：带那一行的编号，交给翻译控制器的 beginReply。
+    ReplyToLine(u64),
+    /// 翻译浮窗的「显示输入条」：切换 reply.showBar。
+    ToggleReplyBar,
 }
 
 /// 浮窗的右键菜单（设计文档 8.7 节的表）。line 是光标下的那一行：没有时「复制这一条」置灰；
 /// 那一行没有链接时不显示「在浏览器中打开」，地址不是 https 的链接置灰。
-pub fn overlay_menu(locked: bool, line: Option<&OverlayLine>, language: AppLanguage) -> Vec<MenuEntry> {
+/// show_reply_bar 只有翻译浮窗给（Some(当前的 reply.showBar)）：这时多出「回复这一条…」（在「复制这一条」之后，
+/// 光标不在某一行上时置灰）与带勾选的「显示输入条」（在「锁定布局」之前，回复翻译设计 7.4 节）。预警浮窗传 None，菜单不变。
+pub fn overlay_menu(
+    locked: bool,
+    line: Option<&OverlayLine>,
+    show_reply_bar: Option<bool>,
+    language: AppLanguage,
+) -> Vec<MenuEntry> {
     let text = eveo_l10n::overlay(language);
     // 顺序与 macOS 相同：先是对列表的操作，再是对浮窗本身的操作，最后是设置。
     let mut entries = vec![
@@ -277,6 +297,14 @@ pub fn overlay_menu(locked: bool, line: Option<&OverlayLine>, language: AppLangu
             checked: false,
         },
     ];
+    if show_reply_bar.is_some() {
+        entries.push(MenuEntry::Item {
+            id: OVERLAY_REPLY_TO_LINE,
+            text: text.menu_reply_to_line().to_owned(),
+            enabled: line.is_some(),
+            checked: false,
+        });
+    }
     // 链接的编号按顺序从 OVERLAY_LINK_BASE 往后排，选中后按同一行的链接列表换回地址。
     if let Some(line) = line.filter(|l| !l.links.is_empty()) {
         let links = line
@@ -298,6 +326,16 @@ pub fn overlay_menu(locked: bool, line: Option<&OverlayLine>, language: AppLangu
     entries.extend([
         MenuEntry::Separator,
         MenuEntry::item(OVERLAY_CLEAR, text.menu_clear()),
+    ]);
+    if let Some(shown) = show_reply_bar {
+        entries.push(MenuEntry::Item {
+            id: OVERLAY_SHOW_REPLY_BAR,
+            text: text.menu_show_reply_bar().to_owned(),
+            enabled: true,
+            checked: shown,
+        });
+    }
+    entries.extend([
         MenuEntry::Item {
             id: OVERLAY_LOCK,
             text: text.menu_lock_layout().to_owned(),
@@ -322,6 +360,8 @@ pub fn overlay_choice(id: u32, line: Option<&OverlayLine>) -> Option<OverlayChoi
         OVERLAY_RESET => OverlayChoice::Coordinator(OverlayMenuAction::ResetFrame),
         OVERLAY_HIDE => OverlayChoice::Coordinator(OverlayMenuAction::Hide),
         OVERLAY_SETTINGS => OverlayChoice::Coordinator(OverlayMenuAction::OpenSettings),
+        OVERLAY_REPLY_TO_LINE => OverlayChoice::ReplyToLine(line?.id),
+        OVERLAY_SHOW_REPLY_BAR => OverlayChoice::ToggleReplyBar,
         _ => {
             let index = id.checked_sub(OVERLAY_LINK_BASE)? as usize;
             OverlayChoice::Open(browser_url(line?.links.get(index)?)?)

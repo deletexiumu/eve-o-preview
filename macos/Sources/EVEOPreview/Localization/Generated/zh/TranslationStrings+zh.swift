@@ -67,7 +67,7 @@ struct TranslationStringsZH: TranslationStrings {
     var cacheHeader: String { "译文缓存" }
     func cacheCount(_ count: Int) -> String { "\(count) 条" }
     var clearCache: String { "清空缓存" }
-    var privacyNote: String { "翻译时，频道里的消息正文会发给你选择的模型服务。Key 只保存在本机的钥匙串里，只发给这个服务。" }
+    var privacyNote: String { "翻译时，频道里的消息正文和你在输入条里写的内容会发给你选择的模型服务。Key 只保存在本机的钥匙串里，只发给这个服务。" }
     var costNote: String { "只翻译活动客户端的角色收到的消息。相同的句子只翻译一次。" }
     // MARK: 浮窗
     func overlayTitle(_ character: String) -> String { "翻译 · \(character)" }
@@ -76,4 +76,20 @@ struct TranslationStringsZH: TranslationStrings {
     func statusNoLogFilesBuiltIn(_ channels: [String]) -> String { "EVE 没有写\(channels.map { "「\($0)」" }.joined(separator: "、"))的日志：非英文客户端可能不写系统频道，可把 EVE 语言改为 English" }
     var pending: String { "翻译中…" }
     var failed: String { "未翻译" }
+    // MARK: 回复翻译
+    func replyPlaceholder(_ language: String) -> String { "输入内容，Enter 翻译成 \(language)" }
+    var replyPending: String { "翻译中…" }
+    var replyCopy: String { "复制" }
+    var replyCopied: String { "已复制 ✓" }
+    var replyRetry: String { "重试" }
+    func replyFailed(_ reason: String) -> String { "没译出来：\(reason)" }
+    func replyBackCheck(_ text: String) -> String { "核对：\(text)" }
+    func replyLanguageAuto(_ language: String) -> String { "自动（\(language)）" }
+    var replyHeader: String { "回复翻译" }
+    var replyShowBar: String { "在翻译浮窗底部显示输入条" }
+    var replyHotkey: String { "打开回复输入" }
+    var replyAutoCopy: String { "译好后自动复制" }
+    var replyReturnToGame: String { "复制后回到游戏" }
+    var replyShowBackCheck: String { "显示核对行" }
+    var replyHelp: String { "在输入条里写你的语言，按 Enter 译成频道里对方的语言并复制，回到游戏粘贴发送。应用不会替你向游戏输入任何内容。" }
 }

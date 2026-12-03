@@ -99,6 +99,8 @@ fn session(v: &Value) -> SessionState {
             .as_u64()
             .map(|p| u32::try_from(p).expect("pid")),
         combat_alerts: alerts,
+        // 回复翻译的编辑标志只有 Windows 有，共用用例里没有这一项，总是 false。
+        is_composing_reply: false,
     }
 }
 

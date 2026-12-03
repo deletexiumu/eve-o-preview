@@ -17,13 +17,11 @@ use std::time::{Duration, Instant};
 
 use eveo_app_core::config_store::{ConfigWarning, JsonFileConfigStore, default_config};
 use eveo_app_core::game_log::GameLogTailer;
-use eveo_app_core::gesture::{Button, GestureOutput, Modifiers};
 use eveo_app_core::log;
 use eveo_app_core::paths::DataPaths;
 use eveo_app_core::{Coordinator, Effect, Event, ForegroundOwner, SettingsPage};
 use eveo_core::combat_log::CombatLogStatus;
 use eveo_core::geometry::ScreenInfo;
-use eveo_core::layout::ResizeEdges;
 use eveo_core::model::{AppLanguage, Pid, WindowId};
 use eveo_platform_win::discovery::{ClientFilter, candidate_windows};
 use eveo_platform_win::events::{
@@ -32,7 +30,7 @@ use eveo_platform_win::events::{
 use eveo_platform_win::hotkey::{HotkeyMessage, HotkeyWindow};
 use eveo_platform_win::process::current_process_elevated;
 use eveo_platform_win::recorder::HotkeyRecorder;
-use eveo_platform_win::thumbnail::{CursorShape, MouseButton, ThumbnailInput};
+use eveo_platform_win::thumbnail::ThumbnailInput;
 use eveo_platform_win::tray::{TrayEvent, TrayIcon};
 use eveo_platform_win::{activation, appearance, menu, screens, single_instance};
 use eveo_ui::{bind, switching};
@@ -44,6 +42,8 @@ use crate::hotkeys::HotkeyService;
 use crate::menus;
 use crate::thumbnails::ThumbnailManager;
 
+pub(crate) use thumbnail_input::{cursor_for, gesture_button};
+
 mod alerts;
 mod chat;
 mod diagnostics;
@@ -54,9 +54,11 @@ mod intel;
 mod intel_page;
 mod logging;
 mod profiles;
+mod reply;
 mod report;
 mod shell;
 mod switching_page;
+mod thumbnail_input;
 mod translation;
 mod update_jobs;
 mod update_launch;
@@ -111,6 +113,8 @@ enum Input {
     IntelPage(intel_page::IntelAction),
     /// 「环境检查」页的按钮。
     Environment(environment::EnvironmentInput),
+    /// 回复翻译编辑窗口的事件（文字变化、Enter、Esc、失去焦点）。
+    Reply(reply::ReplyInput),
     /// 问题报告窗口的操作。
     Report(report::ReportInput),
     /// 更新窗口、托盘菜单与「通用」页的更新操作。
@@ -273,6 +277,8 @@ pub fn run() -> ExitCode {
     // 读上一次的会话标记、写本次的；上一次异常结束时在后台找崩溃的证据。
     let diagnostics = diagnostics::Diagnostics::start(&paths, &session_id, logs_dir.clone());
     let updates = updates::Updates::new(&paths, updates::switches(&config.general));
+    // 回复翻译的剪贴板所有者：托盘的主消息窗口（App 建好后托盘被移进去，先取句柄）。
+    let clipboard_owner = tray.hwnd();
     let app = App {
         coordinator: Coordinator::new(config, screens.clone()),
         store,
@@ -301,7 +307,7 @@ pub fn run() -> ExitCode {
         elevated_pids: Vec::new(),
         game_log: None,
         combat_status: CombatLogStatus::Stopped,
-        chat: intel::ChatRuntime::new(&paths, language),
+        chat: intel::ChatRuntime::new(&paths, language, clipboard_owner),
         diagnostics,
         quit_timer: None,
         update_launch,
@@ -418,6 +424,7 @@ impl App {
             Input::Translation(action) => self.translation_action(action),
             Input::IntelPage(action) => self.intel_action(action),
             Input::Environment(input) => self.environment_input(input),
+            Input::Reply(input) => self.reply_input(input, runtime),
             Input::Report(input) => self.report_input(input),
             Input::Update(input) => self.update_input(input, runtime),
             // 「全部隐藏」是协调器里的会话状态，只有切换动作；与现状相同时（例如热键刚切过）不再切。
@@ -517,7 +524,11 @@ impl App {
             Effect::ApplyOverlays {
                 presentations,
                 active_character,
-            } => self.apply_overlays(&presentations, active_character),
+            } => {
+                self.apply_overlays(&presentations, active_character);
+                // 翻译浮窗可能刚被隐藏或移动：编辑窗口跟上（隐藏时结束编辑）。
+                self.sync_reply_editor(runtime);
+            }
             // 热键服务自己处理代数与作用范围，这里只转交。
             Effect::RegisterHotkeys(bindings) => self.hotkeys.replace(bindings),
             Effect::SetGameForeground(game) => self.hotkeys.set_game_foreground(game),
@@ -560,6 +571,8 @@ impl App {
             Effect::PollNow => self.poll_at = Instant::now(),
             Effect::OpenSettings(page) => self.open_settings(page, runtime),
             Effect::WatchGameLogs(directory) => self.watch_game_logs(directory.as_deref()),
+            // 热键 ReplyInput：开始或取消回复翻译的编辑（回复翻译设计 7.5 节）。
+            Effect::ReplyInput => self.reply_hotkey(runtime),
             Effect::StopGameLogs => self.stop_game_logs(),
             // 退出：让主循环返回到 run() 的收尾，写盘与停止后台服务都在那里做（逐步记耗时）。
             Effect::Quit => {
@@ -672,82 +685,6 @@ impl App {
             && let Err(error) = self.store.save(self.coordinator.config())
         {
             logging::LOG.error(format_args!("写配置失败：{}", log::redact(&error.to_string())));
-        }
-    }
-
-    // MARK: 缩略图的手势
-
-    /// 缩略图窗口的鼠标输入交给它的手势状态机，再把输出换成协调器事件或窗口移动。
-    fn thumbnail_input(&mut self, id: WindowId, input: ThumbnailInput, runtime: &Rc<Runtime>) {
-        let outputs = match input {
-            ThumbnailInput::Enter => {
-                self.send(Event::HoverChanged { id, hovering: true }, runtime);
-                Vec::new()
-            }
-            ThumbnailInput::Leave => {
-                // 拖动中鼠标被捕获，离开不算结束悬停；松开后再离开时才算。
-                if !self.thumbnails.gesture(id).is_some_and(|g| g.is_dragging()) {
-                    self.send(Event::HoverChanged { id, hovering: false }, runtime);
-                }
-                Vec::new()
-            }
-            ThumbnailInput::Press {
-                button,
-                modifiers,
-                point,
-            } => {
-                let context = self.coordinator.drag_context(id);
-                let modifiers = Modifiers {
-                    ctrl: modifiers.ctrl,
-                    alt: modifiers.alt,
-                    shift: modifiers.shift,
-                };
-                // 上下文在按下时取一次：拖动开始前客户端可能消失，手势按「不能拖动」处理。
-                self.thumbnails
-                    .gesture(id)
-                    .map(|g| g.press(gesture_button(button), modifiers, point, context))
-                    .unwrap_or_default()
-            }
-            ThumbnailInput::Move { point, modifiers } => {
-                let context = self.coordinator.drag_context(id);
-                let Some(gesture) = self.thumbnails.gesture(id) else {
-                    return;
-                };
-                let outputs = gesture.moved(point, modifiers.shift);
-                let edges = gesture.hover_edges(point, context.as_ref());
-                self.thumbnails.set_cursor(id, cursor_for(edges));
-                outputs
-            }
-            ThumbnailInput::Release(button) => self
-                .thumbnails
-                .gesture(id)
-                .map(|g| g.release(gesture_button(button)))
-                .unwrap_or_default(),
-            ThumbnailInput::CaptureLost => {
-                if self.thumbnails.gesture(id).is_some_and(|g| g.cancel()) {
-                    self.send(Event::DragCancelled(id), runtime);
-                }
-                Vec::new()
-            }
-        };
-        for output in outputs {
-            self.gesture_output(id, output, runtime);
-        }
-    }
-
-    /// 执行手势的一个输出。
-    fn gesture_output(&mut self, id: WindowId, output: GestureOutput, runtime: &Rc<Runtime>) {
-        let topmost = self.coordinator.profile().behavior.always_on_top;
-        match output {
-            GestureOutput::Click => self.send(Event::ThumbnailClicked(id), runtime),
-            GestureOutput::Minimize => self.send(Event::ThumbnailMinimizeRequested(id), runtime),
-            GestureOutput::Menu => self.context_menu(id, runtime),
-            GestureOutput::DragBegan(frame) => {
-                self.thumbnails.set_live_frame(id, frame, topmost);
-                self.send(Event::DragBegan(id), runtime);
-            }
-            GestureOutput::LiveFrame(frame) => self.thumbnails.set_live_frame(id, frame, topmost),
-            GestureOutput::DragEnded(frame) => self.send(Event::DragEnded { id, frame }, runtime),
         }
     }
 
@@ -945,29 +882,6 @@ impl App {
         if &config != self.coordinator.config() {
             self.send(Event::ConfigEdited(config), runtime);
         }
-    }
-}
-
-/// 平台层的鼠标按键换成手势状态机的按键。两边各自定义，是因为 app-core 不依赖平台层。
-pub(crate) fn gesture_button(button: MouseButton) -> Button {
-    match button {
-        MouseButton::Left => Button::Left,
-        MouseButton::Right => Button::Right,
-    }
-}
-
-/// 缩放边对应的光标形状。
-pub(crate) fn cursor_for(edges: ResizeEdges) -> CursorShape {
-    let horizontal = edges.contains(ResizeEdges::LEFT) || edges.contains(ResizeEdges::RIGHT);
-    let vertical = edges.contains(ResizeEdges::TOP) || edges.contains(ResizeEdges::BOTTOM);
-    let main_diagonal = (edges.contains(ResizeEdges::LEFT) && edges.contains(ResizeEdges::TOP))
-        || (edges.contains(ResizeEdges::RIGHT) && edges.contains(ResizeEdges::BOTTOM));
-    match (horizontal, vertical) {
-        (true, true) if main_diagonal => CursorShape::SizeNorthwestSoutheast,
-        (true, true) => CursorShape::SizeNortheastSouthwest,
-        (true, false) => CursorShape::SizeWestEast,
-        (false, true) => CursorShape::SizeNorthSouth,
-        (false, false) => CursorShape::Arrow,
     }
 }
 

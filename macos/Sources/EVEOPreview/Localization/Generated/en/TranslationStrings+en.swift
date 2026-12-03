@@ -72,7 +72,7 @@ struct TranslationStringsEN: TranslationStrings {
         }
     }
     var clearCache: String { "Clear Cache" }
-    var privacyNote: String { "Message text from these channels is sent to the model service you choose. The key is stored only in this Mac's keychain and sent only to that service." }
+    var privacyNote: String { "Message text from these channels and what you write in the input bar are sent to the model service you choose. The key is stored only in this Mac's keychain and sent only to that service." }
     var costNote: String { "Only messages received by the active client's character are translated. Identical sentences are translated once." }
     // MARK: 浮窗
     func overlayTitle(_ character: String) -> String { "Translation · \(character)" }
@@ -81,4 +81,20 @@ struct TranslationStringsEN: TranslationStrings {
     func statusNoLogFilesBuiltIn(_ channels: [String]) -> String { "EVE wrote no log for \(channels.joined(separator: ", ")): a non-English client may skip system channels, so set EVE to English" }
     var pending: String { "translating…" }
     var failed: String { "not translated" }
+    // MARK: 回复翻译
+    func replyPlaceholder(_ language: String) -> String { "Type a message, Enter to translate into \(language)" }
+    var replyPending: String { "Translating…" }
+    var replyCopy: String { "Copy" }
+    var replyCopied: String { "Copied ✓" }
+    var replyRetry: String { "Retry" }
+    func replyFailed(_ reason: String) -> String { "Couldn't translate: \(reason)" }
+    func replyBackCheck(_ text: String) -> String { "Check: \(text)" }
+    func replyLanguageAuto(_ language: String) -> String { "Auto (\(language))" }
+    var replyHeader: String { "Reply Translation" }
+    var replyShowBar: String { "Show input bar at the bottom of the translation overlay" }
+    var replyHotkey: String { "Open reply input" }
+    var replyAutoCopy: String { "Copy automatically when translated" }
+    var replyReturnToGame: String { "Return to game after copying" }
+    var replyShowBackCheck: String { "Show check line" }
+    var replyHelp: String { "Write in your own language in the input bar and press Enter: it is translated into the language used in the channel and copied. Go back to the game, paste and send. The app never types anything into the game for you." }
 }

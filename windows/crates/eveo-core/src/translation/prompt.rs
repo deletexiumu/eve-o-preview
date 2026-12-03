@@ -4,6 +4,7 @@
 // 用户消息列出要钉住的术语与这一批消息（JSON 数组）。消息在一批里从 1 起编号，`ids` 记下编号与消息 id 的对应。
 // 第 5 条规则防止聊天内容里夹带的指令影响模型；应用把答复只当作文字显示。
 // 只发正文，不发说话人与频道名。系统提示与 macOS 逐字相同，两个平台的翻译结果才一致。
+// 钉住的术语除星图的官方名外，还追加行话对照表在目标语言里的写法（docs/design-reply-translation.md 5.5 节）。
 
 //! 系统提示、术语与用户消息。
 
@@ -14,7 +15,9 @@ use serde::Serialize;
 use super::TranslationItem;
 use super::rules::{equal_ignoring_case, sent_text, source_spelling, valid_matches};
 use crate::model::AppLanguage;
+use crate::static_data::glossary::GlossaryMatcher;
 use crate::static_data::matcher::{TermKind, TermMatch};
+use crate::support::StringEnum;
 
 /// 「测试」按钮的固定样例。
 pub const TEST_MESSAGE: &str = "o7, gate is clear, fly safe";
@@ -72,7 +75,15 @@ pub fn system_prompt(target: AppLanguage) -> String {
 
 /// 一条消息里要钉住的术语（7.9 节）：每处术语匹配取它在目标语言里的名称；名称与原文写法不区分大小写相同时
 /// 不钉；情报用语不钉；同一种写法（不区分大小写）只列一次。
-pub fn pins(text: &str, matches: &[TermMatch], target: AppLanguage) -> Vec<TermPin> {
+///
+/// 之后追加行话（docs/design-reply-translation.md 5.5 节）：`glossary` 在原文里的每处匹配，原文写法钉成
+/// `names[目标语言]`；目标语言没有写法时不钉；原文写法与已有的钉重复、或与写法只差大小写时不加。
+pub fn pins(
+    text: &str,
+    matches: &[TermMatch],
+    glossary: &GlossaryMatcher,
+    target: AppLanguage,
+) -> Vec<TermPin> {
     let mut result = Vec::new();
     let mut seen = BTreeSet::new();
     for term in valid_matches(matches, text) {
@@ -86,6 +97,22 @@ pub fn pins(text: &str, matches: &[TermMatch], target: AppLanguage) -> Vec<TermP
             continue;
         }
         // 同一个词在消息里出现多次只列一次，提示更短。
+        if seen.insert(source.to_lowercase()) {
+            result.push(TermPin {
+                source: source.to_owned(),
+                target: name.to_owned(),
+            });
+        }
+    }
+    // 行话排在星图术语之后；目标语言没有专门写法的行话交给模型自己译，不钉英文写法。
+    for hit in glossary.matches(text) {
+        let source = &text[hit.range.clone()];
+        let Some(name) = hit.entry.name(target.raw()) else {
+            continue;
+        };
+        if equal_ignoring_case(name, source) {
+            continue;
+        }
         if seen.insert(source.to_lowercase()) {
             result.push(TermPin {
                 source: source.to_owned(),

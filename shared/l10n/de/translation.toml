@@ -56,7 +56,7 @@ testFailed = "Fehlgeschlagen: {reason}"
 cacheHeader = "Übersetzungs-Cache"
 cacheCount = { one = "{count} Eintrag", other = "{count} Einträge" }
 clearCache = "Cache leeren"
-privacyNote = { macos = "Der Nachrichtentext aus diesen Kanälen wird an den gewählten Modelldienst gesendet. Der Schlüssel wird nur im Schlüsselbund dieses Mac gespeichert und nur an diesen Dienst gesendet.", windows = "Der Text der Nachrichten aus diesen Kanälen wird an den gewählten Modelldienst gesendet. Der Schlüssel wird nur in der Windows-Anmeldeinformationsverwaltung dieses PCs gespeichert und nur an diesen Dienst gesendet." }
+privacyNote = { macos = "Der Nachrichtentext aus diesen Kanälen und was Sie in die Eingabeleiste schreiben, werden an den gewählten Modelldienst gesendet. Der Schlüssel wird nur im Schlüsselbund dieses Mac gespeichert und nur an diesen Dienst gesendet.", windows = "Der Text der Nachrichten aus diesen Kanälen und was Sie in die Eingabeleiste schreiben, werden an den gewählten Modelldienst gesendet. Der Schlüssel wird nur in der Windows-Anmeldeinformationsverwaltung dieses PCs gespeichert und nur an diesen Dienst gesendet." }
 costNote = "Nur Nachrichten, die der Charakter des aktiven Clients empfängt, werden übersetzt. Gleiche Sätze werden nur einmal übersetzt."
 
 overlayTitle = "Übersetzung · {character}"
@@ -65,3 +65,19 @@ statusNoLogFiles = "EVE hat in den letzten 48 Stunden kein Chatprotokoll für {c
 statusNoLogFilesBuiltIn = "EVE schreibt kein Protokoll für {channels:list}: ein nicht englischer Client lässt Systemkanäle evtl. aus, stellen Sie EVE auf English"
 pending = "wird übersetzt …"
 failed = "nicht übersetzt"
+
+replyPlaceholder = "Text eingeben, mit Enter auf {language} übersetzen"
+replyPending = "Wird übersetzt …"
+replyCopy = "Kopieren"
+replyCopied = "Kopiert ✓"
+replyRetry = "Erneut versuchen"
+replyFailed = "Nicht übersetzt: {reason}"
+replyBackCheck = "Gegenprobe: {text}"
+replyLanguageAuto = "Automatisch ({language})"
+replyHeader = "Antworten übersetzen"
+replyShowBar = "Eingabeleiste unten im Übersetzungs-Overlay anzeigen"
+replyHotkey = "Antworteingabe öffnen"
+replyAutoCopy = "Nach dem Übersetzen automatisch kopieren"
+replyReturnToGame = "Nach dem Kopieren zum Spiel zurückkehren"
+replyShowBackCheck = "Gegenprobe anzeigen"
+replyHelp = "Schreiben Sie in der Eingabeleiste in Ihrer Sprache und drücken Sie Enter: Der Text wird in die Sprache Ihres Gegenübers im Kanal übersetzt und kopiert. Wechseln Sie zurück ins Spiel, fügen Sie ihn ein und senden Sie ihn. Die App gibt nie selbst etwas ins Spiel ein."

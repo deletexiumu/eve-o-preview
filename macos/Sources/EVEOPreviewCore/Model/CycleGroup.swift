@@ -47,6 +47,9 @@ public struct GeneralHotkeys: Sendable, Equatable, Codable {
     public var minimizeAll: [String]
     /// 在登录客户端之间循环（按 PID 升序）。
     public var cycleLoginClients: [String]
+    /// 打开回复输入（docs/design-reply-translation.md 2 节、7.5 节）。解析、规划与作用范围的规则同
+    /// toggleHideAll；新建的配置方案也不绑定，没有一次性默认值。
+    public var replyInput: [String]
 
     /// 「全部隐藏」的默认热键：⌃⌥⌘H，明确写成全局生效。
     /// 三个修饰键一起按不容易误触，也很少与游戏或其他应用的快捷键冲突。
@@ -57,10 +60,12 @@ public struct GeneralHotkeys: Sendable, Equatable, Codable {
     public static let newProfileDefaults = GeneralHotkeys(toggleHideAll: [defaultToggleHideAll])
 
     /// 用各字段建全局热键，默认都不绑定。
-    public init(toggleHideAll: [String] = [], minimizeAll: [String] = [], cycleLoginClients: [String] = []) {
+    public init(toggleHideAll: [String] = [], minimizeAll: [String] = [], cycleLoginClients: [String] = [],
+                replyInput: [String] = []) {
         self.toggleHideAll = toggleHideAll
         self.minimizeAll = minimizeAll
         self.cycleLoginClients = cycleLoginClients
+        self.replyInput = replyInput
     }
 
     /// 解码时缺失的键取空数组。
@@ -69,5 +74,6 @@ public struct GeneralHotkeys: Sendable, Equatable, Codable {
         toggleHideAll = try c.decodeIfPresent([String].self, forKey: .toggleHideAll) ?? []
         minimizeAll = try c.decodeIfPresent([String].self, forKey: .minimizeAll) ?? []
         cycleLoginClients = try c.decodeIfPresent([String].self, forKey: .cycleLoginClients) ?? []
+        replyInput = try c.decodeIfPresent([String].self, forKey: .replyInput) ?? []
     }
 }

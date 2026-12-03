@@ -8,6 +8,7 @@
 // | Pending、InFlight         | 同上，后面加「翻译中…」（Pending）        | 无                           |
 // | Failed                    | 同上，后面加「未翻译」（Failed）          | 无                           |
 // 频道名只在翻译频道多于一个时显示。foreign_only 为真时，已是目标语言与空消息不显示。
+// 阶段是 Done 的行另带原文语言（source_language），回复翻译的「回复这一条…」用它（回复翻译设计 7.1 节）。
 // 时间与两个状态词由应用的格式器给出（界面语言），核心里不含界面文字。
 
 //! 翻译条目到浮窗行的转换。
@@ -101,11 +102,17 @@ pub fn line(
         copy_text.push('\n');
         copy_text.push_str(translation);
     }
+    // 阶段是 Done 的行带上模型报告的原文语言，右键「回复这一条…」据此定回复语言。
+    let source_language = match &item.phase {
+        Phase::Done { source_language, .. } => source_language.clone(),
+        _ => None,
+    };
     Some(OverlayLine {
         id: item.id,
         primary,
         secondary,
         copy_text,
+        source_language,
         ..OverlayLine::default()
     })
 }

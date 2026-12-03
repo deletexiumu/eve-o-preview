@@ -7,6 +7,8 @@ emptyList = "Noch keine Nachrichten"
 
 menuScrollToLatest = "Zum Neuesten scrollen"
 menuCopyLine = "Diese Zeile kopieren"
+menuReplyToLine = "Auf diese Zeile antworten …"
+menuShowReplyBar = "Eingabeleiste anzeigen"
 menuOpenInBrowser = "Im Browser öffnen"
 menuClear = "Liste leeren"
 menuLockLayout = "Layout sperren"

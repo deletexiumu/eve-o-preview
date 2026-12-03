@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use super::{item, term};
 use crate::model::AppLanguage;
+use crate::static_data::glossary::GlossaryMatcher;
 use crate::static_data::matcher::{IntelWord, TermKind};
 use crate::translation::prompt::{
     TermPin, content, language_name, merged_pins, pins, system_prompt, test_content,
@@ -90,11 +91,43 @@ fn pins_rules() {
         term("HED-GP", text, TermKind::System(3), "HED-GP", &[]),
     ];
     assert_eq!(
-        pins(text, &matches, AppLanguage::Zh),
+        pins(text, &matches, &GlossaryMatcher::default(), AppLanguage::Zh),
         vec![pin("Naga", "娜迦级"), pin("Jita", "吉他")]
     );
     // 目标是英文时每个名称都与原文写法相同，什么都不钉。
-    assert!(pins(text, &matches, AppLanguage::En).is_empty());
+    assert!(pins(text, &matches, &GlossaryMatcher::default(), AppLanguage::En).is_empty());
+}
+
+/// pins 追加行话（回复翻译设计 5.5 节）：钉成目标语言的写法，排在星图术语之后；目标语言没有写法时不钉；
+/// 原文写法与已有的钉重复、或与写法相同时不加。
+#[test]
+fn pins_append_glossary() {
+    let glossary = GlossaryMatcher::shared();
+    let text = "Naga gate camp, cyno up, 蹲门";
+    let matches = [term("Naga", text, TermKind::Ship(1), "Naga", &[("zh", "娜迦级")])];
+    assert_eq!(
+        pins(text, &matches, glossary, AppLanguage::Zh),
+        vec![
+            pin("Naga", "娜迦级"),
+            pin("gate camp", "蹲门"),
+            pin("cyno", "诱导")
+        ]
+    );
+    // 行话表里没有俄文写法：只钉星图术语（这里没有俄文名，什么都不钉）。
+    assert!(pins(text, &matches, glossary, AppLanguage::Ru).is_empty());
+    // 原文写法与已有的钉重复时不加（这里假设有个叫 Gate Camp 的星系）；轻拦的写法与原文相同，也不加。
+    let text = "gate camp 轻拦";
+    let matches = [term(
+        "gate camp",
+        text,
+        TermKind::System(9),
+        "Gate Camp",
+        &[("zh", "门营")],
+    )];
+    assert_eq!(
+        pins(text, &matches, glossary, AppLanguage::Zh),
+        vec![pin("gate camp", "门营")]
+    );
 }
 
 /// 一批里几条消息的术语合并，同一种写法只留一次。

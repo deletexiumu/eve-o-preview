@@ -7,6 +7,8 @@ emptyList = "Сообщений пока нет"
 
 menuScrollToLatest = "Прокрутить к последним"
 menuCopyLine = "Копировать эту строку"
+menuReplyToLine = "Ответить на эту строку…"
+menuShowReplyBar = "Показывать строку ввода"
 menuOpenInBrowser = "Открыть в браузере"
 menuClear = "Очистить список"
 menuLockLayout = "Закрепить расположение"

@@ -7,6 +7,8 @@ emptyList = "아직 메시지가 없습니다"
 
 menuScrollToLatest = "최신으로 스크롤"
 menuCopyLine = "이 줄 복사"
+menuReplyToLine = "이 줄에 답장…"
+menuShowReplyBar = "입력 바 표시"
 menuOpenInBrowser = "브라우저에서 열기"
 menuClear = "목록 지우기"
 menuLockLayout = "레이아웃 잠금"

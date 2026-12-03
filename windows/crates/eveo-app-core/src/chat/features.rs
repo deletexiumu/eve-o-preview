@@ -268,6 +268,7 @@ impl ChatFeatures {
                     channel_label: None,
                     status: None,
                     lines: Vec::new(),
+                    reply: None,
                 },
             },
         }

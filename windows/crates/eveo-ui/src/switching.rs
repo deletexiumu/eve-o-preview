@@ -37,6 +37,8 @@ pub enum Slot {
     MinimizeAll,
     /// 在登录客户端之间循环。
     CycleLoginClients,
+    /// 打开回复翻译的输入（录制控件在「翻译」页，回复翻译设计第 9 节）。
+    ReplyInput,
 }
 
 impl Slot {
@@ -51,6 +53,7 @@ impl Slot {
             Self::ToggleHideAll => "toggleHideAll".to_owned(),
             Self::MinimizeAll => "minimizeAll".to_owned(),
             Self::CycleLoginClients => "cycleLoginClients".to_owned(),
+            Self::ReplyInput => "replyInput".to_owned(),
         }
     }
 
@@ -60,6 +63,7 @@ impl Slot {
             "toggleHideAll" => return Some(Self::ToggleHideAll),
             "minimizeAll" => return Some(Self::MinimizeAll),
             "cycleLoginClients" => return Some(Self::CycleLoginClients),
+            "replyInput" => return Some(Self::ReplyInput),
             _ => {}
         }
         if let Some(name) = key.strip_prefix("character:") {
@@ -87,6 +91,7 @@ impl Slot {
             Self::ToggleHideAll => HotkeyAction::ToggleHideAll,
             Self::MinimizeAll => HotkeyAction::MinimizeAll,
             Self::CycleLoginClients => HotkeyAction::CycleLoginClients,
+            Self::ReplyInput => HotkeyAction::ReplyInput,
         }
     }
 }
@@ -109,6 +114,7 @@ pub fn hotkeys(profile: &Profile, slot: &Slot) -> Vec<String> {
         Slot::ToggleHideAll => profile.hotkeys.toggle_hide_all.clone(),
         Slot::MinimizeAll => profile.hotkeys.minimize_all.clone(),
         Slot::CycleLoginClients => profile.hotkeys.cycle_login_clients.clone(),
+        Slot::ReplyInput => profile.hotkeys.reply_input.clone(),
     }
 }
 
@@ -133,6 +139,7 @@ pub fn set_hotkeys(profile: &mut Profile, slot: &Slot, list: Vec<String>) {
         Slot::ToggleHideAll => profile.hotkeys.toggle_hide_all = list,
         Slot::MinimizeAll => profile.hotkeys.minimize_all = list,
         Slot::CycleLoginClients => profile.hotkeys.cycle_login_clients = list,
+        Slot::ReplyInput => profile.hotkeys.reply_input = list,
     }
 }
 
@@ -310,7 +317,7 @@ pub fn apply_switching_edit(profile: &mut Profile, edit: &SwitchingEdit) {
     }
 }
 
-/// 配置里所有放热键的位置：各循环组的前进与后退、有热键的角色、三个通用热键。
+/// 配置里所有放热键的位置：各循环组的前进与后退、有热键的角色、三个通用热键与回复翻译的热键。
 fn all_slots(profile: &Profile) -> Vec<Slot> {
     let groups = profile.cycle_groups.iter().flat_map(|g| {
         [CycleDirection::Forward, CycleDirection::Backward].map(|d| Slot::Cycle(g.id.clone(), d))
@@ -319,7 +326,12 @@ fn all_slots(profile: &Profile) -> Vec<Slot> {
     let characters = profile.character_hotkeys.keys().cloned().map(Slot::Character);
     groups
         .chain(characters)
-        .chain([Slot::ToggleHideAll, Slot::MinimizeAll, Slot::CycleLoginClients])
+        .chain([
+            Slot::ToggleHideAll,
+            Slot::MinimizeAll,
+            Slot::CycleLoginClients,
+            Slot::ReplyInput,
+        ])
         .collect()
 }
 
@@ -468,6 +480,11 @@ pub fn show_switching(ui: &SettingsWindow, profile: &Profile, state: &SwitchingS
     sync_rows(&model.get_general(), general, same_slot, |rows| {
         model.set_general(rows)
     });
+    // 回复翻译的热键：卡片在「翻译」页，数据与录制状态仍由这一页的模型提供，录制、移除与范围走同一套回调。
+    model.set_reply_input(slot_data(
+        Slot::ReplyInput,
+        eveo_l10n::translation(language()).reply_hotkey(),
+    ));
 }
 
 /// 一个位置的热键卡片数据。
@@ -560,6 +577,8 @@ fn describe(profile: &Profile, action: &HotkeyAction) -> String {
         HotkeyAction::ToggleHideAll => hotkeys.hotkey_toggle_hide_all().to_owned(),
         HotkeyAction::MinimizeAll => hotkeys.hotkey_minimize_all().to_owned(),
         HotkeyAction::CycleLoginClients => hotkeys.hotkey_cycle_login().to_owned(),
+        // 「打开回复输入」的热键录制控件在「翻译」页；重复提示里用同一个名称。
+        HotkeyAction::ReplyInput => eveo_l10n::translation(language()).reply_hotkey().to_owned(),
         HotkeyAction::ActivateCharacter(name) => name.clone(),
         HotkeyAction::Cycle { group_id, direction } => {
             let name = profile
@@ -655,6 +674,7 @@ pub(crate) mod tests {
             Slot::ToggleHideAll,
             Slot::MinimizeAll,
             Slot::CycleLoginClients,
+            Slot::ReplyInput,
         ];
         // 每种位置都能由标识还原，页面回调传回来的字符串不会对错位置。
         for slot in slots {

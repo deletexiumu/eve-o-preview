@@ -240,6 +240,13 @@ impl Coordinator {
             Event::CombatEvents(events) => self.combat_events(&events),
             Event::OverlayDragEnded { kind, frame } => self.overlay_drag_ended(kind, frame),
             Event::OverlayMenu { kind, action } => self.overlay_menu_action(kind, action),
+            // 编辑窗口显示或收起：只在标志真的变了时重算（前台事件随后也会到来，各自触发重算）。
+            Event::ReplyComposing(composing) => {
+                if self.session.is_composing_reply != composing {
+                    self.session.is_composing_reply = composing;
+                    self.needs_replan = true;
+                }
+            }
         }
     }
 

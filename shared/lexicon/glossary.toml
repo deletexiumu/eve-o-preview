@@ -1,0 +1,394 @@
+# 行话对照表（docs/design-reply-translation.md 5.1 节）。
+#
+# 回复翻译把这里的词作为「候选术语」交给模型（5.4 节），正向翻译用它钉住目标语言的写法（5.5 节），
+# 回复的译文里命中的写法标成行话的颜色（5.6 节）。改完运行 `python3 shared/tools/gen_glossary.py`，
+# 生成两端的源码并一起提交：
+# - macos/Sources/EVEOPreviewCore/StaticData/Generated/GlossaryData.swift
+# - windows/crates/eveo-core/src/static_data/glossary_data.rs
+# CI 用 `gen_glossary.py --check` 核对生成结果没有过期。
+#
+# 格式：每个词条一个 [[entry]]，词条的顺序就是生成的顺序。
+#   id      = "cyno"                      唯一，小写字母、数字与连字符（不以连字符开头或结尾，不连写两个）
+#   en      = "cyno"                      译成没有专门写法的语言时用的英文写法，不能为空
+#   names   = { zh = "诱导" }              各语言的写法（作为译文时用）；键是 2 个小写字母的语言代码
+#   aliases = ["cyno", "诱导", "цино"]     在文字里认的写法，不分语言，至少一个
+#
+# 匹配规则（5.2 节）：
+# - 含汉字、假名或谚文的别名原样作「字符键」，至少 2 个字符。
+# - 其余别名作「词键」：转小写，按「字母或数字」切成词，用一个空格连接；规范化后至少 2 个字符。
+#   `gate-camp` 与 `gate camp` 规范化后相同，只能写一个。
+# - 别名规范化后全表唯一。
+#
+# 维护规则：
+# - en 与 names 只是输出用的写法，不自动成为别名；要在文字里认出来的写法都要写进 aliases。
+# - 英文里有歧义的普通词（red、blue、point、web、neut、camp、primary、align、dock 等）不列进 aliases，
+#   免得把普通的英文句子钉错；它们仍可以作为 en 输出。
+# - 星系、星域、舰船与舰船分组的官方名来自星图数据，不在这里重复。舰船缩写（dictor、hic、logi 等）
+#   已由星图数据的术语匹配认出，这里只收它们的中文行话。
+# - 别名只收有把握的常见写法；拿不准的宁可不收，交给模型按普通意思翻译。
+
+[[entry]]
+id = "dictor"
+en = "dictor"
+names = { zh = "轻拦" }
+aliases = ["轻拦", "轻拦截"]
+
+[[entry]]
+id = "hic"
+en = "HIC"
+names = { zh = "重拦" }
+aliases = ["重拦", "重拦截"]
+
+[[entry]]
+id = "ceptor"
+en = "ceptor"
+names = { zh = "截击" }
+aliases = ["截击"]
+
+[[entry]]
+id = "bomber"
+en = "bomber"
+names = { zh = "隐轰" }
+aliases = ["隐轰", "隐形轰炸"]
+
+[[entry]]
+id = "blops"
+en = "blops"
+names = { zh = "黑隐" }
+aliases = ["黑隐"]
+
+[[entry]]
+id = "dread"
+en = "dread"
+names = { zh = "无畏" }
+aliases = ["无畏"]
+
+[[entry]]
+id = "carrier"
+en = "carrier"
+names = { zh = "航母" }
+aliases = ["航母"]
+
+[[entry]]
+id = "super"
+en = "super"
+names = { zh = "超航" }
+aliases = ["超航"]
+
+[[entry]]
+id = "caps"
+en = "caps"
+names = { zh = "旗舰" }
+aliases = ["旗舰", "capitals"]
+
+[[entry]]
+id = "supercaps"
+en = "supers"
+names = { zh = "超旗" }
+aliases = ["超旗", "supercaps", "supercapitals"]
+
+[[entry]]
+id = "logi"
+en = "logi"
+names = { zh = "后勤" }
+aliases = ["后勤", "奶船", "奶妈"]
+
+[[entry]]
+id = "ewar"
+en = "ewar"
+names = { zh = "电子战" }
+aliases = ["电子战", "ewar"]
+
+[[entry]]
+id = "bs"
+en = "BS"
+names = { zh = "战列" }
+aliases = ["战列"]
+
+[[entry]]
+id = "bc"
+en = "BC"
+names = { zh = "战巡" }
+aliases = ["战巡"]
+
+[[entry]]
+id = "jf"
+en = "JF"
+names = { zh = "跳货" }
+aliases = ["跳货", "jump freighter", "jump freighters"]
+
+[[entry]]
+id = "rorq"
+en = "rorq"
+names = { zh = "大鲸鱼" }
+aliases = ["大鲸鱼"]
+
+[[entry]]
+id = "orca"
+en = "Orca"
+names = { zh = "小鲸鱼" }
+aliases = ["小鲸鱼"]
+
+[[entry]]
+id = "podded"
+en = "podded"
+names = { zh = "爆蛋" }
+aliases = ["爆蛋", "被爆蛋", "podded"]
+
+[[entry]]
+id = "gate-camp"
+en = "gate camp"
+names = { zh = "蹲门" }
+aliases = ["蹲门", "堵门", "蹲点", "守门", "gate camp", "gatecamp", "gate camps", "кемп"]
+
+[[entry]]
+id = "station-camp"
+en = "station camp"
+names = { zh = "堵站" }
+aliases = ["堵站", "蹲站", "station camp"]
+
+[[entry]]
+id = "bubble"
+en = "bubble"
+names = { zh = "泡泡" }
+aliases = ["泡泡", "拦截泡", "bubble", "bubbles", "bubbled", "бубль", "бубли"]
+
+[[entry]]
+id = "cyno"
+en = "cyno"
+names = { zh = "诱导" }
+aliases = ["诱导", "诱导力场", "cyno", "cynos", "cynosural field", "цино"]
+
+[[entry]]
+id = "covert-cyno"
+en = "covert cyno"
+names = { zh = "隐秘诱导" }
+aliases = ["隐秘诱导", "黑诱", "隐诱", "covert cyno", "covops cyno"]
+
+[[entry]]
+id = "tackled"
+en = "tackled"
+names = { zh = "抓住" }
+aliases = ["抓住了", "抓住", "抓到了", "点住了", "tackled"]
+
+[[entry]]
+id = "scram"
+en = "scram"
+names = { zh = "反跳" }
+aliases = ["反跳", "扰频", "scram", "scrams", "scrammed"]
+
+[[entry]]
+id = "web"
+en = "web"
+names = { zh = "停滞网" }
+aliases = ["停滞网", "网子", "webbed"]
+
+[[entry]]
+id = "neut-energy"
+en = "neut"
+names = { zh = "毁电" }
+aliases = ["毁电"]
+
+[[entry]]
+id = "nos"
+en = "nos"
+names = { zh = "吸电" }
+aliases = ["吸电"]
+
+[[entry]]
+id = "primary"
+en = "primary"
+names = { zh = "集火" }
+aliases = ["集火", "主目标", "首要目标"]
+
+[[entry]]
+id = "align"
+en = "align"
+names = { zh = "对齐" }
+aliases = ["对齐"]
+
+[[entry]]
+id = "jump-bridge"
+en = "JB"
+names = { zh = "跳桥" }
+aliases = ["跳桥", "jump bridge", "jumpbridge"]
+
+[[entry]]
+id = "undock"
+en = "undock"
+names = { zh = "出站" }
+aliases = ["出站", "离站", "undock", "undocked", "undocking"]
+
+[[entry]]
+id = "dock"
+en = "dock"
+names = { zh = "进站" }
+aliases = ["进站", "停靠", "docked"]
+
+[[entry]]
+id = "safe-spot"
+en = "safe"
+names = { zh = "安全点" }
+aliases = ["安全点", "safe spot", "safespot"]
+
+[[entry]]
+id = "ratting"
+en = "ratting"
+names = { zh = "刷怪" }
+aliases = ["刷怪", "打怪", "ratting", "ratter", "ratters"]
+
+[[entry]]
+id = "probes"
+en = "probes"
+names = { zh = "探针" }
+aliases = ["探针", "probes"]
+
+[[entry]]
+id = "combat-probes"
+en = "combat probes"
+names = { zh = "战斗探针" }
+aliases = ["战斗探针", "combat probes"]
+
+[[entry]]
+id = "cloaked"
+en = "cloaked"
+names = { zh = "隐身" }
+aliases = ["隐身", "隐形", "cloaked", "cloaky"]
+
+[[entry]]
+id = "decloaked"
+en = "decloaked"
+names = { zh = "脱隐" }
+aliases = ["脱隐", "现形", "decloaked", "decloak"]
+
+[[entry]]
+id = "doomsday"
+en = "DD"
+names = { zh = "末日武器" }
+aliases = ["末日武器", "末日炮", "doomsday"]
+
+[[entry]]
+id = "killmail"
+en = "KM"
+names = { zh = "击杀邮件" }
+aliases = ["击杀邮件", "击杀报告", "killmail", "killmails"]
+
+[[entry]]
+id = "srp"
+en = "SRP"
+names = { zh = "补损" }
+aliases = ["补损", "srp"]
+
+[[entry]]
+id = "fc"
+en = "FC"
+names = { zh = "指挥" }
+aliases = ["舰队指挥", "舰队指挥官", "指挥官", "fc"]
+
+[[entry]]
+id = "scout"
+en = "scout"
+names = { zh = "斥候" }
+aliases = ["斥候", "眼位", "scout", "scouts"]
+
+[[entry]]
+id = "form-up"
+en = "form up"
+names = { zh = "集结" }
+aliases = ["集结", "集合", "form up", "forming up"]
+
+[[entry]]
+id = "reinforced"
+en = "reinforced"
+names = { zh = "增强" }
+aliases = ["被增强", "reinforced", "reffed"]
+
+[[entry]]
+id = "timer"
+en = "timer"
+names = { zh = "计时器" }
+aliases = ["计时器", "timer", "timers"]
+
+[[entry]]
+id = "sov"
+en = "sov"
+names = { zh = "主权" }
+aliases = ["主权", "sov", "sovereignty"]
+
+[[entry]]
+id = "fw"
+en = "FW"
+names = { zh = "势力战" }
+aliases = ["势力战", "势力战争", "faction warfare"]
+
+[[entry]]
+id = "lowsec"
+en = "lowsec"
+names = { zh = "低安" }
+aliases = ["低安", "lowsec", "low sec"]
+
+[[entry]]
+id = "highsec"
+en = "highsec"
+names = { zh = "高安" }
+aliases = ["高安", "highsec", "high sec", "hisec"]
+
+[[entry]]
+id = "nullsec"
+en = "nullsec"
+names = { zh = "零安" }
+aliases = ["零安", "nullsec", "null sec"]
+
+[[entry]]
+id = "wormhole"
+en = "WH"
+names = { zh = "虫洞" }
+aliases = ["虫洞", "wormhole", "wormholes"]
+
+[[entry]]
+id = "nv"
+en = "nv"
+names = { zh = "未见" }
+aliases = ["未见", "没看到", "没看见"]
+
+[[entry]]
+id = "hostile"
+en = "hostile"
+names = { zh = "红名" }
+aliases = ["红名", "敌对", "hostile", "hostiles"]
+
+[[entry]]
+id = "neutral"
+en = "neut"
+names = { zh = "白名" }
+aliases = ["白名", "中立", "neutral", "neutrals"]
+
+[[entry]]
+id = "blue"
+en = "blue"
+names = { zh = "蓝名" }
+aliases = ["蓝名", "蓝加", "友军"]
+
+[[entry]]
+id = "local"
+en = "local"
+names = { zh = "本地" }
+aliases = ["本地", "local"]
+
+[[entry]]
+id = "local-spike"
+en = "local spike"
+names = { zh = "本地暴增" }
+aliases = ["本地暴增", "本地暴涨", "local spike"]
+
+[[entry]]
+id = "gf"
+en = "gf"
+names = { zh = "打得好" }
+aliases = ["打得好", "gf", "good fight"]
+
+[[entry]]
+id = "fly-safe"
+en = "fly safe"
+names = { zh = "一路平安" }
+aliases = ["一路平安", "飞行安全", "注意安全", "fly safe"]

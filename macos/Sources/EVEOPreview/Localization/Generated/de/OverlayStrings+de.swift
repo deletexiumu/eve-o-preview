@@ -14,6 +14,8 @@ struct OverlayStringsDE: OverlayStrings {
     // MARK: 浮窗的右键菜单
     var menuScrollToLatest: String { "Zum Neuesten scrollen" }
     var menuCopyLine: String { "Diese Zeile kopieren" }
+    var menuReplyToLine: String { "Auf diese Zeile antworten …" }
+    var menuShowReplyBar: String { "Eingabeleiste anzeigen" }
     var menuOpenInBrowser: String { "Im Browser öffnen" }
     var menuClear: String { "Liste leeren" }
     var menuLockLayout: String { "Layout sperren" }

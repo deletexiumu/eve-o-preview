@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Instant;
 
+use eveo_core::static_data::glossary::GlossaryMatcher;
 use eveo_core::translation::prompt::{self, PromptContent};
 use eveo_core::translation::{
     ApiKind, Endpoint, Failure, HttpRequest, HttpResponse, Phase, TranslatedText, TranslationItem,
@@ -128,7 +129,8 @@ impl TranslationController {
     ) {
         let target = self.target.unwrap_or_else(|| self.language());
         let data = self.context.as_ref().and_then(|c| c.static_data.clone());
-        // 每条消息里识别出的星系、舰船等术语钉住译名，合并后一起交给模型。
+        // 每条消息里识别出的星系、舰船等术语钉住译名，行话钉住目标语言的写法（回复翻译设计 5.5 节），
+        // 合并后一起交给模型。
         let groups: Vec<_> = batch
             .iter()
             .map(|item| {
@@ -136,7 +138,7 @@ impl TranslationController {
                     .as_ref()
                     .map(|d| d.matcher.matches(&item.message.text))
                     .unwrap_or_default();
-                prompt::pins(&item.message.text, &matches, target)
+                prompt::pins(&item.message.text, &matches, GlossaryMatcher::shared(), target)
             })
             .collect();
         // 同一个术语在几条消息里出现时只钉一次，提示词不重复。
@@ -224,8 +226,17 @@ impl TranslationController {
         }
         // 耗时只写进日志，帮助判断服务慢还是网络慢。
         let milliseconds = sent.started.elapsed().as_millis();
+        // 回复翻译的答复是一个 JSON 对象，不是编号的数组，另行解析；它不碰队列（回复翻译设计 6.2 节）。
+        let purpose = match sent.purpose {
+            Purpose::Reply(request) => {
+                self.finish_reply(request, result, sent.kind, milliseconds);
+                return;
+            }
+            purpose => purpose,
+        };
         let outcome = outcome(result, &sent.ids, sent.kind);
-        match sent.purpose {
+        match purpose {
+            Purpose::Reply(_) => {}
             Purpose::Test => self.finish_test(outcome),
             Purpose::Batch {
                 batch,

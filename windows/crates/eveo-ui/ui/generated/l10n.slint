@@ -775,6 +775,10 @@ export global OverlayText {
     in property <string> menu-scroll-to-latest: "Scroll to Latest";
     // 复制光标下的那一条。
     in property <string> menu-copy-line: "Copy This Line";
+    // 回复光标下的那一条：打开回复输入，语言取这一条的语言（docs/design-reply-translation.md 第 9 节）。
+    in property <string> menu-reply-to-line: "Reply to This Line…";
+    // 显示输入条（带勾选，对应 reply.showBar）。
+    in property <string> menu-show-reply-bar: "Show Input Bar";
     // 「在浏览器中打开」子菜单（6.9 节增补）。
     in property <string> menu-open-in-browser: "Open in Browser";
     // 清空活动角色在这个浮窗里的列表。
@@ -952,7 +956,7 @@ export global TranslationText {
     // 「清空缓存」。
     in property <string> clear-cache: "Clear Cache";
     // 页尾的隐私说明。
-    in property <string> privacy-note: "Message text from these channels is sent to the model service you choose. The key is stored only in this PC's Windows Credential Manager and sent only to that service.";
+    in property <string> privacy-note: "Message text from these channels and what you write in the input bar are sent to the model service you choose. The key is stored only in this PC's Windows Credential Manager and sent only to that service.";
     // 页尾的费用说明。
     in property <string> cost-note: "Only messages received by the active client's character are translated. Identical sentences are translated once.";
     // 浮窗标题，附角色名。
@@ -963,6 +967,36 @@ export global TranslationText {
     in property <string> pending: "translating…";
     // 翻译失败的状态词。
     in property <string> failed: "not translated";
+    // 回复输入条的占位文字，附要译成的语言名（docs/design-reply-translation.md 第 9 节）。
+    pure callback reply-placeholder(language: string) -> string;
+    // 回复卡片：翻译中。
+    in property <string> reply-pending: "Translating…";
+    // 回复卡片的「复制」按钮。
+    in property <string> reply-copy: "Copy";
+    // 回复卡片：已复制到剪贴板（各语言保留末尾的「 ✓」）。
+    in property <string> reply-copied: "Copied ✓";
+    // 回复卡片的「重试」按钮。
+    in property <string> reply-retry: "Retry";
+    // 回复卡片：没译出来，附原因（沿用翻译失败的原因文字）。
+    pure callback reply-failed(reason: string) -> string;
+    // 回复卡片的核对行：译文再译回用户语言的意思。
+    pure callback reply-back-check(text: string) -> string;
+    // 输入条语言菜单的「自动」项，附自动选出的语言名。
+    pure callback reply-language-auto(language: string) -> string;
+    // 「翻译」页回复翻译一组的标题。
+    in property <string> reply-header: "Reply Translation";
+    // 开关：在翻译浮窗底部显示输入条（reply.showBar）。
+    in property <string> reply-show-bar: "Show input bar at the bottom of the translation overlay";
+    // 热键：打开回复输入（hotkeys.replyInput）。
+    in property <string> reply-hotkey: "Open reply input";
+    // 开关：译好后自动复制（reply.autoCopy）。
+    in property <string> reply-auto-copy: "Copy automatically when translated";
+    // 开关：复制后回到游戏（reply.returnToGame，autoCopy 关着时置灰）。
+    in property <string> reply-return-to-game: "Return to game after copying";
+    // 开关：显示核对行（reply.showBackCheck）。
+    in property <string> reply-show-back-check: "Show check line";
+    // 回复翻译一组的说明文字。
+    in property <string> reply-help: "Write in your own language in the input bar and press Enter: it is translated into the language used in the channel and copied. Go back to the game, paste and send. The app never types anything into the game for you.";
 }
 
 // 更新域的全部文字。

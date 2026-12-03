@@ -35,6 +35,7 @@ pub mod panel;
 pub mod process;
 pub mod recorder;
 mod recorder_window;
+pub mod reply_editor;
 pub mod screens;
 pub mod screenshot;
 pub mod shell;

@@ -13,6 +13,7 @@ macOS 与 Windows 两份 Core 用同一批用例对齐行为（[架构文档 5.4
 | [hotkey](hotkey/README.md) | 热键字符串的解析、规划（去重与拒绝）、鼠标热键的匹配、一次性默认值 | `SharedHotkeyFixtureTests.swift` | `eveo-core/tests/shared_hotkey.rs` |
 | [update-manifest](update-manifest/README.md) | 更新清单的验签、各平台的最新版、中间版本与应拒收的清单 | `UpdateManifestTests.swift` | `eveo-core/src/update/manifest_tests.rs` |
 | [planner](planner/README.md) | 缩略图规划：两遍定位、可见性、外观、提醒与定时重算 | `SharedPlannerFixtureTests.swift` | `eveo-core/tests/shared_planner.rs` |
+| [reply](reply/README.md) | 回复翻译：语言代码、频道键、回复语言、提示词与答复、行话匹配、候选术语、译文标色 | `SharedReplyFixtureTests.swift` | `eveo-core/tests/shared_reply.rs` |
 
 规则：
 

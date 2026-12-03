@@ -6,14 +6,23 @@
 // - lexicon：人工维护的情报用语、舰船缩写与虚词表，以及分类字符的工具函数。
 // - matcher：在聊天正文里找星系、星域、舰船、舰船分组与情报用语。
 // - jumps：按星门连接算跳数。
+// - glossary、glossary_data：行话对照表与它的匹配（docs/design-reply-translation.md 5.1～5.2 节），
+//   只用于回复翻译与正向翻译的钉词，不参与预警。
 // 数据建一次，在本次运行内不变，可在任何线程读。规则：
 // - name_in：localized[语言代码] 有值时取它，否则取英文名。
 // - 星系的种类：ID 小于 31,000,000 是已知空间，否则是虫洞空间。
 // - system_named 的索引：英文名与每个译名转小写作键。同一个键对应多个星系时取已知空间的，仍有多个时取 ID 最小的。
 // - neighbors 的邻接表由 jumps 双向建立。
+// - short_ship_names（回复翻译设计 5.3 节）：中文舰船名以「级」结尾、去掉后至少 2 个字符时，记「短名 → 舰船」；
+//   同一个短名对应多艘时取 ID 小的。只给回复翻译的候选术语用，不进 TermMatcher 的索引。
 
 //! 星图数据：文件结构、解码、名称与邻接表的查询、术语匹配与跳数。
 
+pub mod glossary;
+/// 生成的行话对照表（shared/tools/gen_glossary.py）。生成器不按 rustfmt 与 clippy 的习惯写。
+#[rustfmt::skip]
+#[allow(clippy::all)]
+pub mod glossary_data;
 pub mod jumps;
 pub mod lexicon;
 pub mod matcher;
@@ -234,6 +243,8 @@ pub struct EveStaticData {
     groups_by_id: HashMap<i64, usize>,
     /// 星系 ID → 相邻的星系 ID（升序）。
     adjacency: HashMap<i64, Vec<i64>>,
+    /// 舰船的中文短名（去掉末尾的「级」）→ 舰船类型 ID。
+    short_ship_names: HashMap<String, i64>,
 }
 
 impl EveStaticData {
@@ -315,6 +326,7 @@ impl EveStaticData {
             .collect();
         // 术语匹配器最后建：它要用到排好序的星系、星域与舰船。
         let matcher = TermMatcher::new(&systems, &regions_sorted, &ships);
+        let short_ship_names = short_names(&ships);
         Ok(Self {
             sde_build: file.sde_build,
             systems,
@@ -326,6 +338,7 @@ impl EveStaticData {
             ships_by_id,
             groups_by_id,
             adjacency,
+            short_ship_names,
         })
     }
 
@@ -416,6 +429,37 @@ impl EveStaticData {
     pub fn neighbors(&self, system_id: i64) -> &[i64] {
         self.adjacency.get(&system_id).map_or(&[], Vec::as_slice)
     }
+
+    /// 舰船的中文短名 → 舰船类型 ID（回复翻译设计 5.3 节）。短名里有不少普通词（复仇、诅咒），
+    /// 只作为回复翻译的候选交给模型判断。
+    pub fn short_ship_names(&self) -> &HashMap<String, i64> {
+        &self.short_ship_names
+    }
+
+    /// 按中文短名找舰船（如 `娜迦` → Naga）。
+    pub fn short_ship(&self, short_name: &str) -> Option<&ShipName> {
+        self.ship(*self.short_ship_names.get(short_name)?)
+    }
+}
+
+/// 舰船的中文短名表：中文名以「级」结尾、去掉后至少 2 个字符的，记「短名 → 舰船类型 ID」。
+/// 只看舰船，不看舰船分组；同一个短名对应多艘时取 ID 小的。
+fn short_names(ships: &[ShipName]) -> HashMap<String, i64> {
+    let mut table: HashMap<String, i64> = HashMap::new();
+    for ship in ships.iter().filter(|s| s.group_id.is_some()) {
+        let Some(short) = ship.localized.get("zh").and_then(|name| name.strip_suffix('级')) else {
+            continue;
+        };
+        // 按字素计长度，与 Swift 的 String.count 相同；中文名里每个字是一个字素。
+        if crate::support::text::char_count(short) < 2 {
+            continue;
+        }
+        table
+            .entry(short.to_owned())
+            .and_modify(|id| *id = (*id).min(ship.id))
+            .or_insert(ship.id);
+    }
+    table
 }
 
 /// 星系 ID 所在的空间。

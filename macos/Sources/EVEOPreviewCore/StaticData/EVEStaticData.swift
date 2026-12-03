@@ -115,6 +115,9 @@ public struct EVEStaticData: Sendable {
     public let ships: [ShipName]
     /// 术语匹配器，用全部星系、星域、舰船与舰船分组建立（6.3 节）。
     public let matcher: TermMatcher
+    /// 舰船的中文短名（去掉末尾的「级」）→ 舰船类型 ID（docs/design-reply-translation.md 5.3 节）。
+    /// 短名里有不少普通词（复仇、诅咒），只作为回复翻译的候选交给模型判断，不进 TermMatcher 的索引。
+    public let shortShipNames: [String: Int]
 
     /// 星系 ID → 在 systems 里的下标。
     private let systemIndex: [Int: Int]
@@ -163,6 +166,7 @@ public struct EVEStaticData: Sendable {
         adjacency = neighbors.mapValues { $0.sorted() }
         matcher = TermMatcher(systems: systems, regions: file.regions.sorted { $0.i < $1.i },
                               ships: shipList + groupList)
+        shortShipNames = EVEStaticData.shortNames(shipList)
     }
 
     /// 解码 eve-static.json 的内容。先只读 format，不认识时抛 `unsupportedFormat`，不去解后面可能已变的结构。
@@ -239,6 +243,11 @@ public struct EVEStaticData: Sendable {
         groupsByID[id]
     }
 
+    /// 按中文短名找舰船（如 `娜迦` → Naga）；不是短名时为 nil。
+    public func shortShip(named shortName: String) -> ShipName? {
+        shortShipNames[shortName].flatMap { shipsByID[$0] }
+    }
+
     /// 与某个星系有星门相连的星系 ID，升序；没有星门时为空。
     public func neighbors(of systemID: Int) -> [Int] {
         adjacency[systemID] ?? []
@@ -251,6 +260,20 @@ public struct EVEStaticData: Sendable {
         var text = name.trimmingCharacters(in: .whitespacesAndNewlines)
         while text.hasSuffix("*") { text.removeLast() }
         return text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// 舰船的中文短名表：中文名以「级」结尾、去掉后至少 2 个字符的，记「短名 → 舰船类型 ID」。
+    /// 只看舰船，不看舰船分组；同一个短名对应多艘时取 ID 小的。
+    private static func shortNames(_ ships: [ShipName]) -> [String: Int] {
+        var table: [String: Int] = [:]
+        for ship in ships where ship.groupID != nil {
+            guard let name = ship.localized["zh"], name.hasSuffix("级") else { continue }
+            let short = String(name.dropLast())
+            // 按字素计长度；中文名里每个字是一个字素。
+            guard short.count >= 2 else { continue }
+            table[short] = min(table[short] ?? ship.id, ship.id)
+        }
+        return table
     }
 
     /// 建名称索引：同一个键对应多个星系时，已知空间优先，再取 ID 小的。

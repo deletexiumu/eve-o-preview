@@ -18,7 +18,7 @@ use crate::model::{
     Profile,
 };
 use crate::overlay::OverlayKind;
-use crate::planning::{FrontmostContext, SessionState};
+use crate::planning::{FrontmostContext, SessionState, effective_frontmost};
 
 /// 浮窗尺寸的下限（100% 缩放）。
 pub const MINIMUM_SIZE: ScreenSize = ScreenSize::new(220.0, 120.0);
@@ -105,6 +105,13 @@ pub enum FrameField {
 /// - 层级：is_always_on_top 取 behavior.always_on_top；置顶且前台是全屏的客户端时 is_over_full_screen 为真。
 /// - next_wake_at：有启用的浮窗、有客户端、隐藏延迟还没到期时是到期时刻，否则为 None。
 pub fn plan(input: &OverlayPlannerInput<'_>) -> OverlayPlan {
+    // 回复翻译的编辑窗口在前台时按最后活动的客户端仍在前台规划（docs/design-reply-translation.md 第 8 节）：
+    // 浮窗不因「离开 EVE」或「仅游戏内」隐藏，活动角色也不变。标志为假时输入原样不变。
+    let adjusted = OverlayPlannerInput {
+        frontmost: effective_frontmost(input.frontmost, input.session, input.clients),
+        ..*input
+    };
+    let input = &adjusted;
     let active = active_character(input.clients, input.frontmost, input.session.last_active_pid);
     let behavior = &input.profile.behavior;
     // 两个浮窗共用的条件先算好：是否整体隐藏、是否在 EVE 环境内、是否要盖在全屏客户端上。

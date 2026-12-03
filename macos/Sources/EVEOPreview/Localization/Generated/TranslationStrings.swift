@@ -143,6 +143,38 @@ protocol TranslationStrings: Sendable {
     var pending: String { get }
     /// 翻译失败的状态词。
     var failed: String { get }
+
+    // MARK: 回复翻译
+    /// 回复输入条的占位文字，附要译成的语言名（docs/design-reply-translation.md 第 9 节）。
+    func replyPlaceholder(_ language: String) -> String
+    /// 回复卡片：翻译中。
+    var replyPending: String { get }
+    /// 回复卡片的「复制」按钮。
+    var replyCopy: String { get }
+    /// 回复卡片：已复制到剪贴板（各语言保留末尾的「 ✓」）。
+    var replyCopied: String { get }
+    /// 回复卡片的「重试」按钮。
+    var replyRetry: String { get }
+    /// 回复卡片：没译出来，附原因（沿用翻译失败的原因文字）。
+    func replyFailed(_ reason: String) -> String
+    /// 回复卡片的核对行：译文再译回用户语言的意思。
+    func replyBackCheck(_ text: String) -> String
+    /// 输入条语言菜单的「自动」项，附自动选出的语言名。
+    func replyLanguageAuto(_ language: String) -> String
+    /// 「翻译」页回复翻译一组的标题。
+    var replyHeader: String { get }
+    /// 开关：在翻译浮窗底部显示输入条（reply.showBar）。
+    var replyShowBar: String { get }
+    /// 热键：打开回复输入（hotkeys.replyInput）。
+    var replyHotkey: String { get }
+    /// 开关：译好后自动复制（reply.autoCopy）。
+    var replyAutoCopy: String { get }
+    /// 开关：复制后回到游戏（reply.returnToGame，autoCopy 关着时置灰）。
+    var replyReturnToGame: String { get }
+    /// 开关：显示核对行（reply.showBackCheck）。
+    var replyShowBackCheck: String { get }
+    /// 回复翻译一组的说明文字。
+    var replyHelp: String { get }
 }
 
 extension L10n {

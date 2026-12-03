@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use super::{
     FrontmostContext, PlannerInput, ThumbnailAlert, ThumbnailPlaceholder, ThumbnailPlan,
-    ThumbnailPresentation, ThumbnailStatus, visibility,
+    ThumbnailPresentation, ThumbnailStatus, effective_frontmost, visibility,
 };
 use crate::geometry::ScreenRect;
 use crate::layout::{self, resolver};
@@ -23,6 +23,13 @@ use crate::model::{EveClient, Pid, ThumbnailLayout, WindowId};
 /// - `layouts_to_persist` 只含自动排位的角色（宽高为 `None`，表示用默认尺寸）；
 ///   被拉回屏幕的有记录布局不写回，避免拔掉显示器后覆盖保存的位置。
 pub fn plan(input: &PlannerInput<'_>) -> ThumbnailPlan {
+    // 回复翻译的编辑窗口在前台时，按最后活动的客户端仍在前台规划（docs/design-reply-translation.md 第 8 节）；
+    // 下面的可见性、高亮与层级规则都读这份换过前台的输入。标志为假时输入原样不变。
+    let adjusted = PlannerInput {
+        frontmost: effective_frontmost(input.frontmost, input.session, input.clients),
+        ..*input
+    };
+    let input = &adjusted;
     let layout = resolve_layouts(input);
     let mut result = ThumbnailPlan {
         layouts_to_persist: layout.to_persist,
@@ -242,5 +249,49 @@ mod tests {
                 ThumbnailPlaceholder::None
             ]
         );
+    }
+
+    /// 回复翻译的编辑窗口在前台（回复翻译设计第 8 节）：「离开 EVE 时隐藏」不触发，
+    /// 高亮留在最后活动的客户端上；标志为假时照常隐藏。
+    #[test]
+    fn composing_reply_keeps_thumbnails() {
+        let client = |id: u64| EveClient {
+            id: WindowId(id),
+            pid: u32::try_from(id).unwrap(),
+            identity: ClientIdentity::Login,
+            window_frame: ScreenRect::new(0.0, 0.0, 1280.0, 720.0),
+            is_on_screen: true,
+            is_minimized: Some(false),
+            is_full_screen: None,
+        };
+        let clients = [client(1), client(2)];
+        let states = HashMap::new();
+        let mut profile = Profile::default();
+        profile.behavior.hide_when_eve_not_frontmost = true;
+        profile.behavior.hide_delay_seconds = 0.5;
+        // 离开 EVE 已有 10 秒，早已过了延迟。
+        let mut session = SessionState {
+            last_active_pid: Some(2),
+            ..SessionState::default()
+        };
+        let visible = |session: &SessionState| {
+            let input = PlannerInput {
+                clients: &clients,
+                frontmost: FrontmostContext::Other,
+                profile: &profile,
+                session,
+                screens: &[],
+                thumbnail_states: &states,
+                now: 10.0,
+            };
+            plan(&input)
+                .presentations
+                .iter()
+                .map(|p| (p.is_visible, p.is_active))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(visible(&session), [(false, false), (false, true)]);
+        session.is_composing_reply = true;
+        assert_eq!(visible(&session), [(true, false), (true, true)]);
     }
 }

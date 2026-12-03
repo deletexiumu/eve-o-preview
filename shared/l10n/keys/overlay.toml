@@ -29,6 +29,12 @@ doc = "滚动到最新。"
 [OverlayStrings.menuCopyLine]
 doc = "复制光标下的那一条。"
 
+[OverlayStrings.menuReplyToLine]
+doc = "回复光标下的那一条：打开回复输入，语言取这一条的语言（docs/design-reply-translation.md 第 9 节）。"
+
+[OverlayStrings.menuShowReplyBar]
+doc = "显示输入条（带勾选，对应 reply.showBar）。"
+
 [OverlayStrings.menuOpenInBrowser]
 doc = "「在浏览器中打开」子菜单（6.9 节增补）。"
 

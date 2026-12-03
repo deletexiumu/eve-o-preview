@@ -7,12 +7,33 @@
 // - 「测试」是否在等答复与结果；译文缓存的条数。
 // 文字都由应用层按界面语言算好（失败原因的写法在 eveo-app-core::translation::text），这里不再拼字符串，
 // 只有缓存条数按 eveo-l10n 的复数规则写。值没变时不重写，免得打断正在输入的文字或闪烁。
+// 另有「回复翻译」一组的四个开关（docs/design-reply-translation.md 第 9 节）：show_reply 与 read_reply 由 chat 模块
+// 在整页显示与读回时调用；那一组的热键卡片由「切换与热键」页的绑定层填。
 
 //! 「翻译」页的状态、Key、测试与缓存。
 
+use eveo_core::model::ReplySettings;
 use slint::ComponentHandle;
 
 use crate::{SettingsWindow, TranslationModel};
+
+/// 显示「回复翻译」一组的开关（translation.reply）。「复制后回到游戏」在不自动复制时由页面置灰，值照常显示。
+pub fn show_reply(ui: &SettingsWindow, reply: &ReplySettings) {
+    let model = ui.global::<TranslationModel>();
+    model.set_reply_show_bar(reply.show_bar);
+    model.set_reply_auto_copy(reply.auto_copy);
+    model.set_reply_return_to_game(reply.return_to_game);
+    model.set_reply_show_back_check(reply.show_back_check);
+}
+
+/// 读回「回复翻译」一组的开关。各频道手动选的回复语言（targets）不在页面上，原样保留。
+pub fn read_reply(ui: &SettingsWindow, reply: &mut ReplySettings) {
+    let model = ui.global::<TranslationModel>();
+    reply.show_bar = model.get_reply_show_bar();
+    reply.auto_copy = model.get_reply_auto_copy();
+    reply.return_to_game = model.get_reply_return_to_game();
+    reply.show_back_check = model.get_reply_show_back_check();
+}
 
 /// 「翻译」页要显示的运行时状态。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

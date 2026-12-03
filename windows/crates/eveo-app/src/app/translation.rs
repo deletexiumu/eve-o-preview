@@ -25,8 +25,10 @@ use eveo_core::model::{AppLanguage, TranslationProviderId};
 use eveo_core::overlay::OverlayKind;
 use eveo_core::translation::{HttpRequest, TranslationStatus, providers};
 use eveo_platform_win::credentials::{self, CredentialError};
+use eveo_platform_win::shell;
 use eveo_ui::translation::{TranslationView, clear_key_draft, show_translation_view};
 use slint::ComponentHandle;
+use windows::Win32::Foundation::HWND;
 
 use super::intel::wall_clock;
 use super::{App, Input, Runtime, post};
@@ -83,15 +85,22 @@ fn secret_error(error: CredentialError) -> SecretError {
 }
 
 /// 建翻译控制器：凭据管理器、WinHTTP 与 cache 目录下的缓存文件。建好后就在后台读缓存文件。
-pub(super) fn controller(paths: &DataPaths) -> TranslationController {
+/// clipboard_owner 是回复翻译放进剪贴板时的所有者窗口（托盘的主消息窗口，与浮窗菜单的「复制」相同）。
+pub(super) fn controller(paths: &DataPaths, clipboard_owner: HWND) -> TranslationController {
     // 版本号进 User-Agent（只有应用名与版本，没有用户的任何信息）。
     let version = env!("CARGO_PKG_VERSION");
+    // 剪贴板的闭包要求 Send：句柄按数值保存，调用时（总在主线程上）再换回句柄。
+    let owner = clipboard_owner.0 as usize;
     TranslationController::new(TranslationServices {
         secrets: Box::new(CredentialSecrets),
         transport: Arc::new(move |request: &HttpRequest| {
             eveo_platform_win::translation::send(request, version)
         }),
         cache_store: TranslationCacheStore::in_dir(&paths.cache_dir()),
+        // 回复翻译的「复制」与自动复制（回复翻译设计 6.2 节）：剪贴板被别的程序占着时返回 false，按钮不变绿。
+        clipboard: Box::new(move |text: &str| {
+            shell::copy_text(HWND(owner as *mut core::ffi::c_void), text).is_ok()
+        }),
     })
 }
 

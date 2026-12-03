@@ -12,11 +12,12 @@ use crate::logging::LogLevel;
 use crate::model::{
     AppConfig, COMBAT_ALERT_DURATION_RANGE, COMBAT_ALERT_MINIMUM_DAMAGE_RANGE, ChannelRef,
     CombatAlertSettings, DEFAULT_LOGIN_POSITION, DEFAULT_PROFILE_NAME, INTEL_ALERT_JUMPS_RANGE,
-    INTEL_MAX_JUMPS_RANGE, INTEL_WINDOW_MINUTES_RANGE, IntelSettings, MAX_CHANNELS, OVERLAY_FONT_SIZE_RANGE,
-    OVERLAY_OPACITY_RANGE, OverlayPanelSettings, OverlaySettings, Profile, ThumbnailLayout,
-    ThumbnailSettings, TranslationEndpointSettings, TranslationSettings,
+    INTEL_MAX_JUMPS_RANGE, INTEL_WINDOW_MINUTES_RANGE, IntelSettings, MAX_CHANNELS, MAX_REPLY_TARGETS,
+    OVERLAY_FONT_SIZE_RANGE, OVERLAY_OPACITY_RANGE, OverlayPanelSettings, OverlaySettings, Profile,
+    ThumbnailLayout, ThumbnailSettings, TranslationEndpointSettings, TranslationSettings,
 };
 use crate::support::{hex_color, text};
+use crate::translation::reply::target as reply_target;
 
 /// 缩略图尺寸每一维的绝对范围。下限与「屏幕上至少可见 32 点」一致。
 pub const SIZE_LIMIT: (f64, f64) = (32.0, 4096.0);
@@ -47,7 +48,7 @@ pub struct Normalized {
 /// - 战斗提醒的持续时间、最小伤害夹到范围内，非法颜色改回默认值；空白的日志目录改成 `None`。
 /// - `general.logLevel` 不是 info 或 debug 时改成 info；`general.frameCap.fps` 夹到驱动接受的范围。
 /// - 预警与翻译：数值夹到范围内，频道去重与截断，空白的参考星系改成 `None`，不可用的浮窗 frame 改成 `None`，
-///   接口地址与模型名去掉首尾空白，地址末尾的 `/` 去掉。
+///   接口地址与模型名去掉首尾空白，地址末尾的 `/` 去掉；回复翻译的语言表去掉无效项，至多留 32 项。
 /// - 配置方案的 id 为空或重复时换新 id；名称去掉首尾空白，为空时用 `Profile`，超长时截断，
 ///   不区分大小写重名时追加 ` 2`、` 3` 等序号。循环组 id 同理。
 /// - 没有配置方案时补一个 `Default`；`active_profile_id` 无效时取第一个配置方案。
@@ -402,10 +403,35 @@ fn normalize_intel(intel: &mut IntelSettings, path: &str, fixer: &mut FieldFixer
     normalize_overlay_panel(&mut intel.overlay, &format!("{path}.overlay"), fixer);
 }
 
-/// 改正翻译设置：频道与浮窗。目标语言已在解码时由宽松解码兜底。
+/// 改正翻译设置：频道、浮窗与回复翻译的语言表。目标语言已在解码时由宽松解码兜底。
 fn normalize_translation(translation: &mut TranslationSettings, path: &str, fixer: &mut FieldFixer) {
     normalize_channels(&mut translation.channels, &format!("{path}.channels"), fixer);
     normalize_overlay_panel(&mut translation.overlay, &format!("{path}.overlay"), fixer);
+    normalize_reply_targets(
+        &mut translation.reply.targets,
+        &format!("{path}.reply.targets"),
+        fixer,
+    );
+}
+
+/// 改正回复翻译的「频道键 → 回复语言」表（docs/design-reply-translation.md 2 节）：
+/// 值经 `reply::target::normalize` 后为空的丢掉；键去首尾空白后为空的丢掉；超过 32 项时按键的字典序留前 32 项。
+/// 留下的项原样保留（键不去空白、值不换成规范写法），所以合法的表校验后不变。
+fn normalize_reply_targets(targets: &mut BTreeMap<String, String>, path: &str, fixer: &mut FieldFixer) {
+    // BTreeMap 按键的字节序遍历，即 Unicode 码位的字典序；take 留下的就是排在前面的项。
+    let kept: BTreeMap<String, String> = targets
+        .iter()
+        .filter(|(key, code)| {
+            !text::trim_whitespace_and_newlines(key).is_empty()
+                && reply_target::normalize(Some(code)).is_some()
+        })
+        .take(MAX_REPLY_TARGETS)
+        .map(|(key, code)| (key.clone(), code.clone()))
+        .collect();
+    if kept != *targets {
+        *targets = kept;
+        fixer.record(path);
+    }
 }
 
 /// 改正频道列表：名字去掉首尾空白；空白的 id 改成 `None`；名字与 id 都空的项、私聊频道的项删除；

@@ -21,7 +21,8 @@ Windows 把 `opt` 读成 `alt`、`cmd` 读成 `win`，规范写法是 `ctrl+alt+
   `{"kind": "duplicate", "hotkey", "kept": 动作, "dropped": 动作}`、
   `{"kind": "rejected", "hotkey", "action", "reason"}`。
   `reason` 是 `missingModifier`、`systemReserved`，或只有 Windows 有的 `unsupportedMouseButton`（只能检测 Mouse3～Mouse5）。
-- 动作写成 `toggleHideAll`、`minimizeAll`、`cycleLoginClients`、`cycle:<循环组 id>:forward|backward`、`character:<角色名>`。
+- 动作写成 `toggleHideAll`、`minimizeAll`、`cycleLoginClients`、`replyInput`（打开回复输入，[回复翻译设计](../../../docs/design-reply-translation.md) 7.5 节）、`cycle:<循环组 id>:forward|backward`、`character:<角色名>`。
+- 遍历顺序：`toggleHideAll`、`minimizeAll`、`cycleLoginClients`、`replyInput`，然后是循环组（每组先前进后后退），最后是按角色名排序的直达热键。
 
 两端的系统保留名单不同：macOS 拦截 `cmd` 或 `cmd+shift` 加 Tab、Space、Q、W、H、M、Grave；
 Windows 拦截 Alt（可加 Shift）加 Tab、Esc、F4、Space，Ctrl（可加 Shift）加 Esc，含 Win 的 L，以及单独的 F12 或 Shift+F12。
