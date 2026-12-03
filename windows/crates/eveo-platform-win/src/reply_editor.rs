@@ -8,6 +8,8 @@
 // - 输入法、光标、选择与剪贴板都用系统控件自带的；至多 500 个字符（EM_SETLIMITTEXT，按 UTF-16 单元计）。
 // - Enter 与 Esc：子类化 EDIT 的窗口过程截取。输入法组字时 Enter、Esc 归输入法：组字中按键的虚拟键码是
 //   VK_PROCESSKEY，另外再查一次组字串，有内容时原样交给 EDIT。对应的 WM_CHAR（回车、Esc）也吞掉，免得系统响一声。
+// - Ctrl+A 全选：应用没有带 Common Controls 6 的清单，系统 EDIT 是旧版，不认 Ctrl+A（真机 2026-12-04 实测）。
+//   子类过程在 Ctrl 按着、Alt 没按（排除 AltGr）时自己发 EM_SETSEL(0, -1)，并吞掉对应的 WM_CHAR 0x01。
 // - 文字变化（EN_CHANGE）与失去焦点（弹出窗口变为非活动）报给应用层设的处理函数；程序自己设文字、
 //   自己收起窗口时不报（quiet 标志）。
 // - 显示前记下 GetForegroundWindow()，再用 activation 模块把弹出窗口设为前台、焦点给 EDIT。收起时按调用方的
@@ -29,7 +31,9 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::UI::Input::Ime::{
     GCS_COMPSTR, ImmGetCompositionStringW, ImmGetContext, ImmReleaseContext,
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::{SetFocus, VK_ESCAPE, VK_RETURN};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetKeyState, SetFocus, VK_CONTROL, VK_ESCAPE, VK_MENU, VK_RETURN,
+};
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, GetForegroundWindow, GetWindowTextLengthW,
@@ -464,6 +468,22 @@ fn is_composing(edit: HWND) -> bool {
     }
 }
 
+/// A 键的虚拟键码（字母键的虚拟键码就是大写字母的 ASCII 码）。
+const VK_A: u16 = 0x41;
+/// Ctrl+A 产生的字符（SOH）：旧版 EDIT 不认，交给它只会响一声。
+const CTRL_A_CHAR: usize = 0x01;
+
+/// 这次按键是不是「全选」：A 键，Ctrl 按着，Alt 没按（Ctrl+Alt 是 AltGr，在一些键盘布局上用来打字符）。
+fn is_select_all(vk: u16, ctrl: bool, alt: bool) -> bool {
+    vk == VK_A && ctrl && !alt
+}
+
+/// 某个键现在是否按着。`GetKeyState` 读的是本线程消息队列里的状态，与正在处理的按键消息同步。
+fn key_down(vk: u16) -> bool {
+    // SAFETY: 只读本线程的键盘状态。
+    unsafe { GetKeyState(i32::from(vk)) < 0 }
+}
+
 /// 弹出窗口的过程：EDIT 的通知、配色、擦背景与激活状态。
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
@@ -537,6 +557,12 @@ unsafe extern "system" fn subclass_proc(
     match message {
         WM_KEYDOWN => {
             let vk = wparam.0 as u16;
+            // Ctrl+A：旧版 EDIT 不认，这里选中全部文字。
+            if is_select_all(vk, key_down(VK_CONTROL.0), key_down(VK_MENU.0)) {
+                // SAFETY: EDIT 属于本线程；EM_SETSEL 的 (0, -1) 表示选中全部。
+                unsafe { SendMessageW(window, EM_SETSEL, Some(WPARAM(0)), Some(LPARAM(-1))) };
+                return LRESULT(0);
+            }
             let event = if vk == VK_RETURN.0 {
                 Some(EditorEvent::Submit)
             } else if vk == VK_ESCAPE.0 {
@@ -553,6 +579,10 @@ unsafe extern "system" fn subclass_proc(
         }
         // 回车（含 Ctrl+Enter 的换行符）与 Esc 的字符：单行 EDIT 不接受，交给它只会响一声。
         WM_CHAR if matches!(wparam.0, 0x0A | 0x0D | 0x1B) && !is_composing(window) => {
+            return LRESULT(0);
+        }
+        // Ctrl+A 的字符：全选已在 WM_KEYDOWN 里做了，吞掉免得响一声。
+        WM_CHAR if wparam.0 == CTRL_A_CHAR => {
             return LRESULT(0);
         }
         WM_NCDESTROY => {
@@ -582,4 +612,18 @@ fn dispatch(hwnd: HWND, event: EditorEvent) {
             s.handler = Some(handler);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 全选只认 Ctrl+A：没按 Ctrl、按着 Alt（AltGr）或别的键都不算。
+    #[test]
+    fn select_all_shortcut() {
+        assert!(is_select_all(VK_A, true, false));
+        assert!(!is_select_all(VK_A, false, false));
+        assert!(!is_select_all(VK_A, true, true));
+        assert!(!is_select_all(0x42, true, false));
+    }
 }
