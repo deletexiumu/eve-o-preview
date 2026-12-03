@@ -199,6 +199,17 @@ struct ReplySessionTests {
         let prefill = ReplyPrefill(original: "привет", translation: TranslatedText(text: "你好", sourceLanguage: "ru"))
         cache.store(prefill.translation, for: prefill.original, target: .zh)
         #expect(cache.value(for: "привет", target: .zh) == TranslatedText(text: "你好", sourceLanguage: "ru"))
+        // 没有核对行：finish 给出的预填存的是原文，回显命中后显示用户自己写的那句话。
+        var session = ReplySession()
+        let generation = session.start(source: "去吉他")
+        let noBack = ReplyResult(source: "去吉他", text: "go jita", back: nil, target: "en", spans: [])
+        guard case .done(_, _, let stored) = session.finish(generation: generation, outcome: .success(noBack),
+                                                            autoCopy: false, returnToGame: false) else {
+            Issue.record("应成功")
+            return
+        }
+        cache.store(stored.translation, for: stored.original, target: .zh)
+        #expect(cache.value(for: "go jita", target: .zh) == TranslatedText(text: "去吉他", sourceLanguage: "en"))
     }
 }
 
@@ -274,8 +285,9 @@ struct ReplyPresenterTests {
         #expect(label(override: "de") == "→ RU")
         session.clearReplyTo()
         #expect(session.isEditing && label(override: "de") == "→ DE")
-        // 选了「自动」也一样清掉；自动没有可用的最近语言时是英文。
+        // 再「回复这一条…」又换回那条消息的语言；选了「自动」也一样清掉，自动没有可用的最近语言时是英文。
         session.begin(replyTo: "ru")
+        #expect(label(override: nil) == "→ RU")
         session.clearReplyTo()
         #expect(label(override: nil) == "→ EN")
     }
