@@ -50,7 +50,7 @@ struct ReplySessionTests {
         #expect(done.isCopied)
     }
 
-    /// 不自动复制：不复制、编辑窗口不关；之后点「复制」才标 isCopied。没有 back 时不预填。
+    /// 不自动复制：不复制、编辑窗口不关；之后点「复制」才标 isCopied。没有 back 时预填「译文 → 原文」。
     @Test func successWithoutAutoCopy() {
         var session = ReplySession()
         session.begin(replyTo: nil)
@@ -58,7 +58,9 @@ struct ReplySessionTests {
         let generation = session.start(source: "hi")
         let finish = session.finish(generation: generation, outcome: .success(result(back: nil)), autoCopy: false,
                                     returnToGame: true)
-        #expect(finish == .done(copyText: nil, closeEditor: false, prefill: nil))
+        // 关了核对行或模型没给 back：缓存里存这次请求的原文，回显直接显示用户自己写的那句话。
+        let prefill = ReplyPrefill(original: "привет", translation: TranslatedText(text: "hi", sourceLanguage: "ru"))
+        #expect(finish == .done(copyText: nil, closeEditor: false, prefill: prefill))
         #expect(session.isEditing && session.draft.isEmpty)
         #expect(session.copy() == "привет")
         if case .done(let done) = session.state { #expect(done.isCopied) } else { Issue.record("应是 done") }
@@ -108,6 +110,39 @@ struct ReplySessionTests {
         #expect(session.cancel() == .closeEditor)
         #expect(!session.isEditing && session.replyTo == nil && session.draft == "hi")
         #expect(session.cancel() == .none)
+    }
+
+    /// 失败后改了草稿再点「重试」：重发的是失败的那一句，成功后改过的草稿保留；草稿只多了首尾空白时照样清空。
+    @Test func retryKeepsEditedDraft() {
+        var session = ReplySession()
+        session.begin(replyTo: nil)
+        session.updateDraft("first")
+        let first = session.start(source: "first")
+        _ = session.finish(generation: first, outcome: .failure(.refused), autoCopy: false, returnToGame: false)
+        session.updateDraft("second")
+        let source = try? #require(session.retrySource)
+        #expect(source == "first")
+        let retried = session.start(source: "first")
+        let retryResult = ReplyResult(source: "first", text: "RU:first", back: nil, target: "ru", spans: [])
+        _ = session.finish(generation: retried, outcome: .success(retryResult), autoCopy: false, returnToGame: false)
+        #expect(session.draft == "second")
+        // 草稿就是提交的那句话（只差首尾空白）：成功后清空。
+        session.updateDraft("  second \n")
+        let again = session.start(source: "second")
+        let againResult = ReplyResult(source: "second", text: "RU:second", back: nil, target: "ru", spans: [])
+        _ = session.finish(generation: again, outcome: .success(againResult), autoCopy: false, returnToGame: false)
+        #expect(session.draft.isEmpty)
+    }
+
+    /// 语言菜单选了一项：replyTo 清空，编辑窗口仍开着、草稿不变；replyTo 本来就没有时返回假。
+    @Test func clearReplyToKeepsEditing() {
+        var session = ReplySession()
+        session.begin(replyTo: "ru")
+        session.updateDraft("hi")
+        let cleared = session.clearReplyTo()
+        #expect(cleared && session.replyTo == nil && session.isEditing && session.draft == "hi")
+        let clearedAgain = session.clearReplyTo()
+        #expect(!clearedAgain)
     }
 
     /// 又提交了一次：第一次的结果是旧代次，丢弃；第二次的结果生效。
@@ -219,5 +254,29 @@ struct ReplyPresenterTests {
         let choice = ReplyPresenter.languageChoice(source: "zh", replyTo: nil, override: "RU-ru", recent: ["de"])
         #expect(choice == ReplyLanguageChoice(automatic: "de", manual: "ru"))
         #expect(ReplyPresenter.languageChoice(source: "zh", replyTo: nil, override: nil, recent: []).manual == nil)
+        // replyTo 不改变打勾：仍打在手动选的那一项上，没有手动选时是「自动」。
+        #expect(ReplyPresenter.languageChoice(source: "zh", replyTo: "ja", override: "de", recent: []).manual == "de")
+        #expect(ReplyPresenter.languageChoice(source: "zh", replyTo: "ja", override: nil, recent: []).manual == nil)
+    }
+
+    /// 语言按钮（对应 Windows 的 reply_language_rules）：「回复这一条…」记下的语言优先；在菜单里选了一项后
+    /// replyTo 清掉，编辑仍开着，按钮立即换成菜单选的语言；之后再「回复这一条…」又换回那条消息的语言。
+    @Test func languageMenuClearsReplyTo() {
+        var session = ReplySession()
+        let settings = ReplySettings()
+        session.begin(replyTo: "ru")
+        func label(override: String?) -> String? {
+            let target = ReplyTargetRules.resolve(source: "zh", replyTo: session.replyTo, override: override,
+                                                  recent: [])
+            return ReplyPresenter.bar(session: session, settings: settings, target: target,
+                                      formatter: Formatter())?.languageLabel
+        }
+        #expect(label(override: "de") == "→ RU")
+        session.clearReplyTo()
+        #expect(session.isEditing && label(override: "de") == "→ DE")
+        // 选了「自动」也一样清掉；自动没有可用的最近语言时是英文。
+        session.begin(replyTo: "ru")
+        session.clearReplyTo()
+        #expect(label(override: nil) == "→ EN")
     }
 }

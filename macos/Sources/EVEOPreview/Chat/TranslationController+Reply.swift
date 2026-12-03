@@ -83,8 +83,12 @@ extension TranslationController {
     }
 
     /// 语言菜单选了一项：写 `reply.targets[频道键]`；nil 表示「自动」，删掉这一项。由协调器写进配置。
+    /// 同时清掉「回复这一条…」记下的语言（编辑窗口仍开着）：这次回复按菜单的选择走，语言按钮立即换成它。
     func setReplyTarget(_ code: String?) {
+        let cleared = replySession.clearReplyTo()
         onReplyTargetSelected?(ReplyTargetRules.channelKey(channels: settings.channels), code)
+        // 写配置会经 update(context:) 刷新；replyTo 变了时这里再刷新一次，不依赖配置是否真的变了（如重选同一项）。
+        if cleared { onChange?() }
     }
 
     /// 语言菜单的内容：自动取到的语言与手动选的语言（7.4 节）。
@@ -216,7 +220,8 @@ extension TranslationController {
         case .done(let copyText, _, let prefill):
             if let copyText { writeClipboard(copyText) }
             // 用户在游戏里发出这句话后，日志里的回显直接命中缓存，不再请求。
-            if let prefill, let language = AppLanguage(rawValue: sent.sourceCode) {
+            // 没有核对行时 prefill 存的是原文（ReplySession.finish 决定）。
+            if let language = AppLanguage(rawValue: sent.sourceCode) {
                 cache.store(prefill.translation, for: prefill.original, target: language)
                 scheduleCacheSave()
             }

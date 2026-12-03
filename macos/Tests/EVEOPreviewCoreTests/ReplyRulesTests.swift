@@ -37,6 +37,17 @@ struct ReplyRulesTests {
 
     // MARK: - 提示词与解析
 
+    /// 系统提示的最后一行：要核对行时另要求 back 里的术语用原文写法；不要核对行时没有这一句。
+    @Test func systemPromptLastLine() {
+        let withBack = ReplyPrompt.systemPrompt(source: "zh", target: "ru", backCheck: true)
+        #expect(withBack.hasSuffix(
+            #"只输出一个 JSON 对象：{"text": "译文", "back": "把译文直译回简体中文，让玩家核对意思"}，不输出其他文字。"#
+                + "back 里的术语用「术语」中的原文写法。"))
+        let without = ReplyPrompt.systemPrompt(source: "zh", target: "ru", backCheck: false)
+        #expect(without.hasSuffix(#"只输出一个 JSON 对象：{"text": "译文"}，不输出其他文字。"#))
+        #expect(!without.contains("back"))
+    }
+
     /// 原文按字素截到 500 个；`\r\n` 只换成一个空格；U+2028 也是换行。
     @Test func sourceTextLimits() {
         let emoji = String(repeating: "👍🏽", count: 600)

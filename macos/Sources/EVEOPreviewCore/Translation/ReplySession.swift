@@ -11,9 +11,12 @@
 // - cancel：translating 时代次加 1（在途的结果作废）、状态回到 idle，草稿与 isEditing 不变；
 //   否则关掉编辑窗口并清空 replyTo。
 // - endEditing：编辑窗口失去焦点或浮窗被隐藏，isEditing 为假、replyTo 清空；在途的请求继续。
+// - clearReplyTo：语言菜单选了一项（包括「自动」），replyTo 清空，编辑窗口不变；这次回复按菜单的选择走。
 // - finish：代次不是当前的、或已不在 translating 时丢弃。成功时状态变 done；autoCopy 为真时标 isCopied 并要求
-//   复制；草稿与 replyTo 清空；autoCopy 与 returnToGame 都为真时关掉编辑窗口（把焦点还给游戏）；
-//   有 back 时要求把「译文 → back」存进译文缓存。失败时状态变 failed，isEditing 与剪贴板都不动。
+//   复制；草稿去首尾空白后等于这次请求的原文时清空（失败后改过草稿又点「重试」时保留改过的草稿），replyTo 清空；
+//   autoCopy 与 returnToGame 都为真时关掉编辑窗口（把焦点还给游戏）；总是要求预填译文缓存：有 back 时存
+//   「译文 → back」，没有 back（关了核对行或模型没给）时存「译文 → 这次请求的原文」。
+//   失败时状态变 failed，isEditing 与剪贴板都不动。
 // - dismiss：状态变 idle；有请求在途时代次加 1，在途的结果作废。
 // - reset：翻译功能被关掉或控制器停止，取消在途的请求、回到 idle 并关掉编辑窗口；草稿保留。
 
@@ -23,7 +26,7 @@ import Foundation
 public struct ReplyPrefill: Sendable, Equatable {
     /// 缓存键的原文：回复的译文（游戏里会出现的那句话）。
     public var original: String
-    /// 存进缓存的「译文」：模型给的核对行，即译回源语言的意思。
+    /// 存进缓存的「译文」：模型给的核对行，即译回源语言的意思；没有核对行时是这次请求的原文。
     public var translation: TranslatedText
 
     /// 用原文与译文建一条。
@@ -38,8 +41,8 @@ public enum ReplyFinish: Sendable, Equatable {
     /// 旧代次或已取消的结果，丢弃，什么都不做。
     case stale
     /// 成功。copyText 有值时放进剪贴板；closeEditor 为真时收起编辑窗口并把焦点还给游戏；
-    /// prefill 有值时存进译文缓存（目标语言是源语言）。
-    case done(copyText: String?, closeEditor: Bool, prefill: ReplyPrefill?)
+    /// prefill 总要存进译文缓存（目标语言是源语言）。
+    case done(copyText: String?, closeEditor: Bool, prefill: ReplyPrefill)
     /// 失败，状态已变 failed；剪贴板与编辑窗口都不动。
     case failed
 }
@@ -58,7 +61,7 @@ public enum ReplyCancel: Sendable, Equatable {
 public struct ReplySession: Sendable, Equatable {
     /// 状态。
     public private(set) var state: ReplyState = .idle
-    /// 编辑窗口里的文字：取消编辑时保留，译成功后清空。
+    /// 编辑窗口里的文字：取消编辑时保留；译成功且草稿仍是提交的那句话时清空。
     public private(set) var draft = ""
     /// 编辑窗口是否开着。
     public private(set) var isEditing = false
@@ -126,6 +129,15 @@ public struct ReplySession: Sendable, Equatable {
         replyTo = nil
     }
 
+    /// 语言菜单选了一项（包括「自动」）：清空 replyTo，编辑窗口不变，语言按钮立即换成菜单选的结果。
+    /// 返回 replyTo 原来是否有值（没有时调用方不必刷新界面）。
+    @discardableResult
+    public mutating func clearReplyTo() -> Bool {
+        guard replyTo != nil else { return false }
+        replyTo = nil
+        return true
+    }
+
     /// 点「复制」：done 时标 isCopied，返回要放进剪贴板的译文；其他状态返回 nil。
     public mutating func copy() -> String? {
         guard case .done(var result) = state else { return nil }
@@ -175,15 +187,17 @@ public struct ReplySession: Sendable, Equatable {
         case .success(var result):
             result.isCopied = autoCopy
             state = .done(result)
-            draft = ""
+            // 草稿还是提交的那句话时清空；失败后改了草稿又点「重试」（重发的是失败的那一句）时，改过的草稿保留。
+            if draft.trimmingCharacters(in: .whitespacesAndNewlines) == source { draft = "" }
             replyTo = nil
             // 两个开关都开时，复制后关掉编辑窗口，键盘回到游戏，用户直接粘贴。
             let closeEditor = autoCopy && returnToGame && isEditing
             if autoCopy && returnToGame { isEditing = false }
             // 目标语言是源语言、原文语言是回复语言：回显的那句话会被当成「回复语言写的，译成源语言是 back」。
-            let prefill = result.back.map {
-                ReplyPrefill(original: result.text, translation: TranslatedText(text: $0, sourceLanguage: result.target))
-            }
+            // 没有 back 时存这次请求的原文：回显的本来就是用户自己写的这句话，同样不必再请求。
+            let prefill = ReplyPrefill(original: result.text,
+                                       translation: TranslatedText(text: result.back ?? source,
+                                                                   sourceLanguage: result.target))
             return .done(copyText: autoCopy ? result.text : nil, closeEditor: closeEditor, prefill: prefill)
         case .failure(let failure):
             state = .failed(source: source, failure: failure)

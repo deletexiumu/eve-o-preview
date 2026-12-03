@@ -17,13 +17,14 @@ public enum ReplyPrompt {
     public static let maxSourceCharacters = 500
 
     /// 系统提示（4.1 节的原文）。`source`、`target` 是语言代码，换成 `ReplyTargetRules.displayName` 的结果。
-    /// `backCheck` 为假时最后一行只要求 text。
+    /// `backCheck` 为假时最后一行只要求 text；为真时最后一行另要求 back 里的术语沿用「术语」中的原文写法，
+    /// 让核对行与用户写的说法一致，回显命中缓存后显示的也是用户熟悉的词。
     public static func systemPrompt(source: String, target: String, backCheck: Bool) -> String {
         let sourceName = ReplyTargetRules.displayName(source)
         let targetName = ReplyTargetRules.displayName(target)
         // 最后一行：要不要模型附一行直译回源语言的核对。
         let output = backCheck
-            ? #"只输出一个 JSON 对象：{"text": "译文", "back": "把译文直译回\#(sourceName)，让玩家核对意思"}，不输出其他文字。"#
+            ? #"只输出一个 JSON 对象：{"text": "译文", "back": "把译文直译回\#(sourceName)，让玩家核对意思"}，不输出其他文字。back 里的术语用「术语」中的原文写法。"#
             : #"只输出一个 JSON 对象：{"text": "译文"}，不输出其他文字。"#
         return """
         你是 EVE Online 玩家的游戏内聊天翻译。玩家用\(sourceName)写了一句要发到游戏频道里的话，把它翻译成\(targetName)。
