@@ -560,6 +560,8 @@ fn describe(profile: &Profile, action: &HotkeyAction) -> String {
         HotkeyAction::ToggleHideAll => hotkeys.hotkey_toggle_hide_all().to_owned(),
         HotkeyAction::MinimizeAll => hotkeys.hotkey_minimize_all().to_owned(),
         HotkeyAction::CycleLoginClients => hotkeys.hotkey_cycle_login().to_owned(),
+        // 「打开回复输入」的热键录制控件在「翻译」页，界面在后续步骤接入；这里只给重复提示用的名称。
+        HotkeyAction::ReplyInput => eveo_l10n::translation(language()).reply_hotkey().to_owned(),
         HotkeyAction::ActivateCharacter(name) => name.clone(),
         HotkeyAction::Cycle { group_id, direction } => {
             let name = profile

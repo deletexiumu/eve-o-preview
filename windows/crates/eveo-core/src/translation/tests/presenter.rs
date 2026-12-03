@@ -166,3 +166,22 @@ fn copy_text() {
     let rendered = Phase::Skipped(SkipReason::TermsOnly, Some("吉他".to_owned()));
     assert_eq!(copy(rendered), "Vex Oran: hola amigos\n吉他");
 }
+
+/// 阶段是 Done 的行带上模型报告的原文语言（回复翻译设计 7.1 节）；其余阶段没有。
+#[test]
+fn source_language_only_on_done_rows() {
+    let reported = Phase::Done {
+        text: "hello friends".to_owned(),
+        source_language: Some("es".to_owned()),
+    };
+    let done_row = row(reported, &default_settings()).unwrap();
+    assert_eq!(done_row.source_language.as_deref(), Some("es"));
+    // 模型没报告语言时为 None。
+    assert_eq!(
+        row(done("hi"), &default_settings()).unwrap().source_language,
+        None
+    );
+    for phase in [Phase::Pending, Phase::Off, Phase::Failed] {
+        assert_eq!(row(phase, &default_settings()).unwrap().source_language, None);
+    }
+}

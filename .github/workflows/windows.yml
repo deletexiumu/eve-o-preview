@@ -117,6 +117,10 @@ jobs:
       - name: 文案生成结果
         run: python3 shared/tools/gen_l10n.py --check
 
+      # 行话对照表（shared/lexicon/glossary.toml）校验不过，或改了表没重新生成两端的源码时，在这里拦下。
+      - name: 行话对照表生成结果
+        run: python3 shared/tools/gen_glossary.py --check
+
       # windows/VERSION 是 Windows 版的版本号，必须与 Cargo 工作区的版本相同（应用用后者比较新旧）。
       - name: 版本号一致
         if: hashFiles('windows/Cargo.toml') != ''

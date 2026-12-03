@@ -53,6 +53,8 @@ pub fn span_color(style: OverlaySpanStyle) -> &'static str {
         S::Ship => "#7fc8ffff",
         S::Pilot => "#ffb870ff",
         S::Count => "#ffffffff",
+        // 行话（回复翻译设计 5.4 节）：#FFD166，常规字重。
+        S::Slang => "#ffd166ff",
     }
 }
 

@@ -198,6 +198,8 @@ pub fn line(
         emphasis: emphasis(report.is_clear, is_alert, has_hostiles),
         copy_text: copy_text(message),
         links,
+        // 预警浮窗的行不能「回复这一条」，没有原文语言。
+        source_language: None,
     }
 }
 

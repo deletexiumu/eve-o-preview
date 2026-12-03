@@ -417,6 +417,8 @@ impl TranslationController {
             channel_label: Some(channel_label),
             status: self.status_line(now),
             lines,
+            // 回复输入条由回复翻译的控制器填（docs/design-reply-translation.md 6.2 节），在后续步骤接入。
+            reply: None,
         }
     }
 

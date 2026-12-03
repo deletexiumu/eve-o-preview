@@ -39,6 +39,7 @@ fn content(key: &str, ids: impl IntoIterator<Item = u64>) -> OverlayContent {
         channel_label: None,
         status: None,
         lines: ids.into_iter().map(|id| line(id, "")).collect(),
+        reply: None,
     }
 }
 

@@ -56,6 +56,7 @@
               "hotkeys": {
                 "cycleLoginClients": [],
                 "minimizeAll": [],
+                "replyInput": [],
                 "toggleHideAll": [
                   "ctrl+opt+cmd+H@global"
                 ]
@@ -121,6 +122,13 @@
                   "opacity": 0.75,
                   "visibility": "always"
                 },
+                "reply": {
+                  "autoCopy": true,
+                  "returnToGame": true,
+                  "showBackCheck": true,
+                  "showBar": true,
+                  "targets": {}
+                },
                 "showOriginal": true,
                 "targetLanguage": "ui"
               }
@@ -155,7 +163,8 @@
               "hotkeys": {
                 "toggleHideAll": [],
                 "minimizeAll": [],
-                "cycleLoginClients": []
+                "cycleLoginClients": [],
+                "replyInput": []
               },
               "thumbnail": {
                 "opacity": 0.5
@@ -986,6 +995,248 @@
       }
     },
     {
+      "name": "回复翻译：缺键与 null 取默认值，认识的值原样保留；replyInput 原样保留",
+      "input": {
+        "profiles": [
+          {
+            "id": "P1",
+            "name": "Main",
+            "hotkeys": {
+              "replyInput": [
+                "ctrl+shift+R",
+                "??"
+              ]
+            },
+            "translation": {
+              "reply": {
+                "showBar": false,
+                "autoCopy": null,
+                "returnToGame": false,
+                "targets": null
+              }
+            }
+          },
+          {
+            "id": "P2",
+            "name": "Second",
+            "translation": {
+              "enabled": true
+            }
+          }
+        ],
+        "activeProfileID": "P1"
+      },
+      "expected": {
+        "outcome": "ok",
+        "migratedFrom": null,
+        "clamped": [],
+        "match": "subset",
+        "config": {
+          "profiles": [
+            {
+              "hotkeys": {
+                "replyInput": [
+                  "ctrl+shift+R",
+                  "??"
+                ],
+                "toggleHideAll": []
+              },
+              "translation": {
+                "reply": {
+                  "showBar": false,
+                  "autoCopy": true,
+                  "returnToGame": false,
+                  "showBackCheck": true,
+                  "targets": {}
+                }
+              }
+            },
+            {
+              "hotkeys": {
+                "replyInput": []
+              },
+              "translation": {
+                "enabled": true,
+                "reply": {
+                  "showBar": true,
+                  "autoCopy": true,
+                  "returnToGame": true,
+                  "showBackCheck": true,
+                  "targets": {}
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "回复翻译：targets 去掉代码无效与键为空白的项，留下的项原样保留",
+      "input": {
+        "profiles": [
+          {
+            "id": "P1",
+            "name": "Main",
+            "translation": {
+              "reply": {
+                "targets": {
+                  "local": "RU",
+                  "name:intel": "zh-CN",
+                  "*": " fi ",
+                  "player_9": "pt_BR",
+                  " corp ": "de",
+                  "  ": "en",
+                  "": "en",
+                  "player_1": "",
+                  "player_2": "english",
+                  "player_3": "12",
+                  "player_4": "-zh",
+                  "player_5": "z"
+                }
+              }
+            }
+          }
+        ],
+        "activeProfileID": "P1"
+      },
+      "expected": {
+        "outcome": "ok",
+        "migratedFrom": null,
+        "clamped": [
+          "profiles[0].translation.reply.targets"
+        ],
+        "match": "subset",
+        "config": {
+          "profiles": [
+            {
+              "translation": {
+                "reply": {
+                  "targets": {
+                    "local": "RU",
+                    "name:intel": "zh-CN",
+                    "*": " fi ",
+                    "player_9": "pt_BR",
+                    " corp ": "de",
+                    "  ": "<absent>",
+                    "": "<absent>",
+                    "player_1": "<absent>",
+                    "player_2": "<absent>",
+                    "player_3": "<absent>",
+                    "player_4": "<absent>",
+                    "player_5": "<absent>"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "回复翻译：targets 超过 32 项时按键的字典序留前 32 项",
+      "input": {
+        "profiles": [
+          {
+            "id": "P1",
+            "name": "Main",
+            "translation": {
+              "reply": {
+                "targets": {
+                  "c32": "ru",
+                  "c31": "ru",
+                  "c30": "ru",
+                  "c29": "ru",
+                  "c28": "ru",
+                  "c27": "ru",
+                  "c26": "ru",
+                  "c25": "ru",
+                  "c24": "ru",
+                  "c23": "ru",
+                  "c22": "ru",
+                  "c21": "ru",
+                  "c20": "ru",
+                  "c19": "ru",
+                  "c18": "ru",
+                  "c17": "ru",
+                  "c16": "ru",
+                  "c15": "ru",
+                  "c14": "ru",
+                  "c13": "ru",
+                  "c12": "ru",
+                  "c11": "ru",
+                  "c10": "ru",
+                  "c09": "ru",
+                  "c08": "ru",
+                  "c07": "ru",
+                  "c06": "ru",
+                  "c05": "ru",
+                  "c04": "ru",
+                  "c03": "ru",
+                  "c02": "ru",
+                  "c01": "ru",
+                  "B": "en"
+                }
+              }
+            }
+          }
+        ],
+        "activeProfileID": "P1"
+      },
+      "expected": {
+        "outcome": "ok",
+        "migratedFrom": null,
+        "clamped": [
+          "profiles[0].translation.reply.targets"
+        ],
+        "match": "subset",
+        "config": {
+          "profiles": [
+            {
+              "translation": {
+                "reply": {
+                  "targets": {
+                    "B": "en",
+                    "c01": "ru",
+                    "c02": "ru",
+                    "c03": "ru",
+                    "c04": "ru",
+                    "c05": "ru",
+                    "c06": "ru",
+                    "c07": "ru",
+                    "c08": "ru",
+                    "c09": "ru",
+                    "c10": "ru",
+                    "c11": "ru",
+                    "c12": "ru",
+                    "c13": "ru",
+                    "c14": "ru",
+                    "c15": "ru",
+                    "c16": "ru",
+                    "c17": "ru",
+                    "c18": "ru",
+                    "c19": "ru",
+                    "c20": "ru",
+                    "c21": "ru",
+                    "c22": "ru",
+                    "c23": "ru",
+                    "c24": "ru",
+                    "c25": "ru",
+                    "c26": "ru",
+                    "c27": "ru",
+                    "c28": "ru",
+                    "c29": "ru",
+                    "c30": "ru",
+                    "c31": "ru",
+                    "c32": "<absent>"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "版本比当前新",
       "input": {
         "schemaVersion": 2
@@ -1107,6 +1358,28 @@
             "name": "Main",
             "thumbnail": {
               "zoomAnchor": 5
+            }
+          }
+        ],
+        "activeProfileID": "P1"
+      },
+      "expected": {
+        "outcome": "corrupt"
+      }
+    },
+    {
+      "name": "回复翻译：targets 的值不是字符串时判为损坏",
+      "input": {
+        "profiles": [
+          {
+            "id": "P1",
+            "name": "Main",
+            "translation": {
+              "reply": {
+                "targets": {
+                  "local": 1
+                }
+              }
             }
           }
         ],

@@ -274,6 +274,9 @@
           ],
           "cycleLoginClients": [
             "ctrl+F1"
+          ],
+          "replyInput": [
+            "ctrl+shift+R"
           ]
         },
         "cycleGroups": [
@@ -331,42 +334,48 @@
           },
           {
             "id": 4,
+            "hotkey": "ctrl+shift+R",
+            "action": "replyInput",
+            "scope": "global"
+          },
+          {
+            "id": 5,
             "hotkey": "F13",
             "action": "cycle:g1:forward",
             "scope": "global"
           },
           {
-            "id": 5,
+            "id": 6,
             "hotkey": "shift+F13",
             "action": "cycle:g1:backward",
             "scope": "global"
           },
           {
-            "id": 6,
+            "id": 7,
             "hotkey": "F14",
             "action": "cycle:g2:forward",
             "scope": "global"
           },
           {
-            "id": 7,
+            "id": 8,
             "hotkey": "Num1",
             "action": "character:A",
             "scope": "global"
           },
           {
-            "id": 8,
+            "id": 9,
             "hotkey": "ctrl+Num3",
             "action": "character:a",
             "scope": "global"
           },
           {
-            "id": 9,
+            "id": 10,
             "hotkey": "Num2",
             "action": "character:b",
             "scope": "global"
           },
           {
-            "id": 10,
+            "id": 11,
             "hotkey": "Num4",
             "action": "character:张三",
             "scope": "global"
@@ -500,6 +509,73 @@
             "kind": "unparsable",
             "text": "hyper+F1",
             "action": "character:X"
+          }
+        ]
+      }
+    },
+    {
+      "name": "回复输入与其他热键同一套规则：后缀、重复、无法解析",
+      "profile": {
+        "hotkeyDefaultScope": "game",
+        "hotkeys": {
+          "toggleHideAll": [
+            "ctrl+F1"
+          ],
+          "replyInput": [
+            "ctrl+F1@global",
+            "ctrl+",
+            "ctrl+shift+R@global",
+            "ctrl+F2"
+          ]
+        },
+        "cycleGroups": [
+          {
+            "id": "g",
+            "forwardHotkeys": [
+              "ctrl+shift+R"
+            ],
+            "backwardHotkeys": []
+          }
+        ]
+      },
+      "expect": {
+        "bindings": [
+          {
+            "id": 1,
+            "hotkey": "ctrl+F1",
+            "action": "toggleHideAll",
+            "scope": "game"
+          },
+          {
+            "id": 2,
+            "hotkey": "ctrl+shift+R",
+            "action": "replyInput",
+            "scope": "global"
+          },
+          {
+            "id": 3,
+            "hotkey": "ctrl+F2",
+            "action": "replyInput",
+            "scope": "game"
+          }
+        ],
+        "issues": [
+          {
+            "kind": "duplicate",
+            "hotkey": "ctrl+F1",
+            "kept": "toggleHideAll",
+            "dropped": "replyInput"
+          },
+          {
+            "kind": "unparsable",
+            "text": "ctrl+",
+            "action": "replyInput"
+          },
+          {
+            "kind": "duplicate",
+            "hotkey": "ctrl+shift+R",
+            "kept": "replyInput",
+            "dropped": "cycle:g:forward"
           }
         ]
       }

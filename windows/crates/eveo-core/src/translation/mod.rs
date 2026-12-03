@@ -10,6 +10,7 @@
 // - cache：译文缓存（最近用过的留下）与缓存文件的格式（7.8 节）。
 // - queue：按收听者分开的缓冲、分批发送、失败后的等待与重试（7.6 节）。
 // - presenter：翻译浮窗的一行（7.10 节）。
+// - reply：回复翻译的回复语言、提示词、候选术语与状态（docs/design-reply-translation.md）。
 // HTTP 的收发、API Key 的保存（Windows 凭据管理器）与定时调度在应用层，这里只有数据与纯规则。
 
 //! 聊天翻译的模型与规则：预设、判断、分批、提示词、请求与答复。
@@ -19,6 +20,7 @@ pub mod presenter;
 pub mod prompt;
 pub mod providers;
 pub mod queue;
+pub mod reply;
 pub mod rules;
 pub mod switcher;
 pub mod wire;

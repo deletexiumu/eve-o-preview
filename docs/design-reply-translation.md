@@ -35,8 +35,8 @@ profiles[].hotkeys.replyInput = []   // 「打开回复输入」的热键，格�
 ```
 
 - 解码时缺失的键取默认值（与 `TranslationSettings` 的其他键相同）。类型名 `ReplySettings`（Rust：`ReplySettings`，字段蛇形）。
-- 校验（`ConfigValidator`）：`targets` 的值经 `ReplyTargetRules.normalize`（3.1 节）后为空的丢掉；键去首尾空白后为空的丢掉；超过 32 项时按键的字典序留前 32 项。
-- `replyInput` 与 `toggleHideAll` 走同一套解析、规划与作用范围规则。新配置方案的默认值是空数组，不加一次性默认值。
+- 校验（`ConfigValidator`）：`targets` 的值经 `ReplyTargetRules.normalize`（3.1 节）后为空的丢掉；键去首尾空白后为空的丢掉；留下的项原样保留（键与值都不改写）。先去掉无效项，超过 32 项时再按键的字典序（Unicode 码位）留前 32 项。`targets` 的值不是字符串时，整个配置按损坏处理（与其他类型不对的键相同）。
+- `replyInput` 与 `toggleHideAll` 走同一套解析、规划与作用范围规则。新配置方案的默认值是空数组，不加一次性默认值。热键规划遍历时它排在 `cycleLoginClients` 之后、循环组之前，原有三个全局热键的编号不变。
 - 频道键 `ReplyTargetRules.channelKey(channels:)`：翻译频道恰好 1 个时，`id` 非空取 `id` 的小写，否则取 `"name:"` 加名字去首尾空白后的小写；0 个或多于 1 个时取 `"*"`。
 
 ## 3 回复语言
@@ -110,7 +110,7 @@ profiles[].hotkeys.replyInput = []   // 「打开回复输入」的热键，格�
 ```
 
 - 没有候选术语时省略「术语：」一段（连同后面的空行）。
-- 原文先去首尾空白、把换行换成一个空格，再截到 500 个字符（`ReplyPrompt.maxSourceCharacters`）。JSON 的键顺序固定，斜杠不转义（与 `TranslationPrompt` 相同的编码设置）。
+- 原文先去首尾空白、把每个换行（`\r\n` 算一个，另含 `\n`、`\r`、U+0085、U+2028、U+2029）换成一个空格，连续的空白不合并，再截到 500 个字符（`ReplyPrompt.maxSourceCharacters`）。JSON 的键顺序固定，斜杠不转义（与 `TranslationPrompt` 相同的编码设置）。
 - 结果是 `TranslationPromptContent(system:user:ids: [:])`，请求由 `TranslationWire.request` 拼，答复的文字由 `TranslationWire.answer` 取，失败的分类不变。
 
 ### 4.3 解析
@@ -119,7 +119,7 @@ profiles[].hotkeys.replyInput = []   // 「打开回复输入」的热键，格�
 
 - 取第一个 `{` 到最后一个 `}` 之间的内容按 JSON 对象解析，失败或不是对象时是 `malformedAnswer`。
 - `text`：字符串，把换行换成空格、去首尾空白，空的是 `malformedAnswer`。
-- `back`：可缺；是字符串时同样处理，空的当作没有。
+- `back`：可缺；是字符串时同样处理，空的当作没有；不是字符串时也当作没有。
 - `ReplyAnswer { text: String, back: String? }`。
 
 ## 5 术语
@@ -149,15 +149,15 @@ aliases = ["cyno", "cynos", "cynosural field", "诱导", "诱导力场", "цин
 
 `GlossaryMatcher`（Core，纯函数，建一次索引）：`matches(in text) -> [GlossaryMatch]`，`GlossaryMatch { range, entry }`。
 
-- 字符键：含汉字、假名或谚文的别名，原样作键。扫描时在每个位置试最长的键。
-- 词键：其余别名。规范化：转小写，按「字母或数字」切成词，用一个空格连接。扫描时把文字同样切词，从每个词起试连续的 1～4 个词（两个词之间只隔空白才算连续），最长的先试。「字母或数字」按 Unicode 判断，西里尔字母算字母；汉字、假名、谚文不算词的一部分。
+- 字符键：含汉字、假名或谚文的别名，原样作键（不转小写）。扫描时在每个位置试最长的键。先扫字符键，再在剩下的文字里扫词键。
+- 词键：其余别名。规范化：转小写，按「字母或数字」切成词，用一个空格连接。扫描时把文字同样切词，从每个词起试连续的 1～4 个词（两个词之间只隔空白才算连续，空白可以有多个），最长的先试。「字母或数字」按 Unicode 判断，西里尔字母算字母；汉字、假名、谚文不算词的一部分。
 - 结果按出现的先后排列，互不重叠（前面的匹配占住的范围后面不再用）。
 
 行话匹配只用于拼候选术语与标颜色，不参与预警的解析、`TranslationRules.skipReason` 与 `renderTerms`。
 
 ### 5.3 舰船的短名
 
-中文舰船名大多以「级」结尾（SDE 3720952：428 个里 346 个），玩家常省掉这个字。`EVEStaticData.shortShipNames`（Rust：`short_ship_names`）：对每艘舰船的 `zh` 名，以「级」结尾且去掉后至少 2 个字符时，记「短名 → 舰船」；同一个短名对应多艘时取 ID 小的。
+中文舰船名大多以「级」结尾（SDE 3720952：428 个里 346 个），玩家常省掉这个字。`EVEStaticData.shortShipNames`（Rust：`short_ship_names`）：对每艘舰船的 `zh` 名，以「级」结尾且去掉后至少 2 个字符时，记「短名 → 舰船」；同一个短名对应多艘时取 ID 小的。只看舰船，不看舰船分组；扫描时从汉字、假名、谚文的位置起试。
 
 短名只在回复翻译里用。它们里有不少普通词（复仇、诅咒、希望），所以只能作为候选交给模型判断，不进 `TermMatcher` 的索引。
 
@@ -182,7 +182,7 @@ aliases = ["cyno", "cynos", "cynosural field", "诱导", "诱导力场", "цин
 
 ### 5.6 译文里标颜色
 
-`ReplyTerms.highlight(text:terms:) -> [OverlaySpan]`：对每个 `target` 至少 2 个字符的候选，在译文里找全部出现的位置，不区分大小写；`target` 不含汉字、假名、谚文时，要求前后都不紧挨字母或数字（Unicode）。全部范围按起点排序，起点相同时长的在前，与前面重叠的丢掉。命中的范围用候选的 `style`，其余用 `translated`。没有命中时整句是一段 `translated`。
+`ReplyTerms.highlight(text:terms:) -> [OverlaySpan]`：对每个 `target` 至少 2 个字符的候选，在译文里找全部出现的位置，不区分大小写；`target` 不含汉字、假名、谚文时，要求前后都不紧挨字母或数字（按 Unicode 判断，但汉字、假名、谚文不算，同 5.2 节切词的规则：`去HED-GP了` 里的 `HED-GP` 能标出）。不区分大小写的比较逐个字符做简单的小写折叠。全部范围按起点排序，起点相同时长的在前，与前面重叠的丢掉。命中的范围用候选的 `style`，其余用 `translated`。没有命中时整句是一段 `translated`。
 
 ## 6 状态与控制器
 

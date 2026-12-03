@@ -27,6 +27,7 @@ fn line(
         emphasis,
         copy_text: raw.to_owned(),
         links: Vec::new(),
+        source_language: None,
     }
 }
 
@@ -114,5 +115,6 @@ pub(super) fn content() -> OverlayContent {
         channel_label: None,
         status: None,
         lines,
+        reply: None,
     }
 }

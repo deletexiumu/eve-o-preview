@@ -142,6 +142,7 @@ fn placeholders() {
         channel_label: None,
         status: None,
         lines: lines(ids),
+        reply: None,
     };
     assert_eq!(placeholder(&content("intel:", &[1])), None);
     assert_eq!(

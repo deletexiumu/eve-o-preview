@@ -4,6 +4,9 @@
 // - IntelSettings、TranslationSettings 属于配置方案，JSON 路径是 profiles[].intel 与 profiles[].translation。
 // - TranslationEndpointSettings 是全局设置，JSON 路径是 general.translationEndpoint。API Key 不在配置里。
 // - ChannelRef 同时存频道名与 Channel ID，匹配规则见 5.3 节。
+// - ReplySettings 是回复翻译的设置（docs/design-reply-translation.md 2 节），在 profiles[].translation.reply。
+
+use std::collections::BTreeMap;
 
 use crate::geometry::ScreenRect;
 use crate::model::AppLanguage;
@@ -175,6 +178,27 @@ impl TranslationTarget {
     }
 }
 
+/// `reply.targets` 至多留几项（docs/design-reply-translation.md 2 节）。
+pub const MAX_REPLY_TARGETS: usize = 32;
+
+config_struct! {
+    /// 回复翻译的设置（docs/design-reply-translation.md 2 节），JSON 路径是 `profiles[].translation.reply`。
+    /// 缺失的键取默认值，与 TranslationSettings 的其他键相同。
+    pub struct ReplySettings via ReplySettingsRaw {
+        /// 在翻译浮窗底部显示输入条，默认 true。
+        req show_bar: bool = true, "showBar";
+        /// 译文到达时自动放进剪贴板，默认 true。
+        req auto_copy: bool = true, "autoCopy";
+        /// 复制后把键盘焦点还给游戏并关闭编辑窗口，默认 true。
+        req return_to_game: bool = true, "returnToGame";
+        /// 请求并显示核对行（把译文直译回用户的语言），默认 true。
+        req show_back_check: bool = true, "showBackCheck";
+        /// 频道键（`reply::target::channel_key`）→ 用户手动选的回复语言代码；没有的频道按自动规则取。
+        /// 校验时去掉代码无效与键为空白的项，至多留 32 项。
+        req targets: BTreeMap<String, String> = BTreeMap::new(), "targets";
+    }
+}
+
 config_struct! {
     /// 聊天翻译的设置。功能默认关闭。
     pub struct TranslationSettings via TranslationSettingsRaw {
@@ -190,6 +214,8 @@ config_struct! {
         req foreign_only: bool = false, "foreignOnly";
         /// 翻译浮窗的位置与外观。
         req overlay: OverlayPanelSettings = OverlayPanelSettings::default(), "overlay";
+        /// 回复翻译（翻译浮窗底部的输入条）。
+        req reply: ReplySettings = ReplySettings::default(), "reply";
     }
 }
 
@@ -308,6 +334,29 @@ mod tests {
         assert_eq!(endpoint.provider, TranslationProviderId::DeepSeek);
         assert_eq!(endpoint.base_url, "x");
         assert!(serde_json::from_str::<IntelSettings>(r#"{"maxJumps": "5"}"#).is_err());
+    }
+
+    /// 回复翻译的设置：缺键与 null 取默认值（4 个开关都开、语言表为空），认识的值原样保留。
+    #[test]
+    fn reply_settings_decoding() {
+        let missing: TranslationSettings = serde_json::from_str(r#"{"enabled": true}"#).unwrap();
+        assert_eq!(missing.reply, ReplySettings::default());
+        assert!(missing.reply.show_bar && missing.reply.auto_copy);
+        assert!(missing.reply.return_to_game && missing.reply.show_back_check);
+        let partial: ReplySettings =
+            serde_json::from_str(r#"{"showBar": false, "autoCopy": null, "targets": {"local": "ru"}}"#)
+                .unwrap();
+        assert!(!partial.show_bar && partial.auto_copy);
+        assert_eq!(partial.targets.get("local").map(String::as_str), Some("ru"));
+        // 语言表的值不是字符串时整个解码失败（配置按损坏处理），与 macOS 的 [String: String] 相同。
+        assert!(serde_json::from_str::<ReplySettings>(r#"{"targets": {"local": 1}}"#).is_err());
+        // 编码时写出全部 5 个键。
+        let json = serde_json::to_value(ReplySettings::default()).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({"showBar": true, "autoCopy": true, "returnToGame": true,
+                "showBackCheck": true, "targets": {}})
+        );
     }
 
     /// 可选键为 None 时不写出。

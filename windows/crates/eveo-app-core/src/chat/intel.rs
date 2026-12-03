@@ -246,6 +246,8 @@ impl IntelController {
             channel_label: None,
             status: self.status_line(now, &formatter),
             lines,
+            // 预警浮窗没有回复输入条。
+            reply: None,
         }
     }
 
