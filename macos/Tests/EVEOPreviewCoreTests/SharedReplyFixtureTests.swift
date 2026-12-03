@@ -7,6 +7,7 @@
 // - glossary：用生成的行话对照表（GlossaryData.entries）匹配。
 // - candidates：用仓库里的 shared/static/eve-static.json 与行话对照表；用例写 staticData: false 时不用星图数据。
 // - highlight：译文的分段（ReplyTerms.highlight）。
+// - restore：核对行里的术语换回原文写法（ReplyTerms.restore）。
 
 import Foundation
 import Testing
@@ -174,6 +175,18 @@ struct SharedReplyFixtureTests {
             let spans = ReplyTerms.highlight(text: Self.text(item["text"]) ?? "", terms: terms)
             let actual = spans.map { ["text": $0.text, "style": Self.styleName($0.style)] }
             #expect(Self.same(actual, item["expect"]), "\(Self.name(item))：\(actual)")
+        }
+    }
+
+    /// restore：核对行里候选的译文写法换回原文写法，结果是字符串。
+    @Test func restoreCases() throws {
+        for item in Self.group(try Self.load(), "restore") {
+            // 用例只给两种写法；还原不看样式，随便取一个。
+            let terms = (item["terms"] as? [[String: Any]] ?? []).map {
+                ReplyTerm(source: Self.text($0["source"]) ?? "", target: Self.text($0["target"]) ?? "", style: .slang)
+            }
+            let actual = ReplyTerms.restore(text: Self.text(item["text"]) ?? "", terms: terms)
+            #expect(actual == Self.text(item["expect"]), "\(Self.name(item))：\(actual)")
         }
     }
 }

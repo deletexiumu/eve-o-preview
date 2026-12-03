@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 回复翻译的候选术语与译文的标色（docs/design-reply-translation.md 5.4 节、5.6 节），对应 Windows 的
-// translation/reply/terms.rs。
+// 回复翻译的候选术语、译文的标色与核对行的术语还原（docs/design-reply-translation.md 5.4 节、5.6 节、5.7 节），
+// 对应 Windows 的 translation/reply/terms.rs。
 //
 // candidates：应用不替换原文，只把「原文里可能是术语的写法 → 它在回复语言里的写法」列给模型，由模型按上下文
 // 决定是否采用（1 节 R5）。四步：
@@ -13,8 +13,10 @@
 // 顺序是第 1、2、3 步各自按出现的先后。没有星图数据时第 1、2 步为空。
 //
 // highlight：在译文里找每个候选的译文写法（至少 2 个字符），不区分大小写；写法不含汉字、假名、谚文时要求前后
-// 都不紧挨字母或数字。全部范围按起点排序，起点相同时长的在前（再相同时按候选的先后，稳定排序），与前面重叠的
+// 都不紧挨字母或数字。全部范围按起点排序，起点相同时长的在前（再相同时候选靠前的在前），与前面重叠的
 // 丢掉。命中的用候选的样式，其余是 translated；没有命中时整句是一段 translated。
+//
+// restore：核对行里候选的译文写法换回原文写法（5.7 节），找法与 highlight 相同（共用 targetHits）。
 //
 // 「字母或数字」按 Unicode 判断，但不把汉字、假名、谚文算进去（同 5.2 节切词的规则）：中文译文里的
 // `去HED-GP了` 仍能标出 HED-GP。不区分大小写的比较逐个字符做简单的小写折叠；下标按 Swift 的 Character 计。
@@ -60,14 +62,54 @@ public enum ReplyTerms {
 
     /// 译文的分段（5.6 节）：命中候选的译文写法的范围用候选的样式，其余是 translated。
     public static func highlight(text: String, terms: [ReplyTerm]) -> [OverlaySpan] {
+        let (hits, offsets) = targetHits(text: text, terms: terms)
+        // cursor 是已输出到的字符下标：命中之间的空隙补成 translated。
+        var spans: [OverlaySpan] = []
+        var cursor = 0
+        for hit in hits {
+            if hit.start > cursor {
+                spans.append(OverlaySpan(String(text[offsets[cursor]..<offsets[hit.start]]), .translated))
+            }
+            spans.append(OverlaySpan(String(text[offsets[hit.start]..<offsets[hit.end]]), terms[hit.term].style))
+            cursor = hit.end
+        }
+        // 最后一处命中之后的文字；没有任何命中时整句（含空串）是一段 translated。offsets 的最后一项是文字末尾。
+        if cursor < offsets.count - 1 || spans.isEmpty {
+            spans.append(OverlaySpan(String(text[offsets[cursor]...]), .translated))
+        }
+        return spans
+    }
+
+    /// 核对行里的术语换回原文的写法（5.7 节）：模型把译文直译回来时，常把术语留成译文里的写法
+    /// （如 `别走Jita`），这里按与 `highlight` 相同的规则找出候选的译文写法，换成候选的原文写法（`别走吉他`）。
+    /// 原文写法为空的候选不换；没有命中时原样返回。
+    public static func restore(text: String, terms: [ReplyTerm]) -> String {
+        let (hits, offsets) = targetHits(text: text, terms: terms)
+        var restored = ""
+        var cursor = 0
+        for hit in hits {
+            // 命中之前的文字原样保留。
+            restored += text[offsets[cursor]..<offsets[hit.start]]
+            let source = terms[hit.term].source
+            // 没有原文写法时保留核对行里原来的文字。
+            restored += source.isEmpty ? String(text[offsets[hit.start]..<offsets[hit.end]]) : source
+            cursor = hit.end
+        }
+        restored += text[offsets[cursor]...]
+        return restored
+    }
+
+    /// 候选的译文写法在 text 里出现的位置（5.6 节的规则），按起点排好、互不重叠。
+    /// `hits` 的每项是（起点，终点，候选的下标），都是字符下标；`offsets` 把字符下标换成 String.Index，
+    /// 多一项是文字的末尾。对应 Windows 的 target_hits。
+    static func targetHits(text: String, terms: [ReplyTerm])
+        -> (hits: [(start: Int, end: Int, term: Int)], offsets: [String.Index]) {
         let characters = Array(text)
-        // 字符下标 → 原文的 String.Index，多一项是文字的末尾。
         var offsets = Array(text.indices)
         offsets.append(text.endIndex)
-        // 每项是（起点，终点，样式，候选的先后），都是字符下标；先后用于稳定排序。
-        var hits: [(start: Int, end: Int, style: OverlaySpanStyle, order: Int)] = []
-        for term in terms {
-            // 1 个字符的写法（如单个字母）太容易误中，不标。
+        var hits: [(start: Int, end: Int, term: Int)] = []
+        for (index, term) in terms.enumerated() {
+            // 1 个字符的写法（如单个字母）太容易误中，不算。
             let needle = Array(term.target)
             guard needle.count >= minHighlightCharacters else { continue }
             // 写法里没有汉字、假名、谚文时看词的边界，免得 `nv` 标进 `envoy` 里。
@@ -76,30 +118,23 @@ public enum ReplyTerms {
             for start in characters.indices {
                 guard let end = match(characters, at: start, needle: needle) else { continue }
                 if needsBoundary && !isAtBoundary(characters, start: start, end: end) { continue }
-                hits.append((start, end, term.style, hits.count))
+                hits.append((start, end, index))
             }
         }
-        // 按起点排序，起点相同时长的在前，再相同时按加入的先后；与前面留下的重叠的丢掉。
+        // 按起点排序，起点相同时长的在前，再相同时候选靠前的在前；与前面留下的重叠的丢掉。
         hits.sort { lhs, rhs in
             if lhs.start != rhs.start { return lhs.start < rhs.start }
             if lhs.end != rhs.end { return lhs.end > rhs.end }
-            return lhs.order < rhs.order
+            return lhs.term < rhs.term
         }
-        // cursor 是已输出到的字符下标：命中之间的空隙补成 translated。
-        var spans: [OverlaySpan] = []
         var cursor = 0
-        for hit in hits where hit.start >= cursor {
-            if hit.start > cursor {
-                spans.append(OverlaySpan(String(text[offsets[cursor]..<offsets[hit.start]]), .translated))
-            }
-            spans.append(OverlaySpan(String(text[offsets[hit.start]..<offsets[hit.end]]), hit.style))
+        hits = hits.filter { hit in
+            // 起点落在前一处命中里：与前面重叠，丢掉。
+            guard hit.start >= cursor else { return false }
             cursor = hit.end
+            return true
         }
-        // 最后一处命中之后的文字；没有任何命中时整句（含空串）是一段 translated。
-        if cursor < characters.count || spans.isEmpty {
-            spans.append(OverlaySpan(String(text[offsets[cursor]...]), .translated))
-        }
-        return spans
+        return (hits, offsets)
     }
 
     /// 不区分大小写地比较两个字符串：先转大写再转小写（简单的大小写折叠），与 Windows 的 eq_ignore_case 相同。

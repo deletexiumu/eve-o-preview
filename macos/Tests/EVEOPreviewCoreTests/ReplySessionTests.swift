@@ -211,12 +211,40 @@ struct ReplySessionTests {
         cache.store(stored.translation, for: stored.original, target: .zh)
         #expect(cache.value(for: "go jita", target: .zh) == TranslatedText(text: "去吉他", sourceLanguage: "en"))
     }
+
+    /// 核对行的术语换回原文写法（5.7 节）：由答复建的结果里 back 已换过，卡片的核对行与缓存的预填都用换过的；
+    /// 译文本身不换，只标色。对应 Windows 的 back_check_restores_terms。
+    @Test func restoredBackFillsCardAndPrefill() {
+        let terms = [ReplyTerm(source: "吉他", target: "Jita", style: .systemHigh),
+                     ReplyTerm(source: "娜迦", target: "Naga", style: .ship)]
+        let answer = ReplyAnswer(text: "dont go Jita, Naga on gate", back: "别走Jita，门口有Naga蹲门")
+        let result = ReplyResult(source: "别走吉他，门口有娜迦蹲门", answer: answer, target: "en", terms: terms)
+        #expect(result.back == "别走吉他，门口有娜迦蹲门")
+        #expect(result.text == "dont go Jita, Naga on gate")
+        #expect(result.spans.map(\.style) == [.translated, .systemHigh, .translated, .ship, .translated])
+        // 状态机的预填与卡片都用换过的核对行。
+        var session = ReplySession()
+        let generation = session.start(source: result.source)
+        let finish = session.finish(generation: generation, outcome: .success(result), autoCopy: false,
+                                    returnToGame: false)
+        let prefill = ReplyPrefill(original: "dont go Jita, Naga on gate",
+                                   translation: TranslatedText(text: "别走吉他，门口有娜迦蹲门", sourceLanguage: "en"))
+        #expect(finish == .done(copyText: nil, closeEditor: false, prefill: prefill))
+        let bar = ReplyPresenter.bar(session: session, settings: ReplySettings(), target: "en",
+                                     formatter: ReplyPresenterTests.Formatter())
+        #expect(bar?.card == .result(spans: result.spans, back: "B:别走吉他，门口有娜迦蹲门", button: "C",
+                                     isCopied: false))
+        // 模型没给核对行时没有可换的，back 仍为 nil（预填存原文的情形见 prefillHitsCache）。
+        let noBack = ReplyResult(source: "去吉他", answer: ReplyAnswer(text: "go Jita", back: nil), target: "en",
+                                 terms: terms)
+        #expect(noBack.back == nil)
+    }
 }
 
 /// 输入条与卡片的内容。
 struct ReplyPresenterTests {
-    /// 测试用的界面文字。
-    private struct Formatter: ReplyFormatting {
+    /// 测试用的界面文字（状态机的用例也借用）。
+    struct Formatter: ReplyFormatting {
         func placeholder(language: String) -> String { "→\(language)" }
         var pending: String { "P" }
         var copy: String { "C" }
@@ -260,14 +288,16 @@ struct ReplyPresenterTests {
         #expect(failed?.card == .failure(text: "F:notFound", button: "R"))
     }
 
-    /// 语言菜单：自动一项不看手动选的语言；手动选的语言规范化后打勾。
+    /// 语言菜单：「自动」一项写的是选了它之后会取到的语言，不看手动选的语言；手动选的语言规范化后打勾。
     @Test func languageChoice() {
-        let choice = ReplyPresenter.languageChoice(source: "zh", replyTo: nil, override: "RU-ru", recent: ["de"])
+        let choice = ReplyPresenter.languageChoice(source: "zh", override: "RU-ru", recent: ["de"])
         #expect(choice == ReplyLanguageChoice(automatic: "de", manual: "ru"))
-        #expect(ReplyPresenter.languageChoice(source: "zh", replyTo: nil, override: nil, recent: []).manual == nil)
-        // replyTo 不改变打勾：仍打在手动选的那一项上，没有手动选时是「自动」。
-        #expect(ReplyPresenter.languageChoice(source: "zh", replyTo: "ja", override: "de", recent: []).manual == "de")
-        #expect(ReplyPresenter.languageChoice(source: "zh", replyTo: "ja", override: nil, recent: []).manual == nil)
+        #expect(ReplyPresenter.languageChoice(source: "zh", override: nil, recent: []).manual == nil)
+        // 「回复这一条…」记下的语言（replyTo）不进菜单：选中任何一项都会清掉它，「自动」写的是清掉之后的结果，
+        // 打勾也仍在手动选的那一项上。replyTo 只影响语言按钮（见 languageMenuClearsReplyTo）。
+        #expect(ReplyPresenter.languageChoice(source: "zh", override: nil, recent: []).automatic == "en")
+        #expect(ReplyPresenter.languageChoice(source: "zh", override: "de", recent: ["ja"])
+            == ReplyLanguageChoice(automatic: "ja", manual: "de"))
     }
 
     /// 语言按钮（对应 Windows 的 reply_language_rules）：「回复这一条…」记下的语言优先；在菜单里选了一项后

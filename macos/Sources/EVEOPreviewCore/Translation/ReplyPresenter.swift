@@ -30,7 +30,7 @@ public protocol ReplyFormatting: Sendable {
 
 /// 语言菜单的内容（7.4 节）。
 public struct ReplyLanguageChoice: Sendable, Equatable {
-    /// 自动规则取到的语言代码（不看手动选的语言）。
+    /// 选了「自动」之后会取到的语言代码（不看手动选的语言，也不看 replyTo）。
     public var automatic: String
     /// 手动选的语言代码（规范化后）；没有时为 nil，「自动」一项打勾。
     public var manual: String?
@@ -72,10 +72,11 @@ public enum ReplyPresenter {
         }
     }
 
-    /// 语言菜单的内容：自动取到的语言与手动选的语言。`override` 是 `reply.targets[频道键]` 的原值。
-    public static func languageChoice(source: String, replyTo: String?, override: String?,
-                                      recent: [String]) -> ReplyLanguageChoice {
-        ReplyLanguageChoice(automatic: ReplyTargetRules.resolve(source: source, replyTo: replyTo, override: nil,
+    /// 语言菜单的内容：自动取到的语言与手动选的语言（7.4 节）。`override` 是 `reply.targets[频道键]` 的原值。
+    /// 「自动」一项写的是选了它之后会取到的语言：不看手动选择，也不看「回复这一条…」记下的语言
+    /// （选中菜单的任何一项都会清掉它），所以这里不收 replyTo。
+    public static func languageChoice(source: String, override: String?, recent: [String]) -> ReplyLanguageChoice {
+        ReplyLanguageChoice(automatic: ReplyTargetRules.resolve(source: source, replyTo: nil, override: nil,
                                                                 recent: recent),
                             manual: ReplyTargetRules.normalize(override))
     }

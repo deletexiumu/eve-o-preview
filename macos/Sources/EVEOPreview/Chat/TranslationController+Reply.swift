@@ -93,8 +93,8 @@ extension TranslationController {
 
     /// 语言菜单的内容：自动取到的语言与手动选的语言（7.4 节）。
     func replyLanguageChoice() -> ReplyLanguageChoice {
-        ReplyPresenter.languageChoice(source: replySourceCode, replyTo: replySession.replyTo,
-                                      override: replyOverride, recent: recentReplyLanguages())
+        ReplyPresenter.languageChoice(source: replySourceCode, override: replyOverride,
+                                      recent: recentReplyLanguages())
     }
 
     /// 编辑窗口是否开着（热键据此决定打开还是取消）。
@@ -208,9 +208,9 @@ extension TranslationController {
         if sent.generation == replySession.generation { replyTask = nil }
         guard !isStopped else { return }
         let milliseconds = Int(Date().timeIntervalSince(sent.started) * 1_000)
+        // 标色与核对行的术语还原（5.7 节）都在 ReplyResult 的这个构造里做。
         let outcome = Self.replyOutcome(result, kind: sent.kind).map { answer in
-            ReplyResult(source: sent.source, text: answer.text, back: answer.back, target: sent.target,
-                        spans: ReplyTerms.highlight(text: answer.text, terms: sent.terms))
+            ReplyResult(source: sent.source, answer: answer, target: sent.target, terms: sent.terms)
         }
         let reply = settings.reply
         switch replySession.finish(generation: sent.generation, outcome: outcome, autoCopy: reply.autoCopy,
@@ -265,7 +265,7 @@ private struct ReplySent: Sendable {
     var sourceCode: String
     /// 回复语言的代码。
     var target: String
-    /// 候选术语，给译文标色用。
+    /// 候选术语，给译文标色、给核对行换回原文写法用。
     var terms: [ReplyTerm]
     /// 接口种类，取答复的文字用。
     var kind: TranslationAPIKind

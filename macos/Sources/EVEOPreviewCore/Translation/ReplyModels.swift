@@ -50,7 +50,7 @@ public struct ReplyResult: Sendable, Equatable {
     public var source: String
     /// 译文。
     public var text: String
-    /// 核对行（不带「核对：」前缀）；没有时为 nil。
+    /// 核对行（不带「核对：」前缀，术语已换回原文写法）；没有时为 nil。
     public var back: String?
     /// 回复语言的代码。
     public var target: String
@@ -68,6 +68,16 @@ public struct ReplyResult: Sendable, Equatable {
         self.target = target
         self.spans = spans
         self.isCopied = isCopied
+    }
+}
+
+extension ReplyResult {
+    /// 由模型的答复建结果（6.2 节）：译文按候选术语标色；核对行先经 `ReplyTerms.restore` 把术语换回原文写法
+    /// （5.7 节），结果卡片的核对行与译文缓存的预填（ReplySession.finish）用的都是换过的。
+    public init(source: String, answer: ReplyAnswer, target: String, terms: [ReplyTerm]) {
+        self.init(source: source, text: answer.text,
+                  back: answer.back.map { ReplyTerms.restore(text: $0, terms: terms) }, target: target,
+                  spans: ReplyTerms.highlight(text: answer.text, terms: terms))
     }
 }
 
