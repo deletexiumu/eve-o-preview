@@ -18,6 +18,8 @@
 // - 活动角色在所选的每个翻译频道都没有被跟踪的日志文件时，状态行提示 EVE 没有写日志（ChatLogCoverage）。
 // - 日志只写条数、状态码与失败的种类，不写 Key、请求头、接口地址、模型名、聊天内容、角色名与服务给的说明。
 // 时刻用墙上时钟的秒数，与日志里的消息时间同一个时钟。
+// 回复翻译（docs/design-reply-translation.md 6 节）在 TranslationController+Reply.swift：它与正向翻译共用接口设置、
+// Key、译文缓存与上下文，所以这些成员是模块内可见的；回复有自己的状态机、任务与代次，不进翻译队列。
 // 初始化方法 init(services:) 与只读属性 status 的签名在 WP-0 冻结。
 
 import Foundation
@@ -34,7 +36,7 @@ import EVEOPreviewPlatform
     private(set) var status: TranslationStatus = .off
 
     /// 内存里的 Key 的状态。
-    private enum KeyState: Equatable {
+    enum KeyState: Equatable {
         /// 还没读过。
         case unknown
         /// 读到的值。
@@ -46,13 +48,13 @@ import EVEOPreviewPlatform
     }
 
     /// 平台服务：模型传输、钥匙串与译文缓存。
-    private let services: PlatformServices
+    let services: PlatformServices
     /// 最近一次的上下文。
-    private var context: ChatFeedContext?
+    private(set) var context: ChatFeedContext?
     /// 缓冲与队列。
-    private var queue = TranslationQueue()
-    /// 译文缓存。
-    private var cache = TranslationCache()
+    private(set) var queue = TranslationQueue()
+    /// 译文缓存；回复翻译成功时也往里预填。
+    var cache = TranslationCache()
     /// 缓存文件是否已读完；读完之前不存盘。
     private var cacheLoaded = false
     /// 读完之前用户清空了缓存：读到的条目丢掉。
@@ -64,8 +66,8 @@ import EVEOPreviewPlatform
     /// 最近一次后台写入的任务；下一次写入等它完成。
     private var cacheWriteTask: Task<Void, Never>?
     /// Key 的状态与它属于哪个预设。
-    private var key: KeyState = .unknown
-    private var keyProvider: TranslationProviderID?
+    private(set) var key: KeyState = .unknown
+    private(set) var keyProvider: TranslationProviderID?
     /// 在途的请求；旧请求不占这个位置。
     private var sendTask: Task<Void, Never>?
     /// 请求的代次：设置、Key 或目标语言变了时加 1，之前发出的请求成为旧请求。
@@ -74,13 +76,24 @@ import EVEOPreviewPlatform
     private var timerTask: Task<Void, Never>?
     /// 上一次的开关、目标语言、接口设置、活动角色与「有没有星图数据」，用于比较变化。
     private var lastEnabled = false
-    private var target: AppLanguage?
+    private(set) var target: AppLanguage?
     private var lastEndpoint: TranslationEndpointSettings?
     private var lastActive: String?
     private var hadStaticData = false
     /// `stop()` 已调用。
-    private var isStopped = false
-    private let log = AppLog.logger("Translation")
+    private(set) var isStopped = false
+    let log = AppLog.logger("Translation")
+
+    // MARK: 回复翻译（TranslationController+Reply.swift）
+
+    /// 回复翻译的状态机。
+    var replySession = ReplySession()
+    /// 在途的回复请求；同一时刻至多一条。
+    var replyTask: Task<Void, Never>?
+    /// 把译文放进剪贴板。默认写系统剪贴板，测试或演示时可以换掉。
+    var writeClipboard: @MainActor (String) -> Void = TranslationController.writeSystemClipboard
+    /// 用户在语言菜单里选了回复语言：参数是频道键与语言代码（nil 表示「自动」），由协调器写进配置。
+    var onReplyTargetSelected: (@MainActor (_ channelKey: String, _ code: String?) -> Void)?
 
     /// 用平台服务建控制器，并在后台读译文缓存文件。
     init(services: PlatformServices) {
@@ -96,10 +109,10 @@ import EVEOPreviewPlatform
     private var wallClock: Double { Date().timeIntervalSince1970 }
 
     /// 当前配置方案的翻译设置。
-    private var settings: TranslationSettings { context?.profile.translation ?? TranslationSettings() }
+    var settings: TranslationSettings { context?.profile.translation ?? TranslationSettings() }
 
     /// 功能是否打开。
-    private var isEnabled: Bool { !isStopped && settings.enabled }
+    var isEnabled: Bool { !isStopped && settings.enabled }
 
     // MARK: - ChatFeedConsumer
 
@@ -114,6 +127,8 @@ import EVEOPreviewPlatform
                 abandonInFlight(cancel: true)
                 timerTask?.cancel()
                 timerTask = nil
+                // 翻译功能被关掉：在途的回复请求也取消，回到 idle（回复翻译设计 6.2 节）。
+                resetReply()
             }
             refreshStatus()
             return
@@ -173,7 +188,8 @@ import EVEOPreviewPlatform
             queue.items(for: name).compactMap { TranslationPresenter.line($0, settings: current, formatter: formatter) }
         } ?? []
         return OverlayContent(contextKey: "translation:" + (character ?? ""), title: title,
-                              channelLabel: channelLabel, status: statusLine(strings, now: now), lines: lines)
+                              channelLabel: channelLabel, status: statusLine(strings, now: now), lines: lines,
+                              reply: replyBar())
     }
 
     /// 翻译不按时间刷新（9.2 节）。
@@ -190,6 +206,7 @@ import EVEOPreviewPlatform
         guard !isStopped else { return }
         isStopped = true
         abandonInFlight(cancel: true)
+        resetReply()
         timerTask?.cancel()
         timerTask = nil
         cacheSaveTask?.cancel()
@@ -444,7 +461,7 @@ import EVEOPreviewPlatform
     }
 
     /// 失败在日志里的名字：只有种类与状态码，没有服务给的说明与系统的网络说明之外的内容。
-    private static func logName(_ failure: TranslationFailure) -> String {
+    static func logName(_ failure: TranslationFailure) -> String {
         switch failure {
         case .notConfigured: return "notConfigured"
         case .missingKey: return "missingKey"
@@ -465,12 +482,12 @@ import EVEOPreviewPlatform
     // MARK: - 钥匙串
 
     /// 这个预设要不要读 Key：要 Key 的预设与自定义接口（可选）读，其余不读。
-    private static func usesKey(_ provider: TranslationProviderID) -> Bool {
+    static func usesKey(_ provider: TranslationProviderID) -> Bool {
         provider == .custom || TranslationProviders.preset(provider).requiresKey
     }
 
-    /// 读一次 Key，结果留在内存里。只在 7.7 节的 3 个时机调用。
-    private func loadKey(for provider: TranslationProviderID, interactive: Bool) {
+    /// 读一次 Key，结果留在内存里。只在 7.7 节的 3 个时机调用，另加回复翻译提交时没有 Key 的情形（不弹窗）。
+    func loadKey(for provider: TranslationProviderID, interactive: Bool) {
         keyProvider = provider
         guard Self.usesKey(provider) else {
             key = .missing
@@ -504,7 +521,7 @@ import EVEOPreviewPlatform
     }
 
     /// 有改动时，距上次存盘满 30 秒存一次。
-    private func scheduleCacheSave() {
+    func scheduleCacheSave() {
         guard cacheLoaded, cache.isDirty, cacheSaveTask == nil, !isStopped else { return }
         let delay = max(0, lastCacheSave + 30 - wallClock)
         cacheSaveTask = Task { [weak self] in
@@ -639,7 +656,7 @@ import EVEOPreviewPlatform
     }
 
     /// 内存里是否有 Key 的值。
-    private var isKeyValue: Bool {
+    var isKeyValue: Bool {
         if case .value = key { return true }
         return false
     }
