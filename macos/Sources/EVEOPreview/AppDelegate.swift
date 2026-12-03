@@ -86,6 +86,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         coordinator.updates.start()
         log.info("启动完成，演示模式：\(isFake)，界面语言：\(L10n.language.rawValue, privacy: .public)，配置文件：\(config.fileURL.path, privacy: .public)")
         showOnboardingIfNeeded(config: config, coordinator: coordinator)
+        // 演示模式下按环境变量走一遍回复翻译（Debug/FakeReplyDemo.swift），便于截图与手工验证。
+        FakeReplyDemo.startIfRequested(coordinator: coordinator, isFake: isFake)
     }
 
     /// 建会话检测、问题报告、更新与更新窗口，赋给协调器，并接上两个回调（v1.1 设计 4.4 节第 6 步）：

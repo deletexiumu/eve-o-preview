@@ -6,6 +6,9 @@
 // - 不透明度只给内容视图的背景图层，面板的 alphaValue 保持 1，文字始终不透明（Q21）。
 // - 拖动中（isInteracting）不应用呈现里的 frame，保留手势设的实际位置。
 // - 面板不知道预警与翻译的区别，也不知道链接指向哪里。
+// - 回复翻译（docs/design-reply-translation.md 7.3 节、8 节）：内容带 reply 时，不带修饰键的左键先让缩放用的边缘带
+//   优先，再看输入条与卡片；内容的 isEditing 为真且面板可见时，在输入条的文字区域上放编辑窗口（ReplyEditorPanel，
+//   面板的子窗口），否则收起。面板被隐藏或关闭时收起编辑窗口并通知委托 endEditing。
 
 import AppKit
 import EVEOPreviewCore
@@ -24,6 +27,10 @@ final class InfoOverlayController {
     let interaction: OverlayInteraction
     /// 最近一次应用的呈现。
     private(set) var presentation: OverlayPresentation
+    /// 最近一次的内容；回复的编辑窗口据它显示或收起。
+    private var content: OverlayContent?
+    /// 回复输入的编辑窗口；第一次要用时才建。
+    private var replyEditor: ReplyEditorPanel?
     /// 委托（协调器）：拖动与菜单的结果交给它。
     weak var delegate: InfoOverlayDelegate? {
         didSet { interaction.delegate = delegate }
@@ -47,6 +54,8 @@ final class InfoOverlayController {
         interaction.plainClick = { [weak self] event in self?.handlePlainClick(event) ?? false }
         // 鼠标停在边缘带上时显示缩放光标；规则与左键按下时相同（布局锁定时不显示）。
         contentView.cursorEdges = { [weak self] in self?.interaction.hoverEdges() ?? [] }
+        // 输入条摆放之后（内容更新、面板缩放），编辑窗口跟着输入条走。
+        contentView.onReplyLayout = { [weak self] in self?.syncReplyEditor() }
         contentView.applyAppearance(opacity: presentation.opacity, fontSize: presentation.fontSize)
         contentView.applyLockState(presentation.isLocked)
     }
@@ -74,6 +83,8 @@ final class InfoOverlayController {
                 interaction.cancel()
                 // 隐藏的面板收不到 mouseExited：鼠标正停在边缘带或频道按钮上时，光标与悬停态要在这里恢复。
                 contentView.resetHoverAndCursor()
+                // 浮窗被隐藏：收起编辑窗口，回复回到非编辑（在途的请求继续）。
+                closeReplyEditor(notify: true)
                 panel.orderOut(nil)
             }
             return
@@ -94,11 +105,15 @@ final class InfoOverlayController {
             panel.orderFrontRegardless()
             contentView.refreshLockEffect()
         }
+        // 层级可能变了（置顶、盖住全屏客户端）：编辑窗口跟着面板。
+        syncReplyEditor()
     }
 
-    /// 显示新内容。
+    /// 显示新内容；回复的编辑窗口按内容显示或收起。
     func setContent(_ content: OverlayContent) {
+        self.content = content
         contentView.setContent(content)
+        syncReplyEditor()
     }
 
     /// 拖动中直接设置面板 frame，不经过规划器。
@@ -106,11 +121,16 @@ final class InfoOverlayController {
         panel.setFrame(CoordinateConversion.appKitFrame(rect), display: true)
     }
 
-    /// 不带修饰键的左键：点在新消息条上时回到最新，点在频道切换按钮上时通知委托弹菜单，否则交还给面板。
+    /// 不带修饰键的左键：点在新消息条上时回到最新，点在频道切换按钮上时通知委托弹菜单，
+    /// 点在回复输入条或卡片上时交给委托（7.3 节，边缘带优先），否则交还给面板。
     private func handlePlainClick(_ event: NSEvent) -> Bool {
         let point = event.locationInWindow
         if contentView.isChannelButton(atWindowPoint: point) {
             delegate?.overlayChannelSwitcherClicked(for: kind)
+            return true
+        }
+        if let hit = contentView.replyHit(atWindowPoint: point), !isOnResizeBand() {
+            handleReplyClick(hit)
             return true
         }
         guard contentView.isNewMessagesBar(atWindowPoint: point) else { return false }
@@ -125,10 +145,18 @@ final class InfoOverlayController {
         contentView.resetHoverAndCursor()
     }
 
-    /// 右键单击：按光标下的那一行建菜单并弹出。
+    /// 在回复语言按钮下方弹出原生菜单；面板不可见时不弹。菜单关闭后恢复悬停态。
+    func showReplyLanguageMenu(_ menu: NSMenu) {
+        guard panel.isVisible else { return }
+        menu.popUp(positioning: nil, at: contentView.replyLanguageMenuOrigin(), in: contentView)
+        contentView.resetHoverAndCursor()
+    }
+
+    /// 右键单击：按光标下的那一行建菜单并弹出。翻译浮窗另有回复翻译的两项。
     private func showMenu(for event: NSEvent) {
         let model = OverlayContextMenu.Model(isLocked: presentation.isLocked,
-                                             line: contentView.line(atWindowPoint: event.locationInWindow))
+                                             line: contentView.line(atWindowPoint: event.locationInWindow),
+                                             showsReplyBar: delegate?.overlayShowsReplyBar(kind))
         let kind = self.kind
         let menu = OverlayContextMenu.make(model) { [weak self] action in
             switch action {
@@ -141,11 +169,79 @@ final class InfoOverlayController {
 
     /// 关闭面板：浮窗被关掉或退出时调用。
     func close() {
+        closeReplyEditor(notify: true)
+        replyEditor?.close()
+        replyEditor = nil
+        contentView.onReplyLayout = nil
         contentView.cursorEdges = nil
         contentView.resetHoverAndCursor()
         interaction.cancel()
         panel.interaction = nil
         panel.orderOut(nil)
         panel.close()
+    }
+
+    // MARK: - 回复翻译
+
+    /// 按下的位置是否在缩放用的边缘带上（布局锁定时没有边缘带）。边缘带优先于输入条的点击（7.3 节）。
+    private func isOnResizeBand() -> Bool {
+        guard let context = delegate?.overlayDragContext(for: kind),
+              case .resize = EdgeGrip.plainPress(at: OverlayInteraction.mouseLocation(), in: context.startFrame,
+                                                 allowsResize: true, isLocked: context.isLocked) else { return false }
+        return true
+    }
+
+    /// 输入条与卡片的点击（7.3 节的表）。
+    private func handleReplyClick(_ hit: ReplyBarView.Hit) {
+        switch hit {
+        case .textArea:
+            delegate?.overlayReplyAction(.begin, for: kind)
+        case .languageButton:
+            delegate?.overlayReplyLanguageClicked(for: kind)
+        case .primaryButton:
+            // 结果卡片的主按钮是复制，失败卡片的是重试。
+            if case .failure? = content?.reply?.card {
+                delegate?.overlayReplyAction(.retry, for: kind)
+            } else {
+                delegate?.overlayReplyAction(.copy, for: kind)
+            }
+        case .closeButton:
+            delegate?.overlayReplyAction(.dismiss, for: kind)
+        case .cardText:
+            delegate?.overlayReplyAction(.edit, for: kind)
+        }
+    }
+
+    /// 按内容显示、移动或收起编辑窗口：isEditing 为真且面板可见时盖在输入条的文字区域上，否则收起。
+    private func syncReplyEditor() {
+        guard let bar = content?.reply, bar.isEditing, panel.isVisible,
+              let rect = contentView.replyTextAreaRectInWindow(), rect.width > 0 else {
+            closeReplyEditor(notify: false)
+            return
+        }
+        let editor = replyEditor ?? makeReplyEditor()
+        let isPending: Bool
+        if case .pending = bar.card { isPending = true } else { isPending = false }
+        editor.show(text: bar.draft, frame: panel.convertToScreen(rect), fontSize: presentation.fontSize,
+                    isReadOnly: isPending, parent: panel)
+    }
+
+    /// 建编辑窗口，把它的按键与文字交给委托。
+    private func makeReplyEditor() -> ReplyEditorPanel {
+        let editor = ReplyEditorPanel()
+        let kind = self.kind
+        editor.onTextChange = { [weak self] text in self?.delegate?.overlayReplyAction(.draftChanged(text), for: kind) }
+        editor.onSubmit = { [weak self] in self?.delegate?.overlayReplyAction(.submit, for: kind) }
+        editor.onCancel = { [weak self] in self?.delegate?.overlayReplyAction(.cancel, for: kind) }
+        editor.onResignKey = { [weak self] in self?.delegate?.overlayReplyAction(.endEditing, for: kind) }
+        replyEditor = editor
+        return editor
+    }
+
+    /// 收起编辑窗口（orderOut，焦点回到游戏）。notify 为真且内容仍在编辑时通知委托 endEditing
+    /// （浮窗被隐藏或关闭：回复回到非编辑，在途的请求继续）。
+    private func closeReplyEditor(notify: Bool) {
+        if let replyEditor, replyEditor.isVisible { replyEditor.hide() }
+        if notify, content?.reply?.isEditing == true { delegate?.overlayReplyAction(.endEditing, for: kind) }
     }
 }

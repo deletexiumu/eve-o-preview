@@ -5,6 +5,8 @@
 // - apply：呈现里没有的浮窗（功能没启用）关掉面板；有的建或更新。拖动中的浮窗不应用 frame。
 // - setContent：只交给已有的面板；协调器在浮窗变成可见时会再补一次内容，所以没有面板时直接丢弃。
 // - visibleFrames：作为缩略图与另一个浮窗拖动时的吸附目标。
+// - 回复翻译（docs/design-reply-translation.md 7.3～7.5 节）：输入条与卡片的点击、编辑窗口的按键经
+//   overlayReplyAction 交给委托；语言按钮经 overlayReplyLanguageClicked 由委托建菜单，再经 showReplyLanguageMenu 弹出。
 
 import AppKit
 import EVEOPreviewCore
@@ -21,6 +23,32 @@ enum OverlayMenuAction {
     case hide
     /// 打开设置窗口的对应页。
     case openSettings
+    /// 右键「回复这一条…」：打开回复输入，语言取这一行的原文语言（只有翻译浮窗有）。
+    case replyToLine(UInt64)
+    /// 右键「显示输入条」：切换 `translation.reply.showBar`（只有翻译浮窗有）。
+    case toggleReplyBar
+}
+
+/// 回复输入条、结果卡片与编辑窗口交给委托的动作（docs/design-reply-translation.md 6.2 节的接口）。
+enum OverlayReplyAction: Equatable {
+    /// 点了输入条的文字区域，或热键：打开编辑。
+    case begin
+    /// 编辑框的文字变了。
+    case draftChanged(String)
+    /// Enter。
+    case submit
+    /// Esc。
+    case cancel
+    /// 编辑窗口失去焦点，或浮窗被隐藏。
+    case endEditing
+    /// 卡片的「复制」。
+    case copy
+    /// 点了卡片的文字。
+    case edit
+    /// 失败卡片的「重试」。
+    case retry
+    /// 卡片的「×」。
+    case dismiss
 }
 
 /// 拖动开始前由委托给出的上下文。
@@ -47,6 +75,12 @@ struct OverlayDragContext {
     func overlayMenuAction(_ action: OverlayMenuAction, for kind: OverlayKind)
     /// 点击了浮窗标题栏右侧的频道切换按钮。
     func overlayChannelSwitcherClicked(for kind: OverlayKind)
+    /// 回复输入条、卡片或编辑窗口的动作（只有翻译浮窗有）。
+    func overlayReplyAction(_ action: OverlayReplyAction, for kind: OverlayKind)
+    /// 点击了回复输入条的语言按钮。
+    func overlayReplyLanguageClicked(for kind: OverlayKind)
+    /// 右键菜单里「显示输入条」是否打勾；nil 表示这个浮窗没有回复输入（预警浮窗），菜单不出现回复的两项。
+    func overlayShowsReplyBar(_ kind: OverlayKind) -> Bool?
 }
 
 /// 浮窗面板的管理器。全部方法在主线程调用。
@@ -83,6 +117,11 @@ struct OverlayDragContext {
     /// 在某个浮窗的频道切换按钮下方弹出菜单；浮窗不可见或不存在时忽略。
     func showChannelMenu(_ menu: NSMenu, for kind: OverlayKind) {
         controllers[kind]?.showChannelMenu(menu)
+    }
+
+    /// 在某个浮窗的回复语言按钮下方弹出菜单；浮窗不可见或不存在时忽略。
+    func showReplyLanguageMenu(_ menu: NSMenu, for kind: OverlayKind) {
+        controllers[kind]?.showReplyLanguageMenu(menu)
     }
 
     /// 当前可见的浮窗。

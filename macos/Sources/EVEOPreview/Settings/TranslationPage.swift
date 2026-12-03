@@ -4,6 +4,8 @@
 // 1. 开关「显示翻译浮窗」与状态行；暂停或等待时附「立即重试」；聊天日志有错误时附说明。
 // 2. 频道列表（列出内置频道）。
 // 3. 目标语言、「同时显示原文」、「只显示翻译过的消息」。
+// 3a. 回复翻译（docs/design-reply-translation.md 9 节）：显示输入条、热键「打开回复输入」（现有的热键录制控件）、
+//     译好后自动复制、复制后回到游戏（自动复制关着时置灰）、显示核对行，页脚是说明文字。
 // 4. 模型服务：预设、接口地址、模型名、API Key（保存、删除）、「测试」。
 // 5. 浮窗的外观与位置。
 // 6. 译文缓存的条数与「清空缓存」；页尾的隐私与费用说明。
@@ -60,6 +62,8 @@ struct TranslationPage: View {
                 Toggle(strings.showOriginal, isOn: model.translationBinding(\.showOriginal))
                 Toggle(strings.foreignOnly, isOn: model.translationBinding(\.foreignOnly))
             }
+            // 第 3a 组：回复翻译。
+            replySection(strings)
             // 第 4 组：模型服务。
             Section(strings.modelHeader) {
                 providerRow(strings)
@@ -88,6 +92,24 @@ struct TranslationPage: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// 「回复翻译」一组：开关、热键与说明。「复制后回到游戏」在自动复制关着时置灰。
+    private func replySection(_ strings: any TranslationStrings) -> some View {
+        Section {
+            Toggle(strings.replyShowBar, isOn: model.translationBinding(\.reply.showBar))
+            LabeledContent(strings.replyHotkey) {
+                HotkeyListEditor(model: model, slot: .replyInput)
+            }
+            Toggle(strings.replyAutoCopy, isOn: model.translationBinding(\.reply.autoCopy))
+            Toggle(strings.replyReturnToGame, isOn: model.translationBinding(\.reply.returnToGame))
+                .disabled(!model.profile.translation.reply.autoCopy)
+            Toggle(strings.replyShowBackCheck, isOn: model.translationBinding(\.reply.showBackCheck))
+        } header: {
+            Text(strings.replyHeader)
+        } footer: {
+            Text(strings.replyHelp).foregroundStyle(.secondary)
+        }
     }
 
     /// 状态行；暂停或等待时附「立即重试」，聊天日志有错误时附说明。

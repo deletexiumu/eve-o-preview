@@ -107,8 +107,7 @@ extension AppCoordinator {
         case .minimizeAll:
             minimizeAll()
         case .replyInput:
-            // 回复输入由翻译浮窗处理，接线在回复翻译的界面部分。
-            break
+            replyInputHotkey()
         }
     }
 

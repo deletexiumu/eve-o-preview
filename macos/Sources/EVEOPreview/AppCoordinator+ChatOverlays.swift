@@ -16,6 +16,7 @@ extension AppCoordinator {
         overlayManager.delegate = self
         chat.onContentChanged = { [weak self] kind in self?.chatContentChanged(kind) }
         chat.onStatusChanged = { [weak self] in self?.notifyRuntimeObservers() }
+        startReplyTranslation()
         chat.start(config: config.config)
         updateBackgroundActivity()
     }
@@ -122,6 +123,11 @@ extension AppCoordinator: InfoOverlayDelegate {
             }
         case .openSettings:
             openSettings?(kind == .intel ? .intel : .translation)
+        case .replyToLine(let lineID):
+            // 回复这一条：语言取这一行的原文语言（回复翻译设计 7.4 节）。
+            if kind == .translation { chat.translation.beginReply(lineID: lineID) }
+        case .toggleReplyBar:
+            config.updateActiveProfile { $0.translation.reply.showBar.toggle() }
         }
     }
 

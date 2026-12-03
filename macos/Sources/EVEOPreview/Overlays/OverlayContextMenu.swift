@@ -8,6 +8,8 @@
 //   OverlayMenuAction 不加新值。面板不知道链接指向哪个网站。
 // - 光标下没有行时「复制这一条」置灰；那一行没有 links 时不显示「在浏览器中打开」。
 // - 「滚动到最新」交给面板，其余各项交给委托（协调器）改配置。
+// - 翻译浮窗另有回复翻译的两项（docs/design-reply-translation.md 7.4 节）：「回复这一条…」在「复制这一条」之后，
+//   光标不在某一行上时置灰；带勾选的「显示输入条」在「锁定布局」之前。预警浮窗的菜单不变。
 
 import AppKit
 import EVEOPreviewCore
@@ -29,6 +31,8 @@ enum OverlayContextMenu {
         var isLocked: Bool
         /// 光标下的那一行；不在某一行上时为 nil。
         var line: OverlayLine?
+        /// 「显示输入条」是否打勾；nil 表示这个浮窗没有回复输入（预警浮窗），不出现回复的两项。
+        var showsReplyBar: Bool? = nil
     }
 
     /// 构建菜单。NSMenu 的自动启用要关掉，否则 isEnabled 会被 AppKit 覆盖。
@@ -41,11 +45,22 @@ enum OverlayContextMenu {
         menu.addItem(ClosureMenuItem(strings.menuCopyLine, isEnabled: copyText != nil) {
             if let copyText { copy(copyText) }
         })
+        if model.showsReplyBar != nil {
+            let lineID = model.line?.id
+            menu.addItem(ClosureMenuItem(strings.menuReplyToLine, isEnabled: lineID != nil) {
+                if let lineID { perform(.delegate(.replyToLine(lineID))) }
+            })
+        }
         if let links = model.line?.links, !links.isEmpty {
             menu.addItem(browserItem(title: strings.menuOpenInBrowser, links: links))
         }
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(strings.menuClear) { perform(.delegate(.clear)) })
+        if let showsReplyBar = model.showsReplyBar {
+            menu.addItem(ClosureMenuItem(strings.menuShowReplyBar, isChecked: showsReplyBar) {
+                perform(.delegate(.toggleReplyBar))
+            })
+        }
         menu.addItem(ClosureMenuItem(strings.menuLockLayout, isChecked: model.isLocked) {
             perform(.delegate(.toggleLock))
         })
