@@ -13,7 +13,8 @@
 // - 卡片文字：第一行字号 f，按词折行，至多 4 行；核对行字号 s，白色 0.55，至多 2 行，超出时末尾截断。
 // - 卡片按钮：右上角，从右到左是「×」（白色 0.55，宽高与主按钮同高）与主按钮（圆角 4，内边距上下 5、左右 7，
 //   字号 s，字重 600，白字，底色 #2563C7，已复制时 #1F7A45）。pending 没有主按钮。卡片文字在按钮左侧折行。
-// 视图是翻转的（y 轴向下）；本视图的 frame 由内容视图摆在列表下方，高度取 preferredHeight。
+// 视图是翻转的（y 轴向下）；本视图的 frame 由内容视图摆在列表下方，高度取 preferredHeight，浮窗太矮时被内容视图压低。
+// 高度不够时卡片按可用的高度截短（核对行先被截掉），按钮在卡片顶部始终可见；连一行按钮都放不下时不画卡片。
 
 import AppKit
 import EVEOPreviewCore
@@ -61,6 +62,8 @@ final class ReplyBarView: NSView {
 
     /// 最近一次的内容；nil 时什么都不画。
     private(set) var bar: OverlayReplyBar?
+    /// 内容里有卡片（与 cardView.isHidden 不同：后者还受可用高度影响）。
+    private var hasCard = false
     /// 浮窗字号。
     private var fontSize = 12.0
     /// 鼠标停在输入条上：底色变亮。
@@ -133,6 +136,7 @@ final class ReplyBarView: NSView {
 
     /// 卡片的文字、核对行与按钮。
     private func applyCard(_ card: OverlayReplyCard?, secondaryFontSize: CGFloat) {
+        hasCard = card != nil
         cardView.isHidden = card == nil
         backLabel.font = .systemFont(ofSize: secondaryFontSize)
         primaryLabel.font = .systemFont(ofSize: secondaryFontSize, weight: .semibold)
@@ -190,7 +194,7 @@ final class ReplyBarView: NSView {
     /// 给定宽度时整块（卡片、间距与输入条）的高度；没有内容时为 0。
     func preferredHeight(width: CGFloat) -> CGFloat {
         guard bar != nil else { return 0 }
-        guard !cardView.isHidden else { return barHeight }
+        guard hasCard else { return barHeight }
         return cardHeight(width: width) + ReplyBarView.cardGap + barHeight
     }
 
@@ -212,8 +216,12 @@ final class ReplyBarView: NSView {
         let labelHeight = lineHeight(barLabel.font)
         barLabel.frame = NSRect(x: 7, y: (barHeight - labelHeight) / 2, width: max(0, textRight - 7),
                                 height: labelHeight)
+        // 卡片取自然高度，但不超出本视图的顶部；连上下内边距加一行按钮都放不下时不画。
+        let available = barY - ReplyBarView.cardGap
+        let minimum = 2 * ReplyBarView.cardPadding.height + buttonsMetrics().height
+        cardView.isHidden = !hasCard || available < minimum
         guard !cardView.isHidden else { return }
-        let height = cardHeight(width: width)
+        let height = min(cardHeight(width: width), available)
         cardView.frame = NSRect(x: 0, y: barY - ReplyBarView.cardGap - height, width: width, height: height)
         layoutCard()
     }
@@ -261,9 +269,13 @@ final class ReplyBarView: NSView {
         let buttons = buttonsMetrics()
         let width = cardView.bounds.width
         let textWidth = max(10, width - 2 * padding.width - buttons.width)
-        let textHeight = measure(cardLabel, width: textWidth, lines: 4)
+        // 卡片被压低时文字按剩下的高度截短，核对行先被截掉（高度为 0 时不显示）。
+        let room = max(0, cardView.bounds.height - 2 * padding.height)
+        let textHeight = min(measure(cardLabel, width: textWidth, lines: 4), room)
         cardLabel.frame = NSRect(x: padding.width, y: padding.height, width: textWidth, height: textHeight)
-        let backHeight = backLabel.stringValue.isEmpty ? 0 : measure(backLabel, width: textWidth, lines: 2)
+        let backRoom = max(0, room - textHeight - 2)
+        let backHeight = backLabel.stringValue.isEmpty ? 0
+            : min(measure(backLabel, width: textWidth, lines: 2), backRoom)
         backLabel.frame = NSRect(x: padding.width, y: cardLabel.frame.maxY + 2, width: textWidth, height: backHeight)
         // 「×」贴右上角，主按钮在它左边隔 4 点。
         let side = buttons.height

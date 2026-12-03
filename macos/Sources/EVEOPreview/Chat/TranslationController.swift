@@ -662,7 +662,7 @@ import EVEOPreviewPlatform
     }
 
     /// Key 变了或用户要求重试：旧请求不再改状态，清掉暂停，失败的消息重新排队，然后马上检查一次。
-    private func restart() {
+    func restart() {
         abandonInFlight(cancel: false)
         queue.reset(now: wallClock)
         pump()

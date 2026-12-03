@@ -537,7 +537,9 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
         if !replyView.isHidden {
             // 回复输入条：左边距 8、右边距 6、下边距 6（让出缩放用的边缘带），与列表隔 4。
             let replyWidth = max(0, width - inset - edgeBand)
-            let replyHeight = replyView.preferredHeight(width: replyWidth)
+            // 浮窗太矮时不让输入条与卡片盖到标题与状态行上：至多占标题以下、底部边缘带以上的高度。
+            let replyHeight = min(replyView.preferredHeight(width: replyWidth),
+                                  max(0, bounds.height - edgeBand - top))
             replyView.frame = NSRect(x: inset, y: bounds.height - edgeBand - replyHeight, width: replyWidth,
                                      height: replyHeight)
             listBottom = replyView.frame.minY - 4

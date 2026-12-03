@@ -195,6 +195,8 @@ final class InfoOverlayController {
     private func handleReplyClick(_ hit: ReplyBarView.Hit) {
         switch hit {
         case .textArea:
+            // 编辑中点到输入条的边线或左内边距（编辑框没盖住的地方）：不再 begin，免得清掉「回复这一条…」的语言。
+            guard content?.reply?.isEditing != true else { return }
             delegate?.overlayReplyAction(.begin, for: kind)
         case .languageButton:
             delegate?.overlayReplyLanguageClicked(for: kind)
@@ -214,9 +216,13 @@ final class InfoOverlayController {
 
     /// 按内容显示、移动或收起编辑窗口：isEditing 为真且面板可见时盖在输入条的文字区域上，否则收起。
     private func syncReplyEditor() {
-        guard let bar = content?.reply, bar.isEditing, panel.isVisible,
-              let rect = contentView.replyTextAreaRectInWindow(), rect.width > 0 else {
+        guard let bar = content?.reply, bar.isEditing, panel.isVisible else {
             closeReplyEditor(notify: false)
+            return
+        }
+        // 输入条窄到放不下编辑框：收起编辑窗口并结束编辑，免得状态停在「编辑中」而没有编辑框。
+        guard let rect = contentView.replyTextAreaRectInWindow(), rect.width > 0 else {
+            closeReplyEditor(notify: true)
             return
         }
         let editor = replyEditor ?? makeReplyEditor()
@@ -241,7 +247,8 @@ final class InfoOverlayController {
     /// 收起编辑窗口（orderOut，焦点回到游戏）。notify 为真且内容仍在编辑时通知委托 endEditing
     /// （浮窗被隐藏或关闭：回复回到非编辑，在途的请求继续）。
     private func closeReplyEditor(notify: Bool) {
-        if let replyEditor, replyEditor.isVisible { replyEditor.hide() }
+        // hide() 自己判断是否需要收起：可见或仍挂在面板上（不可见的子窗口会随面板再次出现）都收起。
+        replyEditor?.hide()
         if notify, content?.reply?.isEditing == true { delegate?.overlayReplyAction(.endEditing, for: kind) }
     }
 }

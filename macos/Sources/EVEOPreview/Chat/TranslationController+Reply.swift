@@ -161,6 +161,10 @@ extension TranslationController {
         // 内存里没有这个预设的 Key 时允许读一次钥匙串，不弹窗（6.2 节）。
         if Self.usesKey(endpoint.provider), keyProvider != endpoint.provider || !isKeyValue {
             loadKey(for: endpoint.provider, interactive: false)
+            // 这次读到了 Key，而正向翻译正因为没有 Key 暂停着：解除暂停（与「测试」按钮相同的做法）。
+            if isKeyValue, queue.status == .blocked(.missingKey) || queue.status == .blocked(.keychainUnavailable) {
+                restart()
+            }
         }
         var apiKey: String?
         if case .value(let value) = key, keyProvider == endpoint.provider { apiKey = value }
