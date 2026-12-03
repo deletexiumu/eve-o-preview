@@ -161,6 +161,14 @@ impl TranslationController {
         }
     }
 
+    /// 语言菜单里选了一项（包括「自动」）：清掉「回复这一条…」记下的语言，这次回复按菜单的选择走。
+    /// 配置由调用方用 [`set_reply_target`] 另行写入。
+    pub fn clear_reply_to(&mut self) {
+        if self.reply.reply_to.take().is_some() {
+            self.changed = true;
+        }
+    }
+
     /// 提交草稿：去掉首尾空白后为空、或已有请求在途时什么也不做。
     pub fn submit_reply(&mut self, now: f64) {
         let text = self.reply.draft.trim().to_owned();
@@ -344,14 +352,17 @@ impl TranslationController {
     fn reply_succeeded(&mut self, request: ReplyRequest, answer: ReplyAnswer) {
         let settings = self.settings().reply;
         // 「译文 → 核对」进缓存：用户在游戏里发出这句话后，聊天日志里的回显直接命中，不再请求（6.2 节）。
-        if let Some(back) = &answer.back {
-            let value = TranslatedText {
-                text: back.clone(),
-                source_language: Some(request.target.clone()),
-            };
-            self.cache.store(&value, &answer.text, request.source_language);
-        }
+        // 没有核对（关了核对行，或模型没给）时存这次请求的原文：回显的本来就是用户自己写的这句话。
+        let value = TranslatedText {
+            text: answer.back.clone().unwrap_or_else(|| request.source.clone()),
+            source_language: Some(request.target.clone()),
+        };
+        self.cache.store(&value, &answer.text, request.source_language);
         let is_copied = settings.auto_copy && (self.clipboard)(&answer.text);
+        // 草稿还是提交的那句话时清空；失败后改过草稿又点了「重试」时，改过的草稿保留。
+        if self.reply.draft.trim() == request.source {
+            self.reply.draft.clear();
+        }
         self.reply.state = ReplyState::Done(ReplyResult {
             spans: terms::highlight(&answer.text, &request.terms),
             source: request.source,
@@ -360,7 +371,6 @@ impl TranslationController {
             target: request.target,
             is_copied,
         });
-        self.reply.draft.clear();
         self.reply.reply_to = None;
         // 没能放进剪贴板（被别的程序占着）时留在编辑里，用户可以点「复制」再试，不让他回到游戏后粘贴落空。
         if is_copied && settings.return_to_game && self.reply.is_editing {

@@ -32,7 +32,7 @@ pub fn system_prompt(source: &str, target: &str, back_check: bool) -> String {
     // 最后一行：要不要模型附一行直译回源语言的核对。
     let output = if back_check {
         format!(
-            "只输出一个 JSON 对象：{{\"text\": \"译文\", \"back\": \"把译文直译回{source_name}，让玩家核对意思\"}}，不输出其他文字。"
+            "只输出一个 JSON 对象：{{\"text\": \"译文\", \"back\": \"把译文直译回{source_name}，让玩家核对意思\"}}，不输出其他文字。back 里的术语用「术语」中的原文写法。"
         )
     } else {
         "只输出一个 JSON 对象：{\"text\": \"译文\"}，不输出其他文字。".to_owned()

@@ -154,6 +154,11 @@ impl App {
             ReplyLanguageChoice::Automatic => None,
             ReplyLanguageChoice::Language(code) => Some(code.as_str()),
         };
+        // 选了语言（包括「自动」）就不再按「回复这一条…」记下的语言走，语言按钮立即换成菜单选的结果。
+        if let Some(controller) = self.reply_controller() {
+            controller.clear_reply_to();
+        }
+        self.refresh_overlay(OverlayKind::Translation);
         let mut config = self.coordinator.config().clone();
         let Some(profile) = config.active_profile_mut() else {
             return;

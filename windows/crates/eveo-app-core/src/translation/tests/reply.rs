@@ -2,7 +2,8 @@
 //
 // 回复翻译的控制器用例（docs/design-reply-translation.md 第 10 节）：提交、取消、旧代次的结果、自动复制、
 // 缓存的预填、失败不改队列状态，另加接口与 Key 的解析、回复语言的选取、关掉功能、输入条的内容与日志。
-// 假的模型服务（上级模块的 FakeServer）见到「原文：」时按回复的格式答：text 是「RU:原文」，back 是「BACK:原文」。
+// 假的模型服务（上级模块的 FakeServer）见到「原文：」时按回复的格式答：text 是「RU:原文」，back 是「BACK:原文」
+// （系统提示没要 back 时不给）。
 // 剪贴板是假的：记下放进去的文字，可以让它像被别的程序占着一样失败。
 
 use eveo_core::model::{TranslationProviderId, TranslationTarget};
@@ -15,7 +16,7 @@ use super::{ACTIVE, Harness, NOW, context, harness, message};
 use crate::translation::reply::set_reply_target;
 
 /// 回复请求的答复：用户消息里有「原文：」时取出原文，答 `{"text": "RU:原文", "back": "BACK:原文"}`；
-/// 不是回复请求时为 None，由上级模块按一批消息答。
+/// 系统提示没有要 back（关了核对行）时只答 text。不是回复请求时为 None，由上级模块按一批消息答。
 pub(super) fn answer(body: &[u8]) -> Option<Vec<u8>> {
     let request: Value = serde_json::from_slice(body).ok()?;
     let user = request["messages"][1]["content"].as_str()?;
@@ -23,8 +24,15 @@ pub(super) fn answer(body: &[u8]) -> Option<Vec<u8>> {
     let text = serde_json::from_str::<Value>(source).ok()?["text"]
         .as_str()?
         .to_owned();
-    let content =
-        serde_json::json!({"text": format!("RU:{text}"), "back": format!("BACK:{text}")}).to_string();
+    let wants_back = request["messages"][0]["content"]
+        .as_str()
+        .is_some_and(|system| system.contains("\"back\""));
+    let content = if wants_back {
+        serde_json::json!({"text": format!("RU:{text}"), "back": format!("BACK:{text}")})
+    } else {
+        serde_json::json!({"text": format!("RU:{text}")})
+    }
+    .to_string();
     serde_json::to_vec(&serde_json::json!({
         "choices": [{"message": {"content": content}, "finish_reason": "stop"}]
     }))
@@ -162,6 +170,19 @@ fn empty_draft_and_back_check_off() {
         bar.card,
         Some(OverlayReplyCard::Result { back: None, .. })
     ));
+    // 没有核对时缓存里存的是原文：回显直接是 Done，译文就是用户写的那句话，不再请求。
+    assert_eq!(h.controller.cache_count(), 1);
+    h.controller
+        .ingest(vec![message(ACTIVE, "RU:hello", NOW + 5.0, false)], NOW + 5.0);
+    assert_eq!(
+        h.phases(),
+        vec![Phase::Done {
+            text: "hello".to_owned(),
+            source_language: Some("en".to_owned()),
+        }]
+    );
+    h.controller.tick(NOW + 7.0);
+    assert_eq!(h.server.request_count(), 1);
 }
 
 /// autoCopy 关着：结果不进剪贴板，编辑不收起；点「复制」才放进去，按钮变成「已复制」。
@@ -291,6 +312,21 @@ fn failure_keeps_queue_state_and_retries() {
     assert_eq!(done_text(&h).map(|d| d.0), Some("RU:try".to_owned()));
 }
 
+/// 失败后改了草稿再点「重试」：重发的是失败的那一句，成功后改过的草稿保留，不被清空。
+#[test]
+fn retry_keeps_edited_draft() {
+    let mut h = harness("reply-retry-draft", None);
+    h.controller.update(context(), NOW);
+    h.server.push_status(401);
+    h.submit("first");
+    h.settle_reply();
+    h.controller.reply_draft_changed("second");
+    h.controller.retry_reply(NOW);
+    h.settle_reply();
+    assert_eq!(done_text(&h).map(|d| d.0), Some("RU:first".to_owned()));
+    assert_eq!(h.controller.reply_draft(), "second");
+}
+
 /// 接口设置不能用、要 Key 而没有 Key：直接是 Failed，不发请求，也不改队列。
 /// 之后用户在凭据管理器里补了 Key：下一次提交读一次 Key 并发出。
 #[test]
@@ -398,7 +434,13 @@ fn reply_language_rules() {
     let id = h.controller.queue.items(ACTIVE)[0].id;
     h.controller.begin_reply(Some(id));
     assert_eq!(h.controller.content(NOW).reply.unwrap().language_label, "→ RU");
-    // 收起编辑后 replyTo 清掉，回到德语；选回「自动」删掉这一项。
+    // 在语言菜单里选了一项：replyTo 清掉，仍在编辑，按钮立即回到菜单选的德语。
+    h.controller.clear_reply_to();
+    assert!(h.controller.reply_is_editing());
+    assert_eq!(h.controller.content(NOW).reply.unwrap().language_label, "→ DE");
+    // 收起编辑后 replyTo 也清掉；选回「自动」删掉这一项。
+    h.controller.begin_reply(Some(id));
+    assert_eq!(h.controller.content(NOW).reply.unwrap().language_label, "→ RU");
     h.controller.end_reply_editing();
     assert_eq!(h.controller.content(NOW).reply.unwrap().language_label, "→ DE");
     set_reply_target(&mut ctx.profile.translation, None);

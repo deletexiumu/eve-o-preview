@@ -135,7 +135,7 @@ fn system_prompt_variants() {
     ));
     assert!(with_back.contains("使用Русский玩家常用的缩写与行话"));
     assert!(with_back.ends_with(
-        "只输出一个 JSON 对象：{\"text\": \"译文\", \"back\": \"把译文直译回简体中文，让玩家核对意思\"}，不输出其他文字。"
+        "只输出一个 JSON 对象：{\"text\": \"译文\", \"back\": \"把译文直译回简体中文，让玩家核对意思\"}，不输出其他文字。back 里的术语用「术语」中的原文写法。"
     ));
     // 不要核对时最后一行更短，模型只需答 text。
     let without = system_prompt("zh", "ru", false);
