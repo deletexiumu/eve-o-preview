@@ -1035,5 +1035,124 @@
         }
       ]
     }
+  ],
+  "restore": [
+    {
+      "name": "地名与舰船名换回原文写法，行话原样",
+      "text": "别走Jita，门口有Naga蹲门",
+      "terms": [
+        {
+          "source": "吉他",
+          "target": "Jita"
+        },
+        {
+          "source": "娜迦",
+          "target": "Naga"
+        },
+        {
+          "source": "蹲门",
+          "target": "gate camp"
+        }
+      ],
+      "expect": "别走吉他，门口有娜迦蹲门"
+    },
+    {
+      "name": "不区分大小写，全部出现的位置都换",
+      "text": "jita 到 JITA 要多久",
+      "terms": [
+        {
+          "source": "吉他",
+          "target": "Jita"
+        }
+      ],
+      "expect": "吉他 到 吉他 要多久"
+    },
+    {
+      "name": "边界：紧挨字母或数字的不换，汉字旁边的换",
+      "text": "Jitas 不换，去Jita了",
+      "terms": [
+        {
+          "source": "吉他",
+          "target": "Jita"
+        }
+      ],
+      "expect": "Jitas 不换，去吉他了"
+    },
+    {
+      "name": "多个词的写法整体换",
+      "text": "门口有 gate camp，小心",
+      "terms": [
+        {
+          "source": "蹲门",
+          "target": "gate camp"
+        }
+      ],
+      "expect": "门口有 蹲门，小心"
+    },
+    {
+      "name": "重叠时长的优先",
+      "text": "Naga Navy Issue 在门口",
+      "terms": [
+        {
+          "source": "娜迦",
+          "target": "Naga"
+        },
+        {
+          "source": "娜迦海军型",
+          "target": "Naga Navy Issue"
+        }
+      ],
+      "expect": "娜迦海军型 在门口"
+    },
+    {
+      "name": "1 个字符的写法不换",
+      "text": "x 在 A 点",
+      "terms": [
+        {
+          "source": "甲",
+          "target": "A"
+        }
+      ],
+      "expect": "x 在 A 点"
+    },
+    {
+      "name": "原文写法为空的候选不换",
+      "text": "去Jita",
+      "terms": [
+        {
+          "source": "",
+          "target": "Jita"
+        }
+      ],
+      "expect": "去Jita"
+    },
+    {
+      "name": "没有命中时原样返回",
+      "text": "我在弹吉他",
+      "terms": [
+        {
+          "source": "吉他",
+          "target": "Jita"
+        }
+      ],
+      "expect": "我在弹吉他"
+    },
+    {
+      "name": "源语言是英文：俄文写法换回英文",
+      "text": "dont go Жита, camp on gate",
+      "terms": [
+        {
+          "source": "Jita",
+          "target": "Жита"
+        }
+      ],
+      "expect": "dont go Jita, camp on gate"
+    },
+    {
+      "name": "没有候选",
+      "text": "原样",
+      "terms": [],
+      "expect": "原样"
+    }
   ]
 }

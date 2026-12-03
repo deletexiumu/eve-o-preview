@@ -7,6 +7,7 @@
 // - glossary：用生成的行话对照表（glossary_data::ENTRIES）匹配。
 // - candidates：用仓库里的 shared/static/eve-static.json 与行话对照表；用例写 staticData: false 时不用星图数据。
 // - highlight：译文的分段（reply::terms::highlight）。
+// - restore：核对行里的术语换回原文写法（reply::terms::restore）。
 
 //! 与 macOS 共用的回复翻译用例。
 
@@ -234,5 +235,25 @@ fn highlight_cases() {
             .map(|span| json!({"text": span.text, "style": style_name(span.style)}))
             .collect();
         assert_eq!(Value::Array(actual), case["expect"], "{}", name(case));
+    }
+}
+
+/// restore：核对行里候选的译文写法换回原文写法。
+#[test]
+fn restore_cases() {
+    for case in group(&load(), "restore") {
+        // 还原不看样式；用例只给原文写法与译文写法。
+        let candidates: Vec<ReplyTerm> = case["terms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|term| ReplyTerm {
+                source: field(term, "source").to_owned(),
+                target: field(term, "target").to_owned(),
+                style: OverlaySpanStyle::Translated,
+            })
+            .collect();
+        let actual = terms::restore(field(case, "text"), &candidates);
+        assert_eq!(Value::String(actual), case["expect"], "{}", name(case));
     }
 }

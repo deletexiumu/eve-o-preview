@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 回复翻译的候选术语与译文的标色，对应 macOS 的 ReplyTerms（docs/design-reply-translation.md 5.4 节、5.6 节）。
+// 回复翻译的候选术语、译文的标色与核对行的术语还原，对应 macOS 的 ReplyTerms
+// （docs/design-reply-translation.md 5.4 节、5.6 节、5.7 节）。
 //
 // candidates：应用不替换原文，只把「原文里可能是术语的写法 → 它在回复语言里的写法」列给模型，由模型按上下文
 // 决定是否采用（1 节 R5）。四步：
@@ -14,6 +15,8 @@
 // highlight：在译文里找每个候选的译文写法（至少 2 个字符），不区分大小写；写法不含汉字、假名、谚文时要求前后
 // 都不紧挨字母或数字。全部范围按起点排序，起点相同时长的在前，与前面重叠的丢掉。命中的用候选的样式，其余是
 // Translated；没有命中时整句是一段 Translated。
+//
+// restore：核对行里候选的译文写法换回原文写法（5.7 节），找法与 highlight 相同。
 //
 // 「字母或数字」这里按 Unicode 判断，但不把汉字、假名、谚文算进去（同 5.2 节切词的规则）：中文译文里的
 // `去HED-GP了` 仍能标出 HED-GP。不区分大小写的比较逐个字符做简单的小写折叠，范围始终是原文的字节下标。
@@ -87,12 +90,55 @@ pub fn candidates(
 
 /// 译文的分段（5.6 节）：命中候选的译文写法的范围用候选的样式，其余是 Translated。
 pub fn highlight(text: &str, terms: &[ReplyTerm]) -> Vec<OverlaySpan> {
+    // cursor 是已输出到的字节下标：命中之间的空隙补成 Translated。
+    let mut spans = Vec::new();
+    let mut cursor = 0;
+    for (start, end, index) in target_hits(text, terms) {
+        if start > cursor {
+            spans.push(OverlaySpan::new(
+                &text[cursor..start],
+                OverlaySpanStyle::Translated,
+            ));
+        }
+        spans.push(OverlaySpan::new(&text[start..end], terms[index].style));
+        cursor = end;
+    }
+    // 最后一处命中之后的文字；没有任何命中时整句（含空串）是一段 Translated。
+    if cursor < text.len() || spans.is_empty() {
+        spans.push(OverlaySpan::new(&text[cursor..], OverlaySpanStyle::Translated));
+    }
+    spans
+}
+
+/// 核对行里的术语换回原文的写法（5.7 节）：模型把译文直译回来时，常把术语留成译文里的写法
+/// （如 `别走Jita`），这里按与 [`highlight`] 相同的规则找出候选的译文写法，换成候选的原文写法（`别走吉他`）。
+/// 原文写法为空的候选不换。
+pub fn restore(text: &str, terms: &[ReplyTerm]) -> String {
+    let mut restored = String::with_capacity(text.len());
+    let mut cursor = 0;
+    for (start, end, index) in target_hits(text, terms) {
+        restored.push_str(&text[cursor..start]);
+        let source = terms[index].source.as_str();
+        // 没有原文写法时保留核对行里原来的文字。
+        restored.push_str(if source.is_empty() {
+            &text[start..end]
+        } else {
+            source
+        });
+        cursor = end;
+    }
+    restored.push_str(&text[cursor..]);
+    restored
+}
+
+/// 候选的译文写法在 text 里出现的位置（5.6 节的规则），按起点排好、互不重叠。
+/// 每项是（起点，终点，候选的下标），起点与终点是字节下标。
+fn target_hits(text: &str, terms: &[ReplyTerm]) -> Vec<(usize, usize, usize)> {
     // 逐个字符比较，下标是字符下标；每个字符另带它在原文里的字节下标，切原文时用。
     let chars: Vec<(usize, char)> = text.char_indices().collect();
-    // 每项是（起点，终点，样式），都是字节下标。
-    let mut hits: Vec<(usize, usize, OverlaySpanStyle)> = Vec::new();
-    for term in terms {
-        // 1 个字符的写法（如单个字母）太容易误中，不标。
+    let mut hits: Vec<(usize, usize, usize)> = Vec::new();
+    for (index, term) in terms.iter().enumerate() {
+        // 1 个字符的写法（如单个字母）太容易误中，不算。
         let needle: Vec<char> = term.target.chars().collect();
         if needle.len() < MIN_HIGHLIGHT_CHARACTERS {
             continue;
@@ -109,33 +155,21 @@ pub fn highlight(text: &str, terms: &[ReplyTerm]) -> Vec<OverlaySpan> {
             }
             // 终点是下一个字符的字节下标；匹配到文字末尾时是文字的长度。
             let byte_end = chars.get(end).map_or(text.len(), |(offset, _)| *offset);
-            hits.push((chars[start].0, byte_end, term.style));
+            hits.push((chars[start].0, byte_end, index));
         }
     }
-    // 按起点排序，起点相同时长的在前；与前面留下的重叠的丢掉。
-    hits.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
-    // cursor 是已输出到的字节下标：命中之间的空隙补成 Translated。
-    let mut spans = Vec::new();
+    // 按起点排序，起点相同时长的在前（再相同时候选靠前的在前）；与前面留下的重叠的丢掉。
+    hits.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
     let mut cursor = 0;
-    for (start, end, style) in hits {
+    hits.retain(|&(start, end, _)| {
         // 起点落在前一处命中里：与前面重叠，丢掉。
         if start < cursor {
-            continue;
+            return false;
         }
-        if start > cursor {
-            spans.push(OverlaySpan::new(
-                &text[cursor..start],
-                OverlaySpanStyle::Translated,
-            ));
-        }
-        spans.push(OverlaySpan::new(&text[start..end], style));
         cursor = end;
-    }
-    // 最后一处命中之后的文字；没有任何命中时整句（含空串）是一段 Translated。
-    if cursor < text.len() || spans.is_empty() {
-        spans.push(OverlaySpan::new(&text[cursor..], OverlaySpanStyle::Translated));
-    }
-    spans
+        true
+    });
+    hits
 }
 
 // MARK: 候选术语

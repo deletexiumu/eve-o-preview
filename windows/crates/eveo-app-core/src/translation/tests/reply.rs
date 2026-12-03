@@ -391,6 +391,28 @@ fn back_check_prefills_cache() {
     assert_eq!(h.server.request_count(), 1);
 }
 
+/// 核对行里的术语换回原文写法（5.7 节）：假服务把原文原样写进 back，其中的 dictor 是候选「轻拦 → dictor」的
+/// 译文写法，换回「轻拦」；卡片与缓存用的都是换过的。
+#[test]
+fn back_check_restores_terms() {
+    let mut h = harness("reply-restore", None);
+    h.controller.update(context(), NOW);
+    h.submit("轻拦 dictor");
+    h.settle_reply();
+    assert_eq!(done_text(&h).and_then(|d| d.1), Some("BACK:轻拦 轻拦".to_owned()));
+    h.controller.ingest(
+        vec![message(ACTIVE, "RU:轻拦 dictor", NOW + 5.0, false)],
+        NOW + 5.0,
+    );
+    assert_eq!(
+        h.phases(),
+        vec![Phase::Done {
+            text: "BACK:轻拦 轻拦".to_owned(),
+            source_language: Some("en".to_owned()),
+        }]
+    );
+}
+
 /// 回复语言：最近消息里最多的语言；「回复这一条…」取那一行的语言；手动选的语言优先于最近的消息。
 /// 语言菜单写出自动规则取到的语言与手动选的一项；输入条的按钮与占位文字随之变。
 #[test]

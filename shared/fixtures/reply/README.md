@@ -13,6 +13,7 @@
 | `glossary` | `text` | 行话匹配的结果，按出现的先后：`{"id": 词条 id, "text": 原文里匹配到的文字}`（5.2 节） |
 | `candidates` | `text`；`target`：回复语言代码；`staticData`：缺省为 `true`，为 `false` 时不用星图数据 | 候选术语，按顺序：`{"source", "target", "style"}`（5.4 节） |
 | `highlight` | `text`：译文；`terms`：`{"target", "style"}` 的数组 | 分段，按顺序：`{"text", "style"}`（5.6 节） |
+| `restore` | `text`：模型给的核对行；`terms`：`{"source", "target"}` 的数组 | 术语换回原文写法后的核对行（字符串，5.7 节） |
 
 - `glossary` 与 `candidates` 用生成的行话对照表（`shared/lexicon/glossary.toml`）；`candidates` 另用仓库里的
   `shared/static/eve-static.json`，只引用稳定的名称（Jita、Naga、Perimeter 等）。改了词表或数据导致这两组失败时，

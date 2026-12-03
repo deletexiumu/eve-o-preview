@@ -128,8 +128,9 @@ impl TranslationController {
         let settings = self.settings();
         let source = self.reply_source_language();
         let recent = self.recent_languages();
-        // 「自动」一项写的是不看手动选择时会取到的语言，用户能看出切回自动后会译成什么。
-        let automatic = resolve(source.raw(), self.reply.reply_to.as_deref(), None, &recent);
+        // 「自动」一项写的是选了它之后会取到的语言：不看手动选择，也不看「回复这一条…」记下的语言
+        // （选中菜单的任何一项都会清掉它）。
+        let automatic = resolve(source.raw(), None, None, &recent);
         ReplyLanguageMenu {
             automatic,
             chosen: settings
@@ -352,10 +353,15 @@ impl TranslationController {
     /// 成功：存缓存、自动复制、清草稿；autoCopy 与 returnToGame 都打开且已复制时收起编辑窗口并要求还焦点。
     fn reply_succeeded(&mut self, request: ReplyRequest, answer: ReplyAnswer) {
         let settings = self.settings().reply;
+        // 核对行里的术语换回用户写的说法（5.7 节）：模型常把地名、舰船名留成译文里的写法。
+        let back = answer
+            .back
+            .as_deref()
+            .map(|back| terms::restore(back, &request.terms));
         // 「译文 → 核对」进缓存：用户在游戏里发出这句话后，聊天日志里的回显直接命中，不再请求（6.2 节）。
         // 没有核对（关了核对行，或模型没给）时存这次请求的原文：回显的本来就是用户自己写的这句话。
         let value = TranslatedText {
-            text: answer.back.clone().unwrap_or_else(|| request.source.clone()),
+            text: back.clone().unwrap_or_else(|| request.source.clone()),
             source_language: Some(request.target.clone()),
         };
         self.cache.store(&value, &answer.text, request.source_language);
@@ -368,7 +374,7 @@ impl TranslationController {
             spans: terms::highlight(&answer.text, &request.terms),
             source: request.source,
             text: answer.text,
-            back: answer.back,
+            back,
             target: request.target,
             is_copied,
         });
