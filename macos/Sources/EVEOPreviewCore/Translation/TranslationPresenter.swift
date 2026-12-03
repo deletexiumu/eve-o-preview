@@ -8,6 +8,7 @@
 // | pending、inFlight                 | 同上，后面加「翻译中…」（pending）        | 无                         |
 // | failed                            | 同上，后面加「未翻译」（failed）          | 无                         |
 // 频道名只在翻译频道多于一个时显示。foreignOnly 为真时，已是目标语言与空消息不显示。
+// 阶段是 done 的行另带原文语言（sourceLanguage），回复翻译的「回复这一条…」用它（docs/design-reply-translation.md 7.1 节）。
 // 时间与两个状态词由 App 的格式器给出（界面语言），Core 不含界面文字。
 
 import Foundation
@@ -63,6 +64,10 @@ public enum TranslationPresenter {
         }
         var copyText = "\(message.speaker): \(message.text)"
         if let translation { copyText += "\n" + translation }
-        return OverlayLine(id: item.id, primary: primary, secondary: secondary, copyText: copyText)
+        // 阶段是 done 的行带上模型报告的原文语言，右键「回复这一条…」据此定回复语言。
+        var sourceLanguage: String?
+        if case .done(_, let language) = item.phase { sourceLanguage = language }
+        return OverlayLine(id: item.id, primary: primary, secondary: secondary, copyText: copyText,
+                           sourceLanguage: sourceLanguage)
     }
 }

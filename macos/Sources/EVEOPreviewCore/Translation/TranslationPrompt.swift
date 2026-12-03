@@ -4,6 +4,7 @@
 // 术语与这一批消息（JSON 数组）。消息在一批里从 1 起编号，`ids` 记下编号与消息 id 的对应。
 // 第 5 条规则防止聊天内容里夹带的指令影响模型；应用把答复只当作文字显示（R33）。
 // 只发正文，不发说话人与频道名（R32）。
+// 钉住的术语除星图的官方名外，还追加行话对照表在目标语言里的写法（docs/design-reply-translation.md 5.5 节）。
 
 import Foundation
 
@@ -75,7 +76,11 @@ public enum TranslationPrompt {
 
     /// 一条消息里要钉住的术语（7.9 节）：每处术语匹配取它在目标语言里的名称；名称与原文写法不区分大小写相同时
     /// 不钉；情报用语不钉；同一种写法（不区分大小写）只列一次。
-    public static func pins(text: String, matches: [TermMatch], target: AppLanguage) -> [TermPin] {
+    ///
+    /// 之后追加行话（docs/design-reply-translation.md 5.5 节）：`glossary` 在原文里的每处匹配，原文写法钉成
+    /// `names[目标语言]`；目标语言没有写法时不钉；原文写法与已有的钉重复、或与写法只差大小写时不加。
+    public static func pins(text: String, matches: [TermMatch], glossary: GlossaryMatcher = .shared,
+                            target: AppLanguage) -> [TermPin] {
         var result: [TermPin] = []
         var seen: Set<String> = []
         for match in TranslationRules.validMatches(matches, in: text) {
@@ -86,6 +91,14 @@ public enum TranslationPrompt {
             let key = source.lowercased()
             guard !seen.contains(key) else { continue }
             seen.insert(key)
+            result.append(TermPin(source: source, target: name))
+        }
+        // 行话排在星图术语之后；目标语言没有专门写法的行话交给模型自己译，不钉英文写法。
+        for hit in glossary.matches(in: text) {
+            let source = String(text[hit.range])
+            guard let name = hit.entry.name(target.rawValue),
+                  name.caseInsensitiveCompare(source) != .orderedSame else { continue }
+            guard seen.insert(source.lowercased()).inserted else { continue }
             result.append(TermPin(source: source, target: name))
         }
         return result

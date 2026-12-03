@@ -11,6 +11,8 @@ import EVEOPreviewCore
 /// 一个热键列表在配置里的位置。热键在配置里是字符串数组，一个动作可以绑定多个组合。
 enum HotkeySlot: Hashable {
     case toggleHideAll, minimizeAll, cycleLoginClients
+    /// 打开回复输入（「翻译」页的「回复翻译」一组，docs/design-reply-translation.md 9 节）。
+    case replyInput
     case cycleForward(groupID: String), cycleBackward(groupID: String)
     case character(String)
 
@@ -20,6 +22,7 @@ enum HotkeySlot: Hashable {
         case .toggleHideAll: return .toggleHideAll
         case .minimizeAll: return .minimizeAll
         case .cycleLoginClients: return .cycleLoginClients
+        case .replyInput: return .replyInput
         case .cycleForward(let id): return .cycle(groupID: id, direction: .forward)
         case .cycleBackward(let id): return .cycle(groupID: id, direction: .backward)
         case .character(let name): return .activateCharacter(name)
@@ -127,6 +130,7 @@ extension SettingsViewModel {
         case .toggleHideAll: return p.hotkeys.toggleHideAll
         case .minimizeAll: return p.hotkeys.minimizeAll
         case .cycleLoginClients: return p.hotkeys.cycleLoginClients
+        case .replyInput: return p.hotkeys.replyInput
         case .cycleForward(let id): return p.cycleGroups.first { $0.id == id }?.forwardHotkeys ?? []
         case .cycleBackward(let id): return p.cycleGroups.first { $0.id == id }?.backwardHotkeys ?? []
         case .character(let name): return p.characterHotkeys[name] ?? []
@@ -139,6 +143,7 @@ extension SettingsViewModel {
         case .toggleHideAll: updateProfile { $0.hotkeys.toggleHideAll = list }
         case .minimizeAll: updateProfile { $0.hotkeys.minimizeAll = list }
         case .cycleLoginClients: updateProfile { $0.hotkeys.cycleLoginClients = list }
+        case .replyInput: updateProfile { $0.hotkeys.replyInput = list }
         case .cycleForward(let id): updateCycleGroup(id) { $0.forwardHotkeys = list }
         case .cycleBackward(let id): updateCycleGroup(id) { $0.backwardHotkeys = list }
         case .character(let name): updateProfile { $0.characterHotkeys[name] = list.isEmpty ? nil : list }
@@ -243,6 +248,7 @@ extension SettingsViewModel {
         case .toggleHideAll: return L10n.hotkeys.hotkeyToggleHideAll
         case .minimizeAll: return L10n.hotkeys.hotkeyMinimizeAll
         case .cycleLoginClients: return L10n.hotkeys.hotkeyCycleLogin
+        case .replyInput: return L10n.translation.replyHotkey
         case .activateCharacter(let name): return name
         case .cycle(let groupID, let direction):
             let name = profile.cycleGroups.first { $0.id == groupID }?.name ?? groupID

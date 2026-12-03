@@ -4,6 +4,7 @@
 // - IntelSettings、TranslationSettings 属于配置方案，JSON 路径是 profiles[].intel 与 profiles[].translation。
 // - TranslationEndpointSettings 是全局设置，JSON 路径是 general.translationEndpoint。API Key 不在这里，存在钥匙串。
 // - ChannelRef 同时存频道名与 Channel ID，匹配规则见 5.3 节。
+// - ReplySettings 是回复翻译的设置（docs/design-reply-translation.md 2 节），在 profiles[].translation.reply。
 // 全部结构的 init(from:) 用 decodeIfPresent，缺键取默认值；枚举键用 LenientDecoding。取值范围由 ConfigValidator 夹取。
 
 import Foundation
@@ -204,6 +205,45 @@ public enum TranslationTarget: String, Sendable, Codable, CaseIterable {
     }
 }
 
+/// 回复翻译的设置（docs/design-reply-translation.md 2 节），JSON 路径是 `profiles[].translation.reply`。
+/// 缺失的键取默认值，与 TranslationSettings 的其他键相同；`targets` 的值不是字符串时解码失败（配置按损坏处理）。
+public struct ReplySettings: Sendable, Equatable, Codable {
+    /// `targets` 至多留几项，超出的由 ConfigValidator 去掉。
+    public static let maxTargets = 32
+
+    /// 在翻译浮窗底部显示输入条，默认 true。
+    public var showBar: Bool
+    /// 译文到达时自动放进剪贴板，默认 true。
+    public var autoCopy: Bool
+    /// 复制后把键盘焦点还给游戏并关闭编辑窗口，默认 true。
+    public var returnToGame: Bool
+    /// 请求并显示核对行（把译文直译回用户的语言），默认 true。
+    public var showBackCheck: Bool
+    /// 频道键（`ReplyTargetRules.channelKey`）→ 用户手动选的回复语言代码；没有的频道按自动规则取。
+    public var targets: [String: String]
+
+    /// 用各字段建回复翻译的设置，默认值见各属性。
+    public init(showBar: Bool = true, autoCopy: Bool = true, returnToGame: Bool = true, showBackCheck: Bool = true,
+                targets: [String: String] = [:]) {
+        self.showBar = showBar
+        self.autoCopy = autoCopy
+        self.returnToGame = returnToGame
+        self.showBackCheck = showBackCheck
+        self.targets = targets
+    }
+
+    /// 解码时缺失的键（含 null）取默认值；类型不对时抛错，与其他设置相同。
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = ReplySettings()
+        showBar = try c.decodeIfPresent(Bool.self, forKey: .showBar) ?? d.showBar
+        autoCopy = try c.decodeIfPresent(Bool.self, forKey: .autoCopy) ?? d.autoCopy
+        returnToGame = try c.decodeIfPresent(Bool.self, forKey: .returnToGame) ?? d.returnToGame
+        showBackCheck = try c.decodeIfPresent(Bool.self, forKey: .showBackCheck) ?? d.showBackCheck
+        targets = try c.decodeIfPresent([String: String].self, forKey: .targets) ?? d.targets
+    }
+}
+
 /// 聊天翻译的设置。功能默认关闭。
 public struct TranslationSettings: Sendable, Equatable, Codable {
     /// 是否显示翻译浮窗，默认 false。
@@ -218,17 +258,20 @@ public struct TranslationSettings: Sendable, Equatable, Codable {
     public var foreignOnly: Bool
     /// 翻译浮窗的位置与外观。
     public var overlay: OverlayPanelSettings
+    /// 回复翻译（翻译浮窗底部的输入条）。
+    public var reply: ReplySettings
 
     /// 用各字段建翻译设置，默认值见各属性。
     public init(enabled: Bool = false, channels: [ChannelRef] = [], targetLanguage: TranslationTarget = .ui,
                 showOriginal: Bool = true, foreignOnly: Bool = false,
-                overlay: OverlayPanelSettings = OverlayPanelSettings()) {
+                overlay: OverlayPanelSettings = OverlayPanelSettings(), reply: ReplySettings = ReplySettings()) {
         self.enabled = enabled
         self.channels = channels
         self.targetLanguage = targetLanguage
         self.showOriginal = showOriginal
         self.foreignOnly = foreignOnly
         self.overlay = overlay
+        self.reply = reply
     }
 
     /// 解码时缺失的键取默认值；`targetLanguage` 不认识或类型不对时取默认值，不抛错。
@@ -242,6 +285,7 @@ public struct TranslationSettings: Sendable, Equatable, Codable {
         showOriginal = try c.decodeIfPresent(Bool.self, forKey: .showOriginal) ?? d.showOriginal
         foreignOnly = try c.decodeIfPresent(Bool.self, forKey: .foreignOnly) ?? d.foreignOnly
         overlay = try c.decodeIfPresent(OverlayPanelSettings.self, forKey: .overlay) ?? d.overlay
+        reply = try c.decodeIfPresent(ReplySettings.self, forKey: .reply) ?? d.reply
     }
 }
 

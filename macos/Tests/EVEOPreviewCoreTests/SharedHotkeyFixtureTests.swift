@@ -58,6 +58,7 @@ struct SharedHotkeyFixtureTests {
         case .cycleLoginClients: return "cycleLoginClients"
         case .toggleHideAll: return "toggleHideAll"
         case .minimizeAll: return "minimizeAll"
+        case .replyInput: return "replyInput"
         }
     }
 

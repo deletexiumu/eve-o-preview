@@ -14,6 +14,9 @@
 //   不带动画。更新前贴住底部的，更新后滚到底部；不贴的，回到更新前第一个可见行的同一偏移（那一行没了时滚到顶部），
 //   再用 afterAppend 累加新消息条数。
 // - 面板缩放后：贴住底部时滚到底部，否则保持第一个可见行。
+// 回复输入条（docs/design-reply-translation.md 7.2 节）：内容带 reply 时，ReplyBarView 摆在列表下方（隔 4 点，左 8、
+// 右 6、下 6），列表占剩下的高度；卡片出现或消失时列表按贴住底部的规则保持位置。每次摆放后调 onReplyLayout，
+// 控制器据此让编辑窗口跟着输入条走。
 
 import AppKit
 import EVEOPreviewCore
@@ -34,6 +37,12 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
     /// 新消息条：圆角底色加一行文字。
     private let newMessagesBar = NSView()
     private let newMessagesLabel = InfoOverlayContentView.makeLabel(maximumLines: 1)
+    /// 底部的回复输入条与结果卡片（只有翻译浮窗的内容带 reply 时显示）。
+    private let replyView = ReplyBarView()
+    /// 回复输入条摆放之后调用：编辑窗口据此跟着输入条移动。
+    var onReplyLayout: (() -> Void)?
+    /// 本视图为回复输入条改过光标（I 形或手形）：离开时恢复箭头。
+    private var isReplyCursorActive = false
     /// 锁定特效层：画在 1 点白色边线之内侧，锁定布局开启时显示叠加动画。
     private let lockLayer = LockEffectLayer()
     /// 最近一次应用的锁定状态，用于判断是否触发开启瞬间动画。
@@ -93,7 +102,8 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
         placeholderLabel.alignment = .center
         placeholderLabel.textColor = NSColor(white: 1, alpha: 0.55)
         titleLabel.textColor = OverlayStyle.titleColor
-        for view in [titleLabel, channelButton, statusLabel, scrollView, placeholderLabel, newMessagesBar] {
+        replyView.isHidden = true
+        for view in [titleLabel, channelButton, statusLabel, scrollView, placeholderLabel, newMessagesBar, replyView] {
             addSubview(view)
         }
         lockLayer.cornerRadius = max(0, OverlayStyle.cornerRadius - 1)
@@ -131,23 +141,45 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
     override func cursorUpdate(with event: NSEvent) { updateHoverAndCursor(for: event) }
     override func mouseExited(with event: NSEvent) { resetHoverAndCursor() }
 
-    /// 清除频道按钮悬停态与光标（面板隐藏或鼠标离开时调用）。
+    /// 清除频道按钮、回复输入条的悬停态与光标（面板隐藏或鼠标离开时调用）。
     func resetHoverAndCursor() {
         setChannelButtonHovered(false, resetArrow: true)
+        replyView.clearHover()
+        if isReplyCursorActive {
+            isReplyCursorActive = false
+            NSCursor.arrow.set()
+        }
         ResizeCursor.reset()
     }
 
-    /// 鼠标停在频道按钮上时高亮按钮并显示手形光标；否则按边缘带显示或恢复缩放光标。
+    /// 鼠标停在频道按钮上时高亮按钮并显示手形光标；边缘带优先显示缩放光标；
+    /// 停在回复输入条上时显示 I 形或手形光标；否则恢复箭头。
     private func updateHoverAndCursor(for event: NSEvent) {
         if isChannelButton(atWindowPoint: event.locationInWindow) {
             ResizeCursor.reset()
+            setReplyCursor(nil, resetArrow: false)
             setChannelButtonHovered(true, resetArrow: false)
             NSCursor.pointingHand.set()
             return
         }
         let edges = cursorEdges?() ?? []
         setChannelButtonHovered(false, resetArrow: edges.isEmpty)
+        // 缩放用的边缘带优先（回复翻译设计 7.3 节）：在边缘带上时不显示输入条的光标。
+        let replyCursor = edges.isEmpty ? replyView.updateHover(atWindowPoint: event.locationInWindow) : nil
+        if !edges.isEmpty { replyView.clearHover() }
+        setReplyCursor(replyCursor, resetArrow: edges.isEmpty)
         ResizeCursor.update(for: edges)
+    }
+
+    /// 回复输入条的光标：有值时设上并记下；没有时，若之前设过且 resetArrow 为真则恢复箭头。
+    private func setReplyCursor(_ cursor: NSCursor?, resetArrow: Bool) {
+        if let cursor {
+            isReplyCursorActive = true
+            cursor.set()
+        } else if isReplyCursorActive {
+            isReplyCursorActive = false
+            if resetArrow { NSCursor.arrow.set() }
+        }
     }
 
     /// 更新频道按钮的悬停状态与底色；仅在本视图曾经改成手形光标且 resetArrow 为真时恢复箭头。
@@ -230,6 +262,7 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
         statusLabel.font = .systemFont(ofSize: secondaryFontSize)
         placeholderLabel.font = .systemFont(ofSize: CGFloat(fontSize))
         newMessagesLabel.font = .systemFont(ofSize: secondaryFontSize, weight: .medium)
+        replyView.apply(content?.reply, fontSize: fontSize)
         preservingPosition {
             heightCache = [:]
             layoutContent()
@@ -254,6 +287,7 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
         statusLabel.stringValue = new.status?.text ?? ""
         statusLabel.textColor = new.status.map { OverlayStyle.statusColor($0.level) } ?? OverlayStyle.titleColor
         statusLabel.isHidden = new.status == nil
+        replyView.apply(new.reply, fontSize: fontSize)
         guard let previous, previous.contextKey == new.contextKey else {
             // 第一次收到内容或换了角色：整表重载，回到初始状态并滚到底部。
             let wasAdjusting = isAdjusting
@@ -319,6 +353,21 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
     /// 频道切换菜单弹出的锚点（内容视图翻转坐标）：按钮左下角下方 2 点。
     func channelButtonMenuOrigin() -> NSPoint {
         NSPoint(x: channelButton.frame.minX, y: channelButton.frame.maxY + 2)
+    }
+
+    /// 窗口坐标的点落在回复输入条的哪一部分；没有输入条或不在上面时为 nil。
+    func replyHit(atWindowPoint point: NSPoint) -> ReplyBarView.Hit? {
+        replyView.hit(atWindowPoint: point)
+    }
+
+    /// 回复输入条文字区域的窗口坐标；没有输入条时为 nil。
+    func replyTextAreaRectInWindow() -> NSRect? {
+        replyView.textAreaRectInWindow()
+    }
+
+    /// 语言菜单弹出的锚点（内容视图翻转坐标）：语言按钮左下角下方 2 点。
+    func replyLanguageMenuOrigin() -> NSPoint {
+        convert(replyView.languageMenuOrigin(), from: replyView)
     }
 
     // MARK: - 列表的更新
@@ -484,8 +533,19 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
         }
         // 右侧与底部各留 6 点：悬浮滚动条整个落在 EdgeGrip 的 6 点边缘带之内侧，左键拖滚动条不会变成缩放。
         let edgeBand = CGFloat(EdgeGrip.bandWidth)
+        var listBottom = bounds.height - edgeBand
+        if !replyView.isHidden {
+            // 回复输入条：左边距 8、右边距 6、下边距 6（让出缩放用的边缘带），与列表隔 4。
+            let replyWidth = max(0, width - inset - edgeBand)
+            // 浮窗太矮时不让输入条与卡片盖到标题与状态行上：至多占标题以下、底部边缘带以上的高度。
+            let replyHeight = min(replyView.preferredHeight(width: replyWidth),
+                                  max(0, bounds.height - edgeBand - top))
+            replyView.frame = NSRect(x: inset, y: bounds.height - edgeBand - replyHeight, width: replyWidth,
+                                     height: replyHeight)
+            listBottom = replyView.frame.minY - 4
+        }
         scrollView.frame = NSRect(x: 2, y: top, width: max(0, width - 2 - edgeBand),
-                                  height: max(0, bounds.height - top - edgeBand))
+                                  height: max(0, listBottom - top))
         // 单列占满列表的宽度：悬浮滚动条不占宽度，所以列宽就是剪裁视图的宽度。
         let columnWidth = scrollView.contentSize.width
         if let column = tableView.tableColumns.first, column.width != columnWidth { column.width = columnWidth }
@@ -502,6 +562,7 @@ final class InfoOverlayContentView: NSView, NSTableViewDataSource, NSTableViewDe
         if let rootLayer = layer, lockLayer.superlayer === rootLayer {
             lockLayer.zPosition = 100
         }
+        onReplyLayout?()
     }
 
     /// 更新空列表的说明与新消息条的文字和可见性，并摆放它们。
