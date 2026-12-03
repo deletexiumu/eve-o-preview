@@ -352,6 +352,8 @@ pub fn show_translation(
     model.set_overlay_opacity(overlay.opacity);
     model.set_overlay_font_size(overlay.font_size);
     model.set_overlay_has_frame(overlay.has_frame);
+    // 「回复翻译」一组（回复翻译设计第 9 节）。
+    crate::translation::show_reply(ui, &translation.reply);
 }
 
 /// 从页上读回翻译设置与模型服务。换了预设时地址与模型名回到预设值（清空）。
@@ -367,6 +369,7 @@ pub fn read_translation(
     }
     translation.show_original = model.get_show_original();
     translation.foreign_only = model.get_foreign_only();
+    crate::translation::read_reply(ui, &mut translation.reply);
     OverlayValues {
         visibility: model.get_overlay_visibility(),
         opacity: model.get_overlay_opacity(),
@@ -494,12 +497,19 @@ pub(crate) mod tests {
         assert_eq!(read.reference_system, None);
         assert_eq!(read.overlay.opacity, 0.33);
 
-        // 翻译页：俄语目标、选了本地频道、OpenAI 预设加自定义地址。
-        let translation = TranslationSettings {
+        // 翻译页：俄语目标、选了本地频道、OpenAI 预设加自定义地址；回复翻译关了输入条与核对行，
+        // 并给本地频道手动选了英语（页面上没有这一项，读回时原样保留）。
+        let mut translation = TranslationSettings {
             target_language: TranslationTarget::Ru,
             channels: ChannelRef::built_ins()[..1].to_vec(),
             ..TranslationSettings::default()
         };
+        translation.reply.show_bar = false;
+        translation.reply.show_back_check = false;
+        translation
+            .reply
+            .targets
+            .insert("local".to_owned(), "en".to_owned());
         let endpoint = TranslationEndpointSettings {
             provider: TranslationProviderId::OpenAi,
             base_url: "https://proxy.example/v1".to_owned(),
@@ -513,6 +523,12 @@ pub(crate) mod tests {
         let (mut t, mut e) = (translation.clone(), endpoint.clone());
         read_translation(ui, &mut t, &mut e);
         assert_eq!((t.clone(), e.clone()), (translation.clone(), endpoint.clone()));
+        assert!(!model.get_reply_show_bar() && model.get_reply_auto_copy());
+        // 页上关掉自动复制：读回后 autoCopy 为假，回到游戏的值照旧（只是置灰）。
+        model.set_reply_auto_copy(false);
+        read_translation(ui, &mut t, &mut e);
+        assert!(!t.reply.auto_copy && t.reply.return_to_game);
+        assert_eq!(t.reply.targets, translation.reply.targets);
         // 换预设：地址与模型名清空。
         model.set_provider(index_of(TranslationProviderId::Ollama));
         read_translation(ui, &mut t, &mut e);

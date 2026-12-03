@@ -226,8 +226,17 @@ impl TranslationController {
         }
         // 耗时只写进日志，帮助判断服务慢还是网络慢。
         let milliseconds = sent.started.elapsed().as_millis();
+        // 回复翻译的答复是一个 JSON 对象，不是编号的数组，另行解析；它不碰队列（回复翻译设计 6.2 节）。
+        let purpose = match sent.purpose {
+            Purpose::Reply(request) => {
+                self.finish_reply(request, result, sent.kind, milliseconds);
+                return;
+            }
+            purpose => purpose,
+        };
         let outcome = outcome(result, &sent.ids, sent.kind);
-        match sent.purpose {
+        match purpose {
+            Purpose::Reply(_) => {}
             Purpose::Test => self.finish_test(outcome),
             Purpose::Batch {
                 batch,

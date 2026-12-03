@@ -77,7 +77,7 @@ struct TranslationStringsZH: TranslationStrings {
     var pending: String { "翻译中…" }
     var failed: String { "未翻译" }
     // MARK: 回复翻译
-    func replyPlaceholder(_ language: String) -> String { "输入内容，Enter 翻译成\(language)" }
+    func replyPlaceholder(_ language: String) -> String { "输入内容，Enter 翻译成 \(language)" }
     var replyPending: String { "翻译中…" }
     var replyCopy: String { "复制" }
     var replyCopied: String { "已复制 ✓" }

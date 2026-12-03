@@ -14,6 +14,11 @@
 //
 // 画面的提交：16 毫秒一次的定时器检查各宿主是否要重画（内容、悬停、滚动、动画变了），要重画才提交；
 // 处理完一条鼠标输入后也立即检查一次，悬停与滚动没有延迟。
+//
+// 回复翻译（docs/design-reply-translation.md 7.3 节、第 8 节）：输入条与卡片上的点击报成 OverlayEvent::Reply；
+// 翻译浮窗还带一个原生的编辑窗口（ReplyEditor，属于浮窗窗口）。编辑窗口的显隐由应用层按控制器的 isEditing 决定，
+// 位置由这里跟着输入条走：每次提交画面后核对文字区域，变了就挪（拖动、缩放、卡片出现都在这一步跟上）。
+// 浮窗被隐藏时编辑窗口立即收起（不动焦点），应用层随后让控制器结束编辑。
 
 //! 预警与翻译浮窗的管理。
 
@@ -29,13 +34,18 @@ use eveo_core::model::AppLanguage;
 use eveo_core::overlay::planner::OverlayPresentation;
 use eveo_core::overlay::{OverlayContent, OverlayKind, OverlayLine};
 use eveo_platform_win::panel::{PanelInput, PanelWindow};
+use eveo_platform_win::reply_editor::{EditorEvent, EditorFont, ReplyEditor};
 use eveo_platform_win::thumbnail::{CursorShape, MouseButton};
+use eveo_ui::overlay::ReplyClick;
 use eveo_ui::overlay::host::OverlayHost;
+use windows::Win32::Foundation::HWND;
 
 use crate::app::{cursor_for, gesture_button};
 
 /// 检查重画的间隔：约 60 帧每秒。没有变化时只是一次比较，开销可以忽略。
 const FRAME_INTERVAL: Duration = Duration::from_millis(16);
+/// 输入条文字的左内边距（逻辑像素，同 overlay_reply.slint 的 7）：编辑框里的文字与输入条的文字对齐。
+const REPLY_TEXT_PADDING: f64 = 7.0;
 
 /// 浮窗报给应用层的事件。
 #[derive(Debug, Clone, PartialEq)]
@@ -62,6 +72,15 @@ pub enum OverlayEvent {
         /// 光标位置。
         point: ScreenPoint,
     },
+    /// 点击了回复翻译的输入条或卡片（回复翻译设计 7.3 节）。
+    Reply {
+        /// 哪个浮窗（只有翻译浮窗有输入条）。
+        kind: OverlayKind,
+        /// 点了哪一处。
+        click: ReplyClick,
+        /// 光标位置（语言菜单弹在这里）。
+        point: ScreenPoint,
+    },
 }
 
 /// 按下时取拖动上下文的函数：参数是浮窗的种类与当前 frame。返回 None 表示不能拖动。
@@ -73,6 +92,10 @@ struct Panel {
     kind: OverlayKind,
     /// 离屏宿主。
     host: OverlayHost,
+    /// 回复翻译的编辑窗口；第一次开始编辑时建。放在 window 之前：先销毁它，再销毁它所属的浮窗窗口。
+    editor: Option<ReplyEditor>,
+    /// 编辑窗口上一次摆放的屏幕矩形（物理像素），没变时不挪。
+    editor_area: Option<(i32, i32, i32, i32)>,
     /// 分层窗口。
     window: PanelWindow,
     /// 手势状态机。
@@ -125,6 +148,53 @@ impl Panel {
         if let Some(bgra) = self.host.render() {
             let _ = self.window.present(frame, bgra);
         }
+        self.follow_editor();
+    }
+
+    /// 输入条文字区域的屏幕矩形（物理像素）；没有输入条时为 None。
+    fn reply_area(&self) -> Option<(i32, i32, i32, i32)> {
+        let (x, y, width, height) = self.host.reply_text_area()?;
+        Some((
+            self.frame.x.round() as i32 + x,
+            self.frame.y.round() as i32 + y,
+            width,
+            height,
+        ))
+    }
+
+    /// 编辑框的左内边距（物理像素）。
+    fn editor_padding(&self) -> i32 {
+        (REPLY_TEXT_PADDING * self.scale).round() as i32
+    }
+
+    /// 编辑窗口开着时跟着输入条走：文字区域变了（浮窗移动、缩放、卡片出现后重新排版）就挪过去。
+    /// 输入条不见了（关了输入条、内容换成预警）时收起，不动焦点。
+    fn follow_editor(&mut self) {
+        if !self.editor.as_ref().is_some_and(ReplyEditor::is_shown) {
+            return;
+        }
+        let area = self.reply_area();
+        if area == self.editor_area {
+            return;
+        }
+        self.editor_area = area;
+        let padding = self.editor_padding();
+        if let Some(editor) = self.editor.as_mut() {
+            match area {
+                Some(area) => editor.place(area, padding),
+                None => editor.hide(false),
+            }
+        }
+    }
+
+    /// 编辑框的字体：与浮窗相同的字体与字号，按浮窗所在屏幕的缩放比例。
+    fn editor_font(&self) -> EditorFont {
+        let view = self.host.view().borrow();
+        EditorFont {
+            family: view.window().get_ui_font().to_string(),
+            size: f64::from(view.window().get_font_size()),
+            scale: self.scale,
+        }
     }
 
     /// 处理一条鼠标输入，返回要报给应用层的事件。
@@ -174,6 +244,14 @@ impl Panel {
                     if self.host.take_channel_switcher_clicked() {
                         events.push(OverlayEvent::ChannelSwitcher {
                             kind: self.kind,
+                            point,
+                        });
+                    }
+                    // 回复翻译的点击按发生顺序报（一次松开通常只有一个）。
+                    for click in self.host.take_reply_clicks() {
+                        events.push(OverlayEvent::Reply {
+                            kind: self.kind,
+                            click,
                             point,
                         });
                     }
@@ -303,6 +381,12 @@ impl InfoOverlays {
                 .window
                 .set_topmost(presentation.is_always_on_top || presentation.is_over_full_screen);
             panel.window.set_shown(presentation.is_visible);
+            // 浮窗被隐藏：编辑窗口立即收起，不动焦点（回复翻译设计第 8 节，控制器由应用层随后结束编辑）。
+            if !presentation.is_visible
+                && let Some(editor) = panel.editor.as_mut()
+            {
+                editor.hide(false);
+            }
             panel.flush();
         }
         self.update_timer();
@@ -354,6 +438,73 @@ impl InfoOverlays {
         }
     }
 
+    /// 显示回复翻译的编辑窗口（回复翻译设计第 8 节）：浮窗可见且有输入条时盖在文字区域上。
+    ///
+    /// - 还没显示：建窗口（第一次时，handler 给出事件处理函数）、设文字、拿到键盘焦点。
+    /// - 已在显示：只在文字与 text 不同时改文字（控制器改了草稿，例如点了卡片的文字），并更新只读状态。
+    ///
+    /// 返回编辑窗口是否在显示。浮窗不可见、没有输入条或建不了窗口时返回 false。
+    pub fn show_reply_editor(
+        &self,
+        kind: OverlayKind,
+        text: &str,
+        read_only: bool,
+        handler: impl FnOnce() -> Box<dyn FnMut(EditorEvent)>,
+    ) -> bool {
+        let Some(panel) = self.panel(kind) else {
+            return false;
+        };
+        let mut panel = panel.borrow_mut();
+        // 先把最新内容画出来：输入条可能刚出现（关着输入条时按热键），文字区域要按新排版取。
+        panel.flush();
+        let Some(area) = panel.reply_area().filter(|_| panel.window.is_shown()) else {
+            return false;
+        };
+        if panel.editor.is_none() {
+            let Ok(editor) = ReplyEditor::create(panel.window.hwnd()) else {
+                return false;
+            };
+            editor.set_event_handler(handler());
+            panel.editor = Some(editor);
+        }
+        let padding = panel.editor_padding();
+        let font = panel.editor_font();
+        let panel = &mut *panel;
+        let Some(editor) = panel.editor.as_mut() else {
+            return false;
+        };
+        if editor.is_shown() {
+            if editor.text() != text {
+                editor.set_text(text);
+            }
+        } else {
+            editor.show(area, padding, &font, text);
+        }
+        editor.set_read_only(read_only);
+        panel.editor_area = Some(area);
+        true
+    }
+
+    /// 收起回复翻译的编辑窗口；return_focus 为真时把开始编辑前的前台窗口设回前台。
+    pub fn hide_reply_editor(&self, kind: OverlayKind, return_focus: bool) {
+        if let Some(panel) = self.panel(kind)
+            && let Some(editor) = panel.borrow_mut().editor.as_mut()
+        {
+            editor.hide(return_focus);
+        }
+    }
+
+    /// 编辑窗口在显示时的句柄：弹菜单时用它当菜单的主人，菜单不会让编辑窗口失去焦点。
+    pub fn reply_editor_window(&self, kind: OverlayKind) -> Option<HWND> {
+        let panel = self.panel(kind)?;
+        let panel = panel.borrow();
+        panel
+            .editor
+            .as_ref()
+            .filter(|editor| editor.is_shown())
+            .map(ReplyEditor::hwnd)
+    }
+
     /// 找浮窗。
     fn panel(&self, kind: OverlayKind) -> Option<Rc<RefCell<Panel>>> {
         self.panels
@@ -372,6 +523,8 @@ impl InfoOverlays {
         let panel = Rc::new(RefCell::new(Panel {
             kind,
             host,
+            editor: None,
+            editor_area: None,
             window,
             gesture: Gesture::new(),
             frame: ScreenRect::new(0.0, 0.0, 0.0, 0.0),

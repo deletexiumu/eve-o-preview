@@ -25,7 +25,7 @@ use slint::{ComponentHandle, LogicalPosition, PhysicalSize, PlatformError};
 
 use eveo_core::model::AppLanguage;
 
-use super::OverlayView;
+use super::{OverlayView, ReplyClick};
 use crate::OverlayWindow;
 
 /// 滚轮一格（WHEEL_DELTA，120）滚动的逻辑像素，与 Slint 的 winit 后端一致（一行 60）。
@@ -170,6 +170,29 @@ impl OverlayHost {
     /// 取走「点击了频道切换按钮」的标志。
     pub fn take_channel_switcher_clicked(&self) -> bool {
         self.view.borrow_mut().take_channel_switcher_clicked()
+    }
+
+    /// 取走回复翻译的点击（docs/design-reply-translation.md 7.3 节），按发生顺序。
+    pub fn take_reply_clicks(&self) -> Vec<ReplyClick> {
+        self.view.borrow_mut().take_reply_clicks()
+    }
+
+    /// 输入条文字区域相对窗口左上角的物理像素矩形 (x, y, 宽, 高)，编辑窗口按它摆放；没有输入条时为 None。
+    /// 读属性时 Slint 会先把布局算完，所以刚换过内容或尺寸也能读到新位置。
+    pub fn reply_text_area(&self) -> Option<(i32, i32, i32, i32)> {
+        let area = self.view.borrow().reply_text_area();
+        if area.height <= 0.0 || area.width <= 0.0 {
+            return None;
+        }
+        // 四边各自取整再相减，宽高与 Slint 画出来的边线对齐，不累积误差。
+        let px = |v: f32| (v * self.scale).round() as i32;
+        let (left, top) = (px(area.x), px(area.y));
+        Some((
+            left,
+            top,
+            px(area.x + area.width) - left,
+            px(area.y + area.height) - top,
+        ))
     }
 
     /// 物理像素换成逻辑坐标。

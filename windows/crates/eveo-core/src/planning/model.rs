@@ -89,6 +89,31 @@ pub struct SessionState {
     pub last_active_pid: Option<Pid>,
     /// 战斗提醒，按窗口存放。到期的项由协调器在每次重算开头删掉；规划器只认未到期的项。
     pub combat_alerts: HashMap<WindowId, CombatAlertWindow>,
+    /// 回复翻译的编辑窗口在前台（docs/design-reply-translation.md 第 8 节，只有 Windows 有这个输入）。
+    ///
+    /// 编辑窗口是本应用的窗口，它在前台期间用户其实仍在游戏里打字。为真且前台不是客户端时，规划器把
+    /// 最后活动的客户端当作前台（[`effective_frontmost`]）：「离开 EVE 时隐藏」「仅游戏内」都不触发，
+    /// 活动角色、高亮与「盖在全屏客户端上」都沿用它。默认 false，共用的规划用例不受影响。
+    pub is_composing_reply: bool,
+}
+
+/// 规划器实际使用的前台（docs/design-reply-translation.md 第 8 节）。
+///
+/// 回复翻译的编辑窗口在前台（`session.is_composing_reply`）、前台不是客户端、且最后活动的客户端还在时，
+/// 返回那个客户端；其余情形原样返回 `frontmost`。最后活动的客户端已不在时，编辑期间按本应用处理
+/// （同样算在 EVE 环境内，不触发隐藏），只是没有可沿用的活动客户端。
+pub fn effective_frontmost(
+    frontmost: FrontmostContext,
+    session: &SessionState,
+    clients: &[EveClient],
+) -> FrontmostContext {
+    if !session.is_composing_reply || matches!(frontmost, FrontmostContext::Client(_)) {
+        return frontmost;
+    }
+    match session.last_active_pid {
+        Some(pid) if clients.iter().any(|c| c.pid == pid) => FrontmostContext::Client(pid),
+        _ => FrontmostContext::SelfApp,
+    }
 }
 
 impl SessionState {

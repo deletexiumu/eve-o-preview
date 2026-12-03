@@ -2,6 +2,7 @@
 //
 // 预警与翻译的浮窗，对应 macOS 的 InfoOverlayContentView 与 OverlayRowView（docs/macos/design-intel-translate.md 8.4 节）。
 // 从上到下：标题行、状态行（可选，至多 2 行）、消息列表、盖在列表底部的新消息条；列表为空时显示一句说明。
+// 翻译浮窗在列表下方还有回复翻译的结果卡片与输入条（docs/design-reply-translation.md 7.2 节，见 overlay_reply.slint）。
 //
 // 观感：
 // - 背景是黑色，不透明度取浮窗设置；圆角 6，1 像素的白色边线（不透明度 0.18）。只有背景随不透明度变，文字始终不透明。
@@ -13,9 +14,15 @@
 // - pinned 为真时，内容高度或可见高度变了都滚到底部：新消息到达、窗口缩放后都停在最新一行。
 // - 用户滚动（滚轮、拖滚动条）时报 scrolled(距底部的距离)，由 Rust 按 OverlayScrollRules 更新 pinned 与新消息条数。
 //
+// - 回复的卡片出现或消失会改变列表的可见高度：贴底时照常滚到底部；不贴底时把滚动位置收进有效范围，
+//   阅读位置不跳到别处（7.2 节）。
+//
 // 窗口本身（无边框、不抢焦点、置顶、拖动与缩放、右键菜单）由应用层的 Win32 代码处理，这里只画内容并报告事件。
 
 import { ScrollView } from "std-widgets.slint";
+import { OverlayReplyData, ReplyBar, ReplyCard } from "overlay_reply.slint";
+
+export { OverlayReplyData }
 
 // 列表里的一行。
 export struct OverlayRowData {
@@ -55,6 +62,8 @@ export component OverlayWindow inherits Window {
     in property <bool> pinned: true;
     // 布局是否已锁定：在 1px 白色边线内侧叠加青蓝锁扣与内圈微光。
     in property <bool> is-locked: false;
+    // 回复翻译的输入条与卡片；shown 为假时不画（预警浮窗总是如此）。
+    in property <OverlayReplyData> reply;
 
     // 列表的滚动位置（≤ 0），Rust 保持阅读位置时读写。
     in-out property <length> content-y <=> list.content-y;
@@ -65,12 +74,20 @@ export component OverlayWindow inherits Window {
     // 光标下那一行的下标；不在任何一行上时是 -1。右键菜单的「复制这一条」与「在浏览器中打开」按它取消息。
     out property <int> hovered-row: -1;
 
+    // 输入条文字区域相对窗口左上角的位置与尺寸（逻辑像素），应用层把编辑窗口盖在这里。
+    out property <length> reply-text-x: reply-bar.text-x;
+    out property <length> reply-text-y: reply-bar.text-y;
+    out property <length> reply-text-width: reply-bar.text-width;
+    out property <length> reply-text-height: reply-bar.text-height;
+
     // 用户滚动了列表；参数是内容底部到可见区域底部的距离。
     callback scrolled(distance-from-bottom: length);
     // 用户点了新消息条。
     callback new-messages-clicked();
     // 用户点了标题栏右侧的频道切换按钮。
     callback channel-switcher-clicked();
+    // 用户点了回复翻译的某一处：0 输入条的文字区域，1 语言按钮，2 卡片的主按钮，3 卡片的「×」，4 卡片的文字。
+    callback reply-clicked(action: int);
 
     // 滚到底部。内容比可见区域矮时停在顶部。
     public function scroll-to-bottom() {
@@ -93,6 +110,9 @@ export component OverlayWindow inherits Window {
     changed visible-height => {
         if root.pinned {
             root.scroll-to-bottom();
+        } else {
+            // 不贴底：卡片出现让可见区域变矮、消失让它变高，滚动位置收进 [可见高 - 内容高, 0]。
+            list.content-y = max(min(0px, list.visible-height - list.content-height), min(0px, list.content-y));
         }
     }
     // Rust 把 pinned 设回真（点了新消息条、菜单的「滚动到最新」）时立即回到底部。
@@ -204,102 +224,135 @@ export component OverlayWindow inherits Window {
             overflow: elide;
         }
 
-        // 列表与盖在上面的说明、新消息条。
-        Rectangle {
+        // 列表区域与回复翻译的输入条：间距单独算，预警浮窗没有输入条时列表的位置与原来一样。
+        VerticalLayout {
             vertical-stretch: 1;
+            spacing: 0px;
 
-            list := ScrollView {
-                width: 100%;
-                height: 100%;
-                horizontal-scrollbar-policy: always-off;
-                // 内容高度取各行的首选高度之和：默认取的是最小高度，折行文字的最小高度量不准。
-                content-height: rows-layout.preferred-height;
-                scrolled => {
-                    root.scrolled(list.content-height + list.content-y - list.visible-height);
-                }
+            // 列表与盖在上面的说明、新消息条。
+            Rectangle {
+                vertical-stretch: 1;
 
-                rows-layout := VerticalLayout {
-                    // 宽度固定为可见宽度，文字按它折行。
-                    width: list.visible-width;
-                    // 给滚动条留出位置，文字不被它盖住。
-                    padding-right: 10px;
-                    spacing: 2px;
-                    alignment: start;
+                list := ScrollView {
+                    width: 100%;
+                    height: 100%;
+                    horizontal-scrollbar-policy: always-off;
+                    // 内容高度取各行的首选高度之和：默认取的是最小高度，折行文字的最小高度量不准。
+                    content-height: rows-layout.preferred-height;
+                    scrolled => {
+                        root.scrolled(list.content-height + list.content-y - list.visible-height);
+                    }
 
-                    for row[index] in root.rows: Rectangle {
-                        background: row.emphasis == 1 ? #ff3b3038 : row.emphasis == 2 ? #34c7591f : transparent;
-                        border-radius: 3px;
-                        // 行高取文字的首选高度：Rectangle 不会自己按子元素算高度。
-                        height: row-content.preferred-height;
+                    rows-layout := VerticalLayout {
+                        // 宽度固定为可见宽度，文字按它折行。
+                        width: list.visible-width;
+                        // 给滚动条留出位置，文字不被它盖住。
+                        padding-right: 10px;
+                        spacing: 2px;
+                        alignment: start;
 
-                        row-content := VerticalLayout {
-                            padding-left: 3px;
-                            padding-right: 3px;
-                            // 行高是文字高度加 4（macOS 的 heightOfRow）。
-                            padding-top: 2px;
-                            padding-bottom: 2px;
+                        for row[index] in root.rows: Rectangle {
+                            background: row.emphasis == 1 ? #ff3b3038 : row.emphasis == 2 ? #34c7591f : transparent;
+                            border-radius: 3px;
+                            // 行高取文字的首选高度：Rectangle 不会自己按子元素算高度。
+                            height: row-content.preferred-height;
 
-                            StyledText {
-                                text: row.primary;
-                                default-color: #ffffffeb;
-                                default-font-size: root.font-size;
-                                horizontal-alignment: left;
+                            row-content := VerticalLayout {
+                                padding-left: 3px;
+                                padding-right: 3px;
+                                // 行高是文字高度加 4（macOS 的 heightOfRow）。
+                                padding-top: 2px;
+                                padding-bottom: 2px;
+
+                                StyledText {
+                                    text: row.primary;
+                                    default-color: #ffffffeb;
+                                    default-font-size: root.font-size;
+                                    horizontal-alignment: left;
+                                }
+
+                                if row.has-secondary: StyledText {
+                                    text: row.secondary;
+                                    default-color: #ffffff8c;
+                                    default-font-size: root.secondary-size;
+                                    horizontal-alignment: left;
+                                }
                             }
 
-                            if row.has-secondary: StyledText {
-                                text: row.secondary;
-                                default-color: #ffffff8c;
-                                default-font-size: root.secondary-size;
-                                horizontal-alignment: left;
-                            }
-                        }
-
-                        // 只跟踪光标在哪一行，不接受点击与滚轮：滚轮照常交给列表。
-                        TouchArea {
-                            changed has-hover => {
-                                if self.has-hover {
-                                    root.hovered-row = index;
-                                } else if root.hovered-row == index {
-                                    root.hovered-row = -1;
+                            // 只跟踪光标在哪一行，不接受点击与滚轮：滚轮照常交给列表。
+                            TouchArea {
+                                changed has-hover => {
+                                    if self.has-hover {
+                                        root.hovered-row = index;
+                                    } else if root.hovered-row == index {
+                                        root.hovered-row = -1;
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            // 列表为空时的说明，居中。
-            if root.placeholder != "": Text {
-                text: root.placeholder;
-                color: #ffffff8c;
-                font-size: root.secondary-size;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                wrap: word-wrap;
-                width: parent.width - 16px;
-            }
-
-            // 新消息条：盖在列表底部居中，点它回到最新。
-            if root.new-messages != "": Rectangle {
-                y: parent.height - self.height - 6px;
-                width: label.preferred-width + 20px;
-                height: label.preferred-height + 8px;
-                border-radius: self.height / 2;
-                background: pill-touch.has-hover ? #2f6fd8 : #2563c7;
-                drop-shadow-blur: 6px;
-                drop-shadow-color: #00000080;
-
-                label := Text {
-                    text: root.new-messages;
-                    color: #ffffff;
+                // 列表为空时的说明，居中。
+                if root.placeholder != "": Text {
+                    text: root.placeholder;
+                    color: #ffffff8c;
                     font-size: root.secondary-size;
-                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    width: parent.width - 16px;
                 }
 
-                pill-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        root.new-messages-clicked();
+                // 新消息条：盖在列表底部居中，点它回到最新。
+                if root.new-messages != "": Rectangle {
+                    y: parent.height - self.height - 6px;
+                    width: label.preferred-width + 20px;
+                    height: label.preferred-height + 8px;
+                    border-radius: self.height / 2;
+                    background: pill-touch.has-hover ? #2f6fd8 : #2563c7;
+                    drop-shadow-blur: 6px;
+                    drop-shadow-color: #00000080;
+
+                    label := Text {
+                        text: root.new-messages;
+                        color: #ffffff;
+                        font-size: root.secondary-size;
+                        font-weight: 600;
+                    }
+
+                    pill-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.new-messages-clicked();
+                        }
+                    }
+                }
+            }
+
+            // 回复翻译：列表下方 4，卡片在输入条上方 3（7.2 节）。没有输入条时整组高度为 0。
+            VerticalLayout {
+                padding-top: root.reply.shown ? 4px : 0px;
+                spacing: 3px;
+
+                if root.reply.shown && root.reply.card != 0: ReplyCard {
+                    data: root.reply;
+                    text-size: root.font-size;
+                    secondary-size: root.secondary-size;
+                    clicked(action) => {
+                        root.reply-clicked(action);
+                    }
+                }
+
+                // 输入条总在树里（只是不显示），文字区域的位置才能一直从 reply-bar 读到。
+                reply-bar := ReplyBar {
+                    visible: root.reply.shown;
+                    height: root.reply.shown ? root.font-size + 14px : 0px;
+                    data: root.reply;
+                    text-size: root.font-size;
+                    secondary-size: root.secondary-size;
+                    clicked(action) => {
+                        root.reply-clicked(action);
                     }
                 }
             }

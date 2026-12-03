@@ -60,8 +60,9 @@ impl Coordinator {
             HotkeyAction::CycleLoginClients => self.cycle_login_clients(CycleDirection::Forward),
             HotkeyAction::ToggleHideAll => self.toggle_hide_all(),
             HotkeyAction::MinimizeAll => self.minimize_all(),
-            // 回复输入（docs/design-reply-translation.md 7.5 节）：界面在后续步骤接入，现在按下不做任何事。
-            HotkeyAction::ReplyInput => {}
+            // 回复输入（docs/design-reply-translation.md 7.5 节）：回复翻译的控制器与翻译浮窗在应用层，
+            // 交给应用层判断浮窗是否可见、是开始编辑还是取消。
+            HotkeyAction::ReplyInput => self.effects.push(Effect::ReplyInput),
         }
     }
 

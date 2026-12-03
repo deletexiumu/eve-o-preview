@@ -14,6 +14,9 @@
 // - 否则按 diff：头部去掉、中间改、尾部追加；对不上时整表替换。贴住底部时由 Slint 跟着滚到底部；
 //   不贴时，去掉头部行前后各读一次内容高度，把滚动位置挪回差值，用户正在看的那一行停在原处。
 // - 离开底部期间新到的条数显示在新消息条上，点它或菜单「滚动到最新」回到底部。
+//
+// 回复翻译（docs/design-reply-translation.md 7.2、7.3 节）：输入条与卡片的数据由 reply 子模块换好；
+// 点击只记进队列，由应用层取走交给控制器。
 
 //! 浮窗的内容视图。
 
@@ -156,6 +159,8 @@ pub struct OverlayView {
     placeholder: Option<OverlayListPlaceholder>,
     /// 用户点了标题栏右侧的频道切换按钮，应用层取走后弹菜单。
     channel_switcher_clicked: bool,
+    /// 用户在回复翻译的输入条与卡片上的点击，按发生顺序；应用层取走后交给控制器。
+    reply_clicks: Vec<ReplyClick>,
 }
 
 impl OverlayView {
@@ -176,6 +181,7 @@ impl OverlayView {
             language,
             placeholder: None,
             channel_switcher_clicked: false,
+            reply_clicks: Vec::new(),
         }));
         let window = view.borrow().window.clone_strong();
         let weak = Rc::downgrade(&view);
@@ -196,7 +202,25 @@ impl OverlayView {
                 view.borrow_mut().channel_switcher_clicked = true;
             }
         });
+        let weak = Rc::downgrade(&view);
+        window.on_reply_clicked(move |code| {
+            if let Some(view) = weak.upgrade()
+                && let Some(click) = ReplyClick::from_code(code)
+            {
+                view.borrow_mut().reply_clicks.push(click);
+            }
+        });
         view
+    }
+
+    /// 取走回复翻译的点击（按发生顺序）。
+    pub fn take_reply_clicks(&mut self) -> Vec<ReplyClick> {
+        std::mem::take(&mut self.reply_clicks)
+    }
+
+    /// 输入条文字区域的位置与尺寸（逻辑像素）；应用层把编辑窗口盖在这里。
+    pub fn reply_text_area(&self) -> ReplyTextArea {
+        reply::text_area(&self.window)
     }
 
     /// 取走「点击了频道切换按钮」的标志。
@@ -256,6 +280,8 @@ impl OverlayView {
         });
         self.window.set_status_text(status.into());
         self.window.set_status_level(level);
+        // 回复的输入条与卡片：数据很小，每次照填；卡片出现或消失时列表的可见高度变化由 Slint 处理贴底。
+        self.window.set_reply(reply::data(content.reply.as_ref()));
 
         if self.context_key.as_deref() != Some(content.context_key.as_str()) {
             // 换了角色：整表替换，回到底部。
@@ -362,6 +388,9 @@ impl OverlayView {
 }
 
 pub mod host;
+pub mod reply;
+
+pub use reply::{ReplyClick, ReplyTextArea};
 
 #[cfg(test)]
 mod tests;

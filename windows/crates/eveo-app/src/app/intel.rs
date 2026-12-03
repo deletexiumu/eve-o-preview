@@ -40,6 +40,7 @@ use eveo_core::overlay::OverlayKind;
 use eveo_core::overlay::planner::OverlayPresentation;
 use eveo_core::translation::switcher;
 use eveo_platform_win::{esi, menu, shell};
+use windows::Win32::Foundation::HWND;
 
 use super::alerts::automatic_directory;
 use super::intel_page::IntelPage;
@@ -80,8 +81,10 @@ pub(super) struct ChatRuntime {
     static_data: Option<Receiver<StaticDataLoad>>,
     /// 用户覆盖的星图数据文件（数据目录下的 eve-static.json）。
     static_override: PathBuf,
-    /// 浮窗。
-    overlays: InfoOverlays,
+    /// 浮窗（回复翻译的接线也要摆放翻译浮窗的编辑窗口）。
+    pub(super) overlays: InfoOverlays,
+    /// 回复翻译的编辑窗口正在显示（上一次报给协调器的 ReplyComposing）。
+    pub(super) reply_composing: bool,
     /// 各浮窗的拖动上下文，规划后算好；按下鼠标时浮窗的输入处理从这里取。
     drag_contexts: Rc<RefCell<BTreeMap<OverlayKind, DragContext>>>,
     /// 下一次按时间刷新浮窗的时刻（墙上时钟）；不用时为 None。
@@ -96,7 +99,8 @@ pub(super) struct ChatRuntime {
 
 impl ChatRuntime {
     /// 建运行状态：人名核对用 ESI，缓存放在 cache 目录；浮窗按需建，跟踪服务等配置交来再开。
-    pub(super) fn new(paths: &DataPaths, language: AppLanguage) -> Self {
+    /// clipboard_owner 是回复翻译放进剪贴板时的所有者窗口（托盘的主消息窗口）。
+    pub(super) fn new(paths: &DataPaths, language: AppLanguage, clipboard_owner: HWND) -> Self {
         let version = env!("CARGO_PKG_VERSION");
         let resolver = Box::new(move |names: &[String]| esi::resolve(names, version).result);
         let pilots = PilotLookupService::new(PilotNameStore::in_dir(&paths.cache_dir()), resolver);
@@ -113,7 +117,8 @@ impl ChatRuntime {
             Some(context)
         });
         Self {
-            features: ChatFeatures::new(intel, language).with_translation(translation::controller(paths)),
+            features: ChatFeatures::new(intel, language)
+                .with_translation(translation::controller(paths, clipboard_owner)),
             translation_page: TranslationPage::default(),
             intel_page: IntelPage::default(),
             state,
@@ -121,6 +126,7 @@ impl ChatRuntime {
             static_data: None,
             static_override: paths.config_file().with_file_name(static_file::FILE_NAME),
             overlays: InfoOverlays::new(language, provider),
+            reply_composing: false,
             drag_contexts,
             refresh_at: None,
             discovered: None,
@@ -279,6 +285,8 @@ impl App {
         }
         // 频道切换按钮的后台扫描完成后，在此弹出模态菜单并处理用户选择。
         self.poll_channel_menu(runtime);
+        // 回复翻译的请求可能刚有了结果（成功后清空草稿、returnToGame 收起编辑窗口）：编辑窗口跟上控制器。
+        self.sync_reply_editor(runtime);
     }
 
     /// 应用退出：停掉人名核对（有改动时同步存盘）与翻译，再停聊天日志的跟踪服务。分两步，各记耗时。
@@ -351,6 +359,7 @@ impl App {
             OverlayEvent::ChannelSwitcher { kind, point } => {
                 self.overlay_channel_menu(kind, point);
             }
+            OverlayEvent::Reply { click, point, .. } => self.reply_click(click, point, runtime),
             // 拖动开始与取消只影响浮窗自己（它不让规划改正在拖动的浮窗），协调器不需要知道。
             OverlayEvent::DragBegan(_) | OverlayEvent::DragCancelled(_) => {}
         }
@@ -367,8 +376,12 @@ impl App {
         // 光标下那一行在弹菜单前取一份：菜单弹出期间新消息可能到来，行号会指向别的消息。
         let line = row.and_then(|row| self.chat.overlays.line(kind, row));
         let locked = self.coordinator.profile().behavior.lock_layout;
-        let entries = menus::overlay_menu(locked, line.as_ref(), self.language);
-        let chosen = menu::popup(self.tray.hwnd(), point, &entries);
+        // 翻译浮窗多两项（回复翻译设计 7.4 节）：「回复这一条…」与「显示输入条」。
+        let show_reply_bar =
+            (kind == OverlayKind::Translation).then(|| self.coordinator.profile().translation.reply.show_bar);
+        let entries = menus::overlay_menu(locked, line.as_ref(), show_reply_bar, self.language);
+        // 编辑窗口开着时菜单以它为主人，弹菜单不会让它失去焦点而收起。
+        let chosen = menu::popup(self.reply_menu_owner(kind), point, &entries);
         // 模态菜单关闭后光标可能已移出浮窗，主动清除悬停态，避免按钮或行高亮卡住。
         self.chat.overlays.clear_hover(kind);
         let Some(choice) = chosen
@@ -393,6 +406,8 @@ impl App {
                 }
             }
             OverlayChoice::Coordinator(action) => self.send(Event::OverlayMenu { kind, action }, runtime),
+            OverlayChoice::ReplyToLine(id) => self.reply_to_line(id, runtime),
+            OverlayChoice::ToggleReplyBar => self.toggle_reply_bar(runtime),
         }
     }
 

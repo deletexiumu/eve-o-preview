@@ -81,6 +81,8 @@ export global SwitchingModel {
     in property <[HotkeySlotData]> characters;
     // 通用热键：全部隐藏、全部最小化、登录客户端循环。
     in property <[HotkeySlotData]> general;
+    // 回复翻译的「打开回复输入」热键（hotkeys.replyInput）；卡片显示在「翻译」页，录制与移除仍走本模型的回调。
+    in property <HotkeySlotData> reply-input;
     // 正在录制的位置与行：`<slot>|<text>`；新增一行时 text 为空；不在录制时为空串。
     in property <string> recording;
     // 用户选了默认作用范围。
@@ -159,7 +161,8 @@ component HotkeyLine inherits HorizontalLayout {
 }
 
 // 一个动作的热键卡片：左边标题，右边热键列表与「添加」按钮。
-component HotkeySlotCard inherits Rectangle {
+// 也用在「翻译」页的回复翻译热键（docs/design-reply-translation.md 第 9 节），所以导出。
+export component HotkeySlotCard inherits Rectangle {
     // 这个动作的数据。
     in property <HotkeySlotData> data;
     // 新增一行是否正在录制。

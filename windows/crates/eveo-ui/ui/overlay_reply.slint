@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// 翻译浮窗底部的回复输入条与结果卡片（docs/design-reply-translation.md 7.1～7.3 节），由 overlay.slint 的
+// OverlayWindow 放在列表下方。单位是逻辑像素；f 是浮窗字号，s 是第二行的字号（max(9, f - 1)）。
+//
+// - 输入条（ReplyBar）：高 f + 14，圆角 4，1 的白色边线（0.2），底色白色 0.07，悬停 0.12。文字左内边距 7，
+//   单行、末尾截断；占位文字白色 0.55，草稿白色 0.92（在途时 0.55）。右侧是语言按钮，样式同标题行的频道按钮。
+//   编辑中边线换成 #38BDF8，外加 2 的同色光晕（0.22），底色 0.12；文字区域由应用层的原生编辑窗口盖住，
+//   所以这里在编辑时不画文字，并把文字区域的位置与尺寸（text-x 等）报给应用层摆放编辑窗口。
+// - 结果卡片（ReplyCard）：在输入条上方，圆角 4，内边距上下 5、左右 6。翻译中与结果是蓝色系，失败是红色系。
+//   第一行字号 f，按词折行，至多 4 行；核对行字号 s，白色 0.55，至多 2 行。右上角从右到左是「×」与主按钮
+//   （复制或重试；翻译中没有主按钮）。
+// - 点击（7.3 节）都经 clicked(动作) 报出：0 输入条的文字区域，1 语言按钮，2 主按钮，3「×」，4 卡片的文字。
+//   面板不知道回复翻译的规则，动作由应用层交给控制器。
+
+// 输入条与卡片的数据，由 Rust 的 overlay 模块按 Core 的 OverlayReplyBar 填好。
+export struct OverlayReplyData {
+    // 有输入条；为假时整组不画（预警浮窗、或翻译浮窗关了输入条且没有卡片）。
+    shown: bool,
+    // 待机时的暗色文字。
+    placeholder: string,
+    // 语言按钮的文字（如 → RU），按钮上另加 " ▾"。
+    language-label: string,
+    // 输入条里显示的文字；为空时显示 placeholder。
+    draft: string,
+    // 编辑窗口开着：画高亮边框，不画文字。
+    editing: bool,
+    // 请求在途：草稿用暗色。
+    translating: bool,
+    // 卡片的种类：0 没有，1 翻译中，2 结果，3 失败。
+    card: int,
+    // 翻译中与失败卡片的文字。
+    card-plain: string,
+    // 结果卡片的译文（带术语与行话的颜色）。
+    card-rich: styled-text,
+    // 核对行（已带前缀）；空串表示不显示。
+    card-back: string,
+    // 主按钮的文字（复制、已复制、重试）；空串表示没有主按钮。
+    card-button: string,
+    // 已复制：主按钮换成绿色。
+    copied: bool,
+}
+
+// 卡片右上角的主按钮：圆角 4，内边距上下 5、左右 7，字号 s，粗体 600，白字；复制后是绿色。
+component ReplyButton inherits Rectangle {
+    // 按钮的文字。
+    in property <string> text;
+    // 已复制：底色换成绿色。
+    in property <bool> copied;
+    // 字号（s）。
+    in property <length> text-size;
+    // 点了按钮。
+    callback clicked();
+    // 宽高按文字的首选尺寸加内边距，不随卡片拉伸。
+    width: label.preferred-width + 14px;
+    height: label.preferred-height + 10px;
+    border-radius: 4px;
+    background: root.copied ? (touch.has-hover ? #268c51 : #1f7a45) : (touch.has-hover ? #2f6fd8 : #2563c7);
+
+    label := Text {
+        text: root.text;
+        color: #ffffff;
+        font-size: root.text-size;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// 结果卡片：翻译中、结果或失败。高度由内容决定，父布局按 preferred-height 摆放。
+export component ReplyCard inherits Rectangle {
+    // 输入条与卡片的数据。
+    in property <OverlayReplyData> data;
+    // 浮窗字号 f 与第二行字号 s。
+    in property <length> text-size;
+    in property <length> secondary-size;
+    // 点击：2 主按钮，3「×」，4 卡片的文字（编号同文件头）。
+    callback clicked(int);
+    // 失败卡片是红色系，其余是蓝色系（7.2 节的表）。
+    property <bool> failed: root.data.card == 3;
+    // Rectangle 不按子元素算高度，显式取内容的首选高度。
+    height: content.preferred-height;
+    border-radius: 4px;
+    border-width: 1px;
+    background: root.failed ? #ff3b3024 : #38bdf81f;
+    border-color: root.failed ? #ff7a7a73 : #38bdf861;
+
+    // 整张卡片的点击：点文字把原文放回编辑窗口（结果与失败才有意义，由控制器判断）。放在内容之前，
+    // 按钮各自的 TouchArea 在它上层，点按钮时只触发按钮。
+    TouchArea {
+        clicked => {
+            root.clicked(4);
+        }
+    }
+
+    content := HorizontalLayout {
+        padding-top: 5px;
+        padding-bottom: 5px;
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 6px;
+
+        // 文字一列：第一行（译文或说明）与核对行。点它重新编辑原文。
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            alignment: start;
+
+            // 翻译中与失败：普通文字。失败用浅红色，翻译中用白色 0.92。
+            if root.data.card != 2: Text {
+                text: root.data.card-plain;
+                color: root.failed ? #ff9c9c : #ffffffeb;
+                font-size: root.text-size;
+                wrap: word-wrap;
+                max-lines: 4;
+                overflow: elide;
+            }
+
+            // 结果：带颜色的译文，至多 4 行。
+            if root.data.card == 2: StyledText {
+                text: root.data.card-rich;
+                default-color: #ffffffeb;
+                default-font-size: root.text-size;
+                horizontal-alignment: left;
+                max-lines: 4;
+            }
+
+            // 核对行：小一号，白色 0.55，至多 2 行。
+            if root.data.card == 2 && root.data.card-back != "": Text {
+                text: root.data.card-back;
+                color: #ffffff8c;
+                font-size: root.secondary-size;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+            }
+        }
+
+        // 主按钮与「×」排在右上角，不随卡片变高而居中。
+        if root.data.card-button != "": VerticalLayout {
+            alignment: start;
+            horizontal-stretch: 0;
+            ReplyButton {
+                text: root.data.card-button;
+                copied: root.data.copied;
+                text-size: root.secondary-size;
+                clicked => {
+                    root.clicked(2);
+                }
+            }
+        }
+
+        // 关闭：白色 0.55 的「×」，宽高与主按钮同高（没有主按钮时按字号算）。
+        VerticalLayout {
+            alignment: start;
+            horizontal-stretch: 0;
+            Rectangle {
+                width: root.secondary-size + 10px;
+                height: root.secondary-size + 10px;
+                border-radius: 4px;
+                background: close-touch.has-hover ? #ffffff1f : transparent;
+
+                Text {
+                    text: "×";
+                    color: close-touch.has-hover ? #ffffffcc : #ffffff8c;
+                    font-size: root.text-size;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                close-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.clicked(3);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// 输入条：文字区域与语言按钮。编辑时文字区域由应用层的编辑窗口盖住。
+export component ReplyBar inherits Rectangle {
+    // 输入条与卡片的数据。
+    in property <OverlayReplyData> data;
+    // 浮窗字号 f 与第二行字号 s。
+    in property <length> text-size;
+    in property <length> secondary-size;
+    // 文字区域（边线以内、语言按钮以左）相对窗口左上角的位置与尺寸，应用层据此摆放编辑窗口。
+    out property <length> text-x: text-area.absolute-position.x;
+    out property <length> text-y: text-area.absolute-position.y;
+    out property <length> text-width: text-area.width;
+    out property <length> text-height: text-area.height;
+    // 点击：0 文字区域，1 语言按钮（编号同文件头）。
+    callback clicked(int);
+    height: root.text-size + 14px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.data.editing ? #38bdf8 : #ffffff33;
+    background: root.data.editing || area-touch.has-hover || chip-touch.has-hover ? #ffffff1f : #ffffff12;
+
+    // 编辑中的光晕：边线外 2 的同色描边（0.22）。画在输入条外侧，不占布局。
+    if root.data.editing: Rectangle {
+        x: -2px;
+        y: -2px;
+        width: root.width + 4px;
+        height: root.height + 4px;
+        border-radius: 6px;
+        border-width: 2px;
+        border-color: #38bdf838;
+    }
+
+    // 文字区域：边线以内，右边到语言按钮左侧 4 为止。
+    text-area := Rectangle {
+        x: 1px;
+        y: 1px;
+        width: chip.x - 4px - 1px;
+        height: root.height - 2px;
+
+        // 编辑时文字由编辑窗口显示；这里不画，免得编辑窗口还没盖上时露出两份文字。
+        if !root.data.editing: Text {
+            x: 7px;
+            width: parent.width - 7px;
+            height: parent.height;
+            text: root.data.draft != "" ? root.data.draft : root.data.placeholder;
+            color: root.data.draft == "" || root.data.translating ? #ffffff8c : #ffffffeb;
+            font-size: root.text-size;
+            vertical-alignment: center;
+            overflow: elide;
+            wrap: no-wrap;
+        }
+
+        area-touch := TouchArea {
+            mouse-cursor: text;
+            clicked => {
+                root.clicked(0);
+            }
+        }
+    }
+
+    // 语言按钮：距右边 3，垂直居中，样式同标题行的频道按钮，文字加 " ▾"。
+    chip := Rectangle {
+        // 宽度按文字首选宽加内边距，至多占输入条的一半，长的语言标签不会把文字区域挤没。
+        width: min(root.width / 2, chip-text.preferred-width + 12px);
+        height: root.height - 8px;
+        x: root.width - self.width - 3px;
+        y: (root.height - self.height) / 2;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: chip-touch.has-hover ? #ffffff57 : #ffffff33;
+        background: chip-touch.has-hover ? #ffffff33 : #ffffff1a;
+
+        chip-text := Text {
+            x: 6px;
+            width: parent.width - 12px;
+            height: parent.height;
+            text: root.data.language-label + " ▾";
+            color: #ffffffeb;
+            font-size: root.secondary-size;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+
+        chip-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.clicked(1);
+            }
+        }
+    }
+}

@@ -66,7 +66,7 @@ statusNoLogFilesBuiltIn = "EVE 没有写{channels:list_cjk}的日志：非英文
 pending = "翻译中…"
 failed = "未翻译"
 
-replyPlaceholder = "输入内容，Enter 翻译成{language}"
+replyPlaceholder = "输入内容，Enter 翻译成 {language}"
 replyPending = "翻译中…"
 replyCopy = "复制"
 replyCopied = "已复制 ✓"

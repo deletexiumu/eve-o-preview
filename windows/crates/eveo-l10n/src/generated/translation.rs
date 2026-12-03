@@ -590,7 +590,7 @@ impl TranslationStrings for TranslationStringsZh {
         "未翻译"
     }
     fn reply_placeholder(&self, language: &str) -> String {
-        format!("输入内容，Enter 翻译成{}", language)
+        format!("输入内容，Enter 翻译成 {}", language)
     }
     fn reply_pending(&self) -> &'static str {
         "翻译中…"

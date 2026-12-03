@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 「翻译」页，对应 macOS 的 TranslationPage（docs/macos/design-intel-translate.md 第 10 节）。依次是
-// 总开关与状态、频道（可添加 4 个内置频道）、目标语言与显示、模型服务、浮窗、页尾的隐私与费用说明。
+// 总开关与状态、频道（可添加 4 个内置频道）、目标语言与显示、回复翻译、模型服务、浮窗、页尾的隐私与费用说明。
+// 回复翻译一组（docs/design-reply-translation.md 第 9 节）在 translation.reply 里；热键用「切换与热键」页的录制卡片，
+// 数据与回调都在 SwitchingModel（录制状态、问题提示与那一页共用一套）。
 // 开关、频道、目标语言与浮窗在当前配置方案的 translation 里；模型服务在 general.translationEndpoint，对全部方案生效。
 //
 // 状态行在暂停或等待时用醒目的颜色并附「立即重试」；API Key 存进 Windows 凭据管理器，输入框是密文，保存后清空；
@@ -13,6 +15,7 @@ import { Button, ComboBox, LineEdit, Switch } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Footnote, Notice, PageHeader, RowGap, SectionHeader, SettingRow } from "components.slint";
 import { ChannelListSection, OverlaySection } from "chat.slint";
+import { HotkeySlotCard, SwitchingModel } from "switching.slint";
 import { SettingsText, TranslationText } from "generated/l10n.slint";
 
 // 本页的数据。
@@ -32,6 +35,11 @@ export global TranslationModel {
     // translation.showOriginal 与 foreignOnly。
     in-out property <bool> show-original: true;
     in-out property <bool> foreign-only;
+    // translation.reply 的四个开关：显示输入条、自动复制、复制后回到游戏、显示核对行。
+    in-out property <bool> reply-show-bar: true;
+    in-out property <bool> reply-auto-copy: true;
+    in-out property <bool> reply-return-to-game: true;
+    in-out property <bool> reply-show-back-check: true;
     // 服务预设的名字与选中的下标（TranslationProviderId 的声明顺序）。
     in property <[string]> provider-names;
     in-out property <int> provider: 0;
@@ -182,7 +190,57 @@ export component TranslationPage inherits VerticalLayout {
         }
     }
 
-    // 第 4 组：模型服务。地址与模型名在回车或离开输入框时提交。
+    // 第 4 组：回复翻译。把自己写的话译成频道里对方的语言，复制后回游戏粘贴。
+    SectionHeader { text: TranslationText.reply-header; }
+    SettingRow {
+        title: TranslationText.reply-show-bar;
+        Switch {
+            checked <=> TranslationModel.reply-show-bar;
+            toggled => {
+                TranslationModel.edited();
+            }
+        }
+    }
+    RowGap { }
+    // 热键：与「切换与热键」页同一个录制卡片，标题是「打开回复输入」。
+    HotkeySlotCard {
+        data: SwitchingModel.reply-input;
+    }
+    RowGap { }
+    SettingRow {
+        title: TranslationText.reply-auto-copy;
+        Switch {
+            checked <=> TranslationModel.reply-auto-copy;
+            toggled => {
+                TranslationModel.edited();
+            }
+        }
+    }
+    RowGap { }
+    // 不自动复制时没有「复制后」可言，置灰（值保留）。
+    SettingRow {
+        title: TranslationText.reply-return-to-game;
+        Switch {
+            enabled: TranslationModel.reply-auto-copy;
+            checked <=> TranslationModel.reply-return-to-game;
+            toggled => {
+                TranslationModel.edited();
+            }
+        }
+    }
+    RowGap { }
+    SettingRow {
+        title: TranslationText.reply-show-back-check;
+        Switch {
+            checked <=> TranslationModel.reply-show-back-check;
+            toggled => {
+                TranslationModel.edited();
+            }
+        }
+    }
+    Footnote { text: TranslationText.reply-help; }
+
+    // 第 5 组：模型服务。地址与模型名在回车或离开输入框时提交。
     SectionHeader { text: TranslationText.model-header; }
     SettingRow {
         title: TranslationText.provider;
@@ -280,7 +338,7 @@ export component TranslationPage inherits VerticalLayout {
         calm: TranslationModel.test-succeeded;
     }
 
-    // 第 5 组：浮窗。
+    // 第 6 组：浮窗。
     OverlaySection {
         visibility <=> TranslationModel.overlay-visibility;
         background-opacity <=> TranslationModel.overlay-opacity;
@@ -289,7 +347,7 @@ export component TranslationPage inherits VerticalLayout {
         edited => { TranslationModel.edited(); }
         reset-frame => { TranslationModel.reset-overlay-frame(); }
     }
-    // 第 6 组：译文缓存。已翻译过的句子不再花钱；清空后文件也变空。
+    // 第 7 组：译文缓存。已翻译过的句子不再花钱；清空后文件也变空。
     SectionHeader { text: TranslationText.cache-header; }
     SettingRow {
         title: TranslationModel.cache-text;

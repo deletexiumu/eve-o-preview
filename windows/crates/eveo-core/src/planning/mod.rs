@@ -16,6 +16,6 @@ pub mod visibility;
 
 pub use model::{
     CombatAlertWindow, FrontmostContext, PlannerInput, SessionState, ThumbnailAlert, ThumbnailPlaceholder,
-    ThumbnailPlan, ThumbnailPresentation, ThumbnailStatus,
+    ThumbnailPlan, ThumbnailPresentation, ThumbnailStatus, effective_frontmost,
 };
 pub use planner::plan;

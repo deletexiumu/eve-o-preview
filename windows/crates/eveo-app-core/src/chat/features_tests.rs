@@ -209,6 +209,8 @@ fn features_with_translation(name: &str) -> ChatFeatures {
         secrets: Box::new(NoSecrets),
         transport: Arc::new(|_: &HttpRequest| Err(TransportError::Network("offline".into()))),
         cache_store: TranslationCacheStore::in_dir(&dir),
+        // 这些用例不碰回复翻译，剪贴板一律失败即可。
+        clipboard: Box::new(|_: &str| false),
     });
     features().with_translation(translation)
 }
