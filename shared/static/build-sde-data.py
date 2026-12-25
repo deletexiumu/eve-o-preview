@@ -10,7 +10,8 @@
 4. 英文名写进 n；其余 7 种语言的名称去掉首尾空白后与英文不同的才写进 l。
 5. 键按固定顺序，记录按 ID 排序，分隔符不带空格，末尾一个换行。同一个 SDE 版本两次运行的输出逐字节相同。
 6. eve-weapons.json（docs/design-combat-stats.md 第 6 节）：战斗日志里会出现的武器名（炮台、弹药、无人机、舰载机），
-   8 种语言放在一起，按图标的类别分组。游戏改了分组导致某类为空、或同一个名字落进两类时报错，不写文件。
+   8 种语言放在一起，按图标的类别分组。同一个名字落进两类时两边都不收并打印出来；游戏改了分组导致某类为空时报错。
+   它在星图数据写完之后才生成，出错不影响星图数据。
 
 只用 Python 标准库。用法：
   python3 shared/static/build-sde-data.py                 生成文件，打印各类记录的数量与文件大小
@@ -271,10 +272,11 @@ def weapon_class(group):
 
 
 def build_weapons(groups, types, build):
-    """由物品分组与物品得出武器数据。某一类为空或同一个名字落进两类时抛 RuntimeError。"""
+    """由物品分组与物品得出武器数据，另外返回落进两类而没收的名字。某一类为空时抛 RuntimeError。"""
     class_of = {g["_key"]: c for g in groups if (c := weapon_class(g))}
     names = {c: set() for c in WEAPON_CLASSES}
     owner = {}
+    ambiguous = set()
     for o in types:
         found = class_of.get(o.get("groupID"))
         if not found or not o.get("published"):
@@ -285,11 +287,14 @@ def build_weapons(groups, types, build):
             # 应用按小写比较，冲突也按小写判断。
             previous = owner.setdefault(name.lower(), found)
             if previous != found:
-                raise RuntimeError(f"「{name}」同时属于 {previous} 与 {found}")
+                ambiguous.add(name.lower())
+    for c in WEAPON_CLASSES:
+        names[c] = {n for n in names[c] if n.lower() not in ambiguous}
     empty = [c for c in WEAPON_CLASSES if not names[c]]
     if empty:
         raise RuntimeError(f"没有找到这些类别的武器，SDE 的分组可能改了：{empty}")
-    return {"format": WEAPONS_FORMAT, "sdeBuild": build, "classes": {c: sorted(names[c]) for c in WEAPON_CLASSES}}
+    data = {"format": WEAPONS_FORMAT, "sdeBuild": build, "classes": {c: sorted(names[c]) for c in WEAPON_CLASSES}}
+    return data, sorted(ambiguous)
 
 
 def build_data(archive, groups, types, build, release_date):
@@ -392,7 +397,6 @@ def generate(output, weapons_output, build_override):
         types = [{k: o.get(k) for k in ("_key", "groupID", "published", "name")}
                  for o in archive.rows("types.jsonl") if o.get("published")]
         data = build_data(archive, groups, types, build, release_date)
-        weapons = build_weapons(groups, types, build)
         if isinstance(archive, LocalArchive):
             archive.close()
     finally:
@@ -405,6 +409,10 @@ def generate(output, weapons_output, build_override):
     print(f"星域 {len(data['regions'])}，星系 {len(data['systems'])}（虫洞 {wormholes}），"
           f"星门连接 {len(data['jumps'])}，舰船分组 {len(data['shipGroups'])}，舰船 {len(data['ships'])}")
     print(f"写入 {output}：{len(raw):,} 字节")
+    # 武器数据放在最后：它的规则依赖游戏的分组名，出错时星图数据已经写好。
+    weapons, ambiguous = build_weapons(groups, types, build)
+    if ambiguous:
+        print(f"落进两类、没有收录的名字 {len(ambiguous)} 个：{'、'.join(ambiguous)}")
     raw = encode(weapons)
     weapons_output.parent.mkdir(parents=True, exist_ok=True)
     weapons_output.write_bytes(raw)

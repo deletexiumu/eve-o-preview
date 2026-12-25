@@ -2,7 +2,8 @@
 //
 // 协调器的战斗提醒部分，对应 macOS 的 AppCoordinator+CombatAlerts.swift（反馈文档 7.7 节）：
 // - apply_game_log_settings：战斗提醒或战斗统计（stats.rs）打开时按 general.eveLogDirectory 要求跟踪，都关掉时
-//   要求停止；提醒关掉时清掉正在闪的。要求没变时不发效果；是否读日志只在这里把关，规划器不看 enabled。
+//   要求停止；要求没变时不发效果；是否读日志只在这里把关，规划器不看 enabled。
+// - clear_disabled_alerts：提醒由开转关时清掉正在闪的，不等到期。
 // - combat_events：过一遍提醒规则（最小伤害、未命中），按收听者找客户端，延长它的提醒，然后重算。
 // - test_combat_alert：「测试闪烁」，给全部客户端各设一条提醒，不要求功能已打开。
 // 提醒对全部客户端生效，包括活动客户端（用户的决定）。
@@ -20,11 +21,6 @@ impl Coordinator {
     pub(super) fn apply_game_log_settings(&mut self) {
         let profile = self.profile();
         let (alert, stats) = (profile.combat_alert.enabled, profile.combat_stats.enabled);
-        // 关掉提醒后，正在闪的随之清掉，不等它到期；统计还开着时跟踪不停，所以要在比较要求之前做。
-        if !alert && !self.session.combat_alerts.is_empty() {
-            self.session.combat_alerts.clear();
-            self.needs_replan = true;
-        }
         let target = (alert || stats).then(|| self.config.general.eve_log_directory.clone());
         if target == self.game_log {
             return;
@@ -34,6 +30,15 @@ impl Coordinator {
             None => Effect::StopGameLogs,
         });
         self.game_log = target;
+    }
+
+    /// 提醒刚被关掉（或换到了关着提醒的方案）时清掉正在闪的。由 `update_config` 在提醒原本开着时调用：
+    /// 统计还开着时跟踪不会停，所以不能放在停止跟踪的分支里。
+    pub(super) fn clear_disabled_alerts(&mut self) {
+        if !self.profile().combat_alert.enabled && !self.session.combat_alerts.is_empty() {
+            self.session.combat_alerts.clear();
+            self.needs_replan = true;
+        }
     }
 
     /// 一批受击事件：按配置过滤，找到角色对应的客户端后延长它的提醒。

@@ -61,11 +61,11 @@ struct CombatStringsDE: CombatStrings {
     var statsFontSize: String { "Textgröße" }
     var statsPreview: String { "Statistik-Vorschau" }
     var statsPreviewHelp: String { "Zeigt 6 Sekunden lang Beispielwerte auf allen Miniaturen, auch wenn die Statistik aus ist" }
-    var statsFootnote: String { "Die Werte stammen aus den Spielprotokollen. α ist der stärkste Treffer im Mittelungszeitraum, das Symbol zeigt dessen Waffenart. Fernreparaturen werden pro Sekunde angezeigt; Protokolle japanischer, koreanischer und spanischer Clients werden noch nicht unterstützt." }
-    var statsLabelIncomingDPS: String { "DPS ein" }
-    var statsLabelOutgoingDPS: String { "DPS aus" }
-    var statsLabelIncoming: String { "Ein" }
-    var statsLabelOutgoing: String { "Aus" }
-    var statsLabelRepairIn: String { "REP ein" }
-    var statsLabelRepairOut: String { "REP aus" }
+    var statsFootnote: String { "Die Werte stammen aus den Spielprotokollen. α ist der stärkste Treffer im Mittelungszeitraum, das Symbol zeigt dessen Waffenart. Fernreparaturen werden pro Sekunde angezeigt; bei japanischen, koreanischen und spanischen Clients werden Reparaturen noch nicht erkannt." }
+    var statsLabelIncomingDPS: String { "DPS erh." }
+    var statsLabelOutgoingDPS: String { "DPS ausg." }
+    var statsLabelIncoming: String { "Erh." }
+    var statsLabelOutgoing: String { "Ausg." }
+    var statsLabelRepairIn: String { "REP erh." }
+    var statsLabelRepairOut: String { "REP ausg." }
 }

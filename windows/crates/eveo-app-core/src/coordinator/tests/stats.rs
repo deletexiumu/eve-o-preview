@@ -94,6 +94,15 @@ fn turning_alert_off_keeps_stats() {
     assert_eq!(shown(&effects), None);
 }
 
+/// 提醒原本就关着：「测试闪烁」期间打开统计或改别的设置，闪烁不提前停下。
+#[test]
+fn test_flash_survives_unrelated_changes() {
+    let mut coordinator = started(with(false, false), three_characters());
+    coordinator.handle(Event::TestCombatAlert, 2.0);
+    coordinator.handle(Event::ConfigEdited(with(false, true)), 2.2);
+    assert_eq!(coordinator.session.combat_alerts.len(), 3);
+}
+
 /// 第一批样本立即显示在对应角色上；之后等每秒一次的刷新；过了统计时长后清空并停止刷新。
 #[test]
 fn samples_show_refresh_and_expire() {

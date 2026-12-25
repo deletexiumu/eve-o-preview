@@ -290,7 +290,7 @@ impl CombatStrings for CombatStringsEn {
         "Shows sample numbers on every thumbnail for 6 seconds, even when stats are off"
     }
     fn stats_footnote(&self) -> &'static str {
-        "Numbers come from the game logs. α is the largest hit within the averaging window, and the icon is that hit's weapon type. Remote repairs are shown per second; logs from Japanese, Korean and Spanish clients are not supported yet."
+        "Numbers come from the game logs. α is the largest hit within the averaging window, and the icon is that hit's weapon type. Remote repairs are shown per second; repairs are not recognized yet with Japanese, Korean and Spanish clients."
     }
     fn stats_label_incoming_dps(&self) -> &'static str {
         "In DPS"
@@ -467,7 +467,7 @@ impl CombatStrings for CombatStringsZh {
         "在全部缩略图上显示 6 秒示例数据，不需要先打开开关"
     }
     fn stats_footnote(&self) -> &'static str {
-        "数据来自游戏日志。α 是统计时长内最大的一次命中，图标是这次命中所用武器的类别。远程维修按每秒维修量显示，暂不支持日文、韩文与西班牙文客户端的日志。"
+        "数据来自游戏日志。α 是统计时长内最大的一次命中，图标是这次命中所用武器的类别。远程维修按每秒维修量显示，日文、韩文与西班牙文客户端的维修记录暂时认不出。"
     }
     fn stats_label_incoming_dps(&self) -> &'static str {
         "承伤 DPS"
@@ -648,7 +648,7 @@ impl CombatStrings for CombatStringsRu {
         "Показывает примерные значения на всех миниатюрах 6 секунд, даже если статистика выключена"
     }
     fn stats_footnote(&self) -> &'static str {
-        "Данные берутся из игровых журналов. α — самое сильное попадание за период, значок показывает тип его оружия. Дистанционный ремонт показан за секунду; журналы японского, корейского и испанского клиентов пока не поддерживаются."
+        "Данные берутся из игровых журналов. α — самое сильное попадание за период, значок показывает тип его оружия. Дистанционный ремонт показан за секунду; для японского, корейского и испанского клиентов ремонт пока не распознаётся."
     }
     fn stats_label_incoming_dps(&self) -> &'static str {
         "Вх. DPS"
@@ -1182,7 +1182,7 @@ impl CombatStrings for CombatStringsFr {
         "Affiche des valeurs d'exemple sur toutes les vignettes pendant 6 secondes, même si l'option est désactivée"
     }
     fn stats_footnote(&self) -> &'static str {
-        "Les valeurs proviennent des journaux de jeu. α est le coup le plus fort de la période et l'icône indique le type d'arme de ce coup. Les réparations à distance sont affichées par seconde ; les journaux des clients japonais, coréens et espagnols ne sont pas encore pris en charge."
+        "Les valeurs proviennent des journaux de jeu. α est le coup le plus fort de la période et l'icône indique le type d'arme de ce coup. Les réparations à distance sont affichées par seconde ; les réparations ne sont pas encore reconnues avec les clients japonais, coréens et espagnols."
     }
     fn stats_label_incoming_dps(&self) -> &'static str {
         "DPS reçu"
@@ -1362,25 +1362,25 @@ impl CombatStrings for CombatStringsDe {
         "Zeigt 6 Sekunden lang Beispielwerte auf allen Miniaturen, auch wenn die Statistik aus ist"
     }
     fn stats_footnote(&self) -> &'static str {
-        "Die Werte stammen aus den Spielprotokollen. α ist der stärkste Treffer im Mittelungszeitraum, das Symbol zeigt dessen Waffenart. Fernreparaturen werden pro Sekunde angezeigt; Protokolle japanischer, koreanischer und spanischer Clients werden noch nicht unterstützt."
+        "Die Werte stammen aus den Spielprotokollen. α ist der stärkste Treffer im Mittelungszeitraum, das Symbol zeigt dessen Waffenart. Fernreparaturen werden pro Sekunde angezeigt; bei japanischen, koreanischen und spanischen Clients werden Reparaturen noch nicht erkannt."
     }
     fn stats_label_incoming_dps(&self) -> &'static str {
-        "DPS ein"
+        "DPS erh."
     }
     fn stats_label_outgoing_dps(&self) -> &'static str {
-        "DPS aus"
+        "DPS ausg."
     }
     fn stats_label_incoming(&self) -> &'static str {
-        "Ein"
+        "Erh."
     }
     fn stats_label_outgoing(&self) -> &'static str {
-        "Aus"
+        "Ausg."
     }
     fn stats_label_repair_in(&self) -> &'static str {
-        "REP ein"
+        "REP erh."
     }
     fn stats_label_repair_out(&self) -> &'static str {
-        "REP aus"
+        "REP ausg."
     }
 }
 
@@ -1542,7 +1542,7 @@ impl CombatStrings for CombatStringsEs {
         "Muestra valores de ejemplo en todas las miniaturas durante 6 segundos, aunque la opción esté desactivada"
     }
     fn stats_footnote(&self) -> &'static str {
-        "Los valores proceden de los registros del juego. α es el impacto más fuerte del periodo y el icono indica el tipo de arma de ese impacto. Las reparaciones remotas se muestran por segundo; aún no se admiten los registros de clientes en japonés, coreano y español."
+        "Los valores proceden de los registros del juego. α es el impacto más fuerte del periodo y el icono indica el tipo de arma de ese impacto. Las reparaciones remotas se muestran por segundo; con clientes en japonés, coreano y español aún no se reconocen las reparaciones."
     }
     fn stats_label_incoming_dps(&self) -> &'static str {
         "DPS recibido"

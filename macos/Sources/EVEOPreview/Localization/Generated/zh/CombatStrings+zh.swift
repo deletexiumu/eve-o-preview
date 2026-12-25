@@ -56,7 +56,7 @@ struct CombatStringsZH: CombatStrings {
     var statsFontSize: String { "文字大小" }
     var statsPreview: String { "预览统计" }
     var statsPreviewHelp: String { "在全部缩略图上显示 6 秒示例数据，不需要先打开开关" }
-    var statsFootnote: String { "数据来自游戏日志。α 是统计时长内最大的一次命中，图标是这次命中所用武器的类别。远程维修按每秒维修量显示，暂不支持日文、韩文与西班牙文客户端的日志。" }
+    var statsFootnote: String { "数据来自游戏日志。α 是统计时长内最大的一次命中，图标是这次命中所用武器的类别。远程维修按每秒维修量显示，日文、韩文与西班牙文客户端的维修记录暂时认不出。" }
     var statsLabelIncomingDPS: String { "承伤 DPS" }
     var statsLabelOutgoingDPS: String { "输出 DPS" }
     var statsLabelIncoming: String { "受" }

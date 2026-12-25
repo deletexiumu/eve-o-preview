@@ -61,7 +61,7 @@ struct CombatStringsES: CombatStrings {
     var statsFontSize: String { "Tamaño del texto" }
     var statsPreview: String { "Vista previa" }
     var statsPreviewHelp: String { "Muestra valores de ejemplo en todas las miniaturas durante 6 segundos, aunque la opción esté desactivada" }
-    var statsFootnote: String { "Los valores proceden de los registros del juego. α es el impacto más fuerte del periodo y el icono indica el tipo de arma de ese impacto. Las reparaciones remotas se muestran por segundo; aún no se admiten los registros de clientes en japonés, coreano y español." }
+    var statsFootnote: String { "Los valores proceden de los registros del juego. α es el impacto más fuerte del periodo y el icono indica el tipo de arma de ese impacto. Las reparaciones remotas se muestran por segundo; con clientes en japonés, coreano y español aún no se reconocen las reparaciones." }
     var statsLabelIncomingDPS: String { "DPS recibido" }
     var statsLabelOutgoingDPS: String { "DPS infligido" }
     var statsLabelIncoming: String { "Rec." }

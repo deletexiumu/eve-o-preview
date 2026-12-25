@@ -61,7 +61,7 @@ struct CombatStringsEN: CombatStrings {
     var statsFontSize: String { "Text size" }
     var statsPreview: String { "Preview Stats" }
     var statsPreviewHelp: String { "Shows sample numbers on every thumbnail for 6 seconds, even when stats are off" }
-    var statsFootnote: String { "Numbers come from the game logs. α is the largest hit within the averaging window, and the icon is that hit's weapon type. Remote repairs are shown per second; logs from Japanese, Korean and Spanish clients are not supported yet." }
+    var statsFootnote: String { "Numbers come from the game logs. α is the largest hit within the averaging window, and the icon is that hit's weapon type. Remote repairs are shown per second; repairs are not recognized yet with Japanese, Korean and Spanish clients." }
     var statsLabelIncomingDPS: String { "In DPS" }
     var statsLabelOutgoingDPS: String { "Out DPS" }
     var statsLabelIncoming: String { "In" }

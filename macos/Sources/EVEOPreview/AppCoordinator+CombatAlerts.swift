@@ -31,11 +31,6 @@ extension AppCoordinator {
         } else {
             services.combatLog.stop()
         }
-        // 关掉提醒后，正在闪的随之清掉，不等它到期；统计还开着时跟踪不停，所以与上面分开判断。
-        if !profile.combatAlert.enabled, !session.combatAlerts.isEmpty {
-            session.combatAlerts = [:]
-            setNeedsReplan()
-        }
         updateBackgroundActivity()
     }
 
@@ -47,6 +42,13 @@ extension AppCoordinator {
             || old.general.eveLogDirectory != new.general.eveLogDirectory
         if changed {
             applyCombatLogSettings()
+        }
+        // 提醒由开转关：正在闪的随之清掉，不等它到期；统计还开着时跟踪不停，所以与启停分开判断。
+        // 原本就关着时不清，否则「测试闪烁」期间打开统计会让它提前停下。
+        if old.activeProfile.combatAlert.enabled, !new.activeProfile.combatAlert.enabled,
+           !session.combatAlerts.isEmpty {
+            session.combatAlerts = [:]
+            setNeedsReplan()
         }
         // 战斗统计的开关、字号或配置方案可能变了：立即按新设置刷新（内容没变时不动缩略图）。
         refreshCombatStats()

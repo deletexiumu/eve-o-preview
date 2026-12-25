@@ -318,6 +318,10 @@ impl Coordinator {
         }
         self.rebuild_hotkeys(false);
         self.effects.push(Effect::ConfigChanged(self.config.clone()));
+        // 提醒由开转关：正在闪的随之清掉。原本就关着时不清，否则「测试闪烁」期间改任何设置都会让它提前停下。
+        if old.active_profile().is_some_and(|p| p.combat_alert.enabled) {
+            self.clear_disabled_alerts();
+        }
         self.apply_game_log_settings();
         // 战斗统计的开关、字号或配置方案可能变了：立即按新设置刷新（内容没变时不发效果）。
         self.refresh_combat_stats();

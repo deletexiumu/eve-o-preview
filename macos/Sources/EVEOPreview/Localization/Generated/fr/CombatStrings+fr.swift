@@ -61,7 +61,7 @@ struct CombatStringsFR: CombatStrings {
     var statsFontSize: String { "Taille du texte" }
     var statsPreview: String { "Aperçu des statistiques" }
     var statsPreviewHelp: String { "Affiche des valeurs d'exemple sur toutes les vignettes pendant 6 secondes, même si l'option est désactivée" }
-    var statsFootnote: String { "Les valeurs proviennent des journaux de jeu. α est le coup le plus fort de la période et l'icône indique le type d'arme de ce coup. Les réparations à distance sont affichées par seconde ; les journaux des clients japonais, coréens et espagnols ne sont pas encore pris en charge." }
+    var statsFootnote: String { "Les valeurs proviennent des journaux de jeu. α est le coup le plus fort de la période et l'icône indique le type d'arme de ce coup. Les réparations à distance sont affichées par seconde ; les réparations ne sont pas encore reconnues avec les clients japonais, coréens et espagnols." }
     var statsLabelIncomingDPS: String { "DPS reçu" }
     var statsLabelOutgoingDPS: String { "DPS infligé" }
     var statsLabelIncoming: String { "Reçu" }
