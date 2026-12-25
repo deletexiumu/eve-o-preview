@@ -40,6 +40,7 @@ use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE, XBUTTON1};
 use crate::option;
 
 mod app;
+mod combat_stats;
 mod event_loop;
 mod recorder;
 
