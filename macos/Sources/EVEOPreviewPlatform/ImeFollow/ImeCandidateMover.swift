@@ -206,7 +206,7 @@ final class ImeCandidateMover: @unchecked Sendable {
         let names = [kAXPositionAttribute, kAXSizeAttribute] as CFArray
         guard AXUIElementCopyMultipleAttributeValues(element, names, [], &values) == .success,
               let list = values as? [AnyObject], list.count == 2,
-              // 单个属性读不到时，数组里是错误码或空值，类型对不上。
+              // 单个属性读不到时，数组里是空值，或内容是错误码的 AXValue；后者由下面的 AXValueGetValue 拒绝。
               list.allSatisfy({ CFGetTypeID($0) == AXValueGetTypeID() }) else { return nil }
         var origin = CGPoint.zero
         var size = CGSize.zero

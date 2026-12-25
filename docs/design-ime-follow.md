@@ -96,11 +96,14 @@ y 夹到 [area.top + margin, area.bottom − height − margin]
 - 平台层新增 `ImeCandidateFollower`，由 `AppCoordinator` 按配置、辅助功能权限与客户端登记表驱动。
 - **输入法进程**：正在运行、bundle id 含 `.inputmethod.` 的应用（输入法必须这样命名）。不跟踪「当前输入源」：后台应用读到的不可靠。每个轮询周期核对一次，PID 变了就重建监听。
 - **线程**：`AXObserver` 挂在专用线程的运行循环上（写法同 `MouseEventTap`），主线程忙时不拖慢移动。锚点、客户端 PID 与前台状态放在锁里。
-- **单击**：主线程上用 `NSEvent.addGlobalMonitorForEvents` 只监听左键。它是旁路监听，不拖慢鼠标事件，也收不到发给本应用自己窗口的事件。同时监听左键拖动，累加事件的位移量，任一方向超过 6 点时调 `cancel()`。原因是 EVE 的 `_trinity_metal.so` 导入了 `CGAssociateMouseAndMouseCursorPosition`，按着左键转视角时光标可能被定住。这时按下与松开的坐标相同，只看坐标会当成单击。松开点下的窗口用 `NSWindow.windowNumber(at:belowWindowWithWindowNumber:)` 取，再用 `CGWindowListCopyWindowInfo` 现读它的 PID 与矩形，不用登记表里最多旧 1 秒的矩形。
+- **单击**：主线程上用 `NSEvent.addGlobalMonitorForEvents` 只监听左键。它是旁路监听，不拖慢鼠标事件，也收不到发给本应用自己窗口的事件。同时监听左键拖动，累加事件的位移量，任一方向超过 6 点就算拖动，松开时调 `cancel()`。原因是 EVE 的 `_trinity_metal.so` 导入了 `CGAssociateMouseAndMouseCursorPosition`，按着左键转视角时光标可能被定住。这时按下与松开的坐标相同，只看坐标会当成单击。松开点下的窗口用 `NSWindow.windowNumber(at:belowWindowWithWindowNumber:)` 取，再用 `CGWindowListCopyWindowInfo` 现读它的 PID 与矩形，不用登记表里最多旧 1 秒的矩形。
 - **移动**：收到 `kAXWindowCreatedNotification` 或 `kAXWindowMovedNotification`（I2b）时，前台是客户端且 `resolve` 有结果，用一次 `AXUIElementCopyMultipleAttributeValues` 读位置与尺寸，算好后设 `AXPosition`。**只移动落在主屏左下角的窗口**（左边距不超过 40 点、下边距不超过 60 点，即 I1 的回退位置）：我们自己的回复编辑窗口是非激活面板，在里面打字时前台仍是客户端，但输入法拿得到正确位置，不会落在左下角。「创建」到达时窗口没有落在左下角的，再等 4 毫秒、6 毫秒各重读一次，因为位置可能还没设好。已在目标位置（误差 1 点内）时不动，所以自己引起的「移动」通知不会循环；1 秒内移动超过 60 次时停 5 秒，记一条日志。对回调给出的窗口元素设 0.1 秒消息超时。
 - 坐标用 AX 的全局坐标（左上原点）。`area` 由 `NSScreen` 换算，客户端盖满显示器时用整个屏幕。
 - 在本应用的回复编辑窗口里打字时，协调器不把前台报成客户端，编辑窗口摆在左下角时候选框也不会被移走。
 - 没有客户端在线、停用、失去权限或退出时移除监听、结束线程。
+- 已知限制：
+  - 候选框只按位置识别。客户端在前台时，输入法新建在主屏左下角或被拖到那里的其他窗口（如工具栏）也会被移动。
+  - 尺寸取组字开始时的值。组字期间候选框变大，且锚点靠近屏幕边缘时，候选框可能超出边缘或盖住输入行。
 - 探针 `EVEOProbe imefollow <pid> <windowID> [秒数]` 对指定窗口运行同一份代码，可以与正式版同时使用。
 
 ## 6 测试

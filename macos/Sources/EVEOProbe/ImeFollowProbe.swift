@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 探针的 imefollow 命令（docs/design-ime-follow.md 第 6 节）：对指定的一个窗口运行应用自己的候选框跟随，
+// 探针的 imefollow 命令（docs/design-ime-follow.md 第 5 节）：对指定的一个窗口运行应用自己的候选框跟随，
 // 不建缩略图、不读配置，所以能与正在运行的正式版同时使用。窗口由参数指定，不要求是 EVE 客户端，
 // 可以用返回零矩形的测试窗口代替。
 // 前台每 50 毫秒读一次目标进程的 `kAXFrontmostAttribute`；正式版由前台通知驱动。

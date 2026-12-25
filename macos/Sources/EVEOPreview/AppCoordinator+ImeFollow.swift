@@ -12,6 +12,7 @@ extension AppCoordinator {
     /// 由 `refreshFrontmost()`（每次轮询与前台变化都会经过）、配置、权限与屏幕变化、回复编辑窗口的开合调用。
     /// 开关关掉、没有辅助功能权限或正在退出时停用；没有权限时不另外提示。
     func updateImeFollow() {
+        imeFollowSawReplyEditing = chat.translation.isReplyEditing
         guard !isStopped, config.config.general.imeFollow, permissions.accessibility else {
             services.imeFollower.update(nil)
             return
@@ -23,5 +24,11 @@ extension AppCoordinator {
         }
         let clients = Dictionary(registry.clients.map { ($0.id, $0.pid) }, uniquingKeysWith: { first, _ in first })
         services.imeFollower.update(ImeFollowContext(clients: clients, frontmost: frontmostWindow, screens: screens))
+    }
+
+    /// 回复编辑窗口可能刚打开或收起：键盘输入的去向变了才更新。草稿每改一个字都会调用，所以先比较。
+    func replyEditingMayHaveChanged() {
+        guard chat.translation.isReplyEditing != imeFollowSawReplyEditing else { return }
+        updateImeFollow()
     }
 }

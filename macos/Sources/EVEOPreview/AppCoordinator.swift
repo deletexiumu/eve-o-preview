@@ -88,6 +88,9 @@ final class AppCoordinator {
     /// `attention` 变化后调用，由菜单栏控制器设置，用来重画图标。
     var onAttentionChanged: (() -> Void)?
 
+    /// 上次推给候选框跟随时，是否正在编辑回复（见 `replyEditingMayHaveChanged()`）。
+    var imeFollowSawReplyEditing = false
+
     /// 激活请求的序号，每次 `activate` 加 1。完成时序号已不是最新的，说明被后来的切换取代了。
     var activationSequence = 0
     /// `stop()` 已调用（应用正在退出）。之后的重算、轮询与回调都直接返回，不再建面板或捕获会话。

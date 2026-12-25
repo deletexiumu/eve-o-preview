@@ -69,6 +69,7 @@ struct ImeFollowState: Sendable {
             // 全局监听的回调固定在主线程上。
             MainActor.assumeIsolated { self?.handle(event) }
         }
+        if mouseMonitor == nil { log.error("候选框跟随：鼠标监听没有建成，记不下单击的位置") }
         log.info("候选框跟随：开始")
     }
 
