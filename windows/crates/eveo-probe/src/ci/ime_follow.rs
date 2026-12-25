@@ -4,7 +4,7 @@
 // 类名是探针专用的前缀，由另一个进程（假客户端程序换个类名）创建。核对的是平台层的整条路径：
 // 前台判断、读鼠标、锚点、别的进程的窗口事件、跨进程移动。输入法本身的行为只能在真机上看。
 // 顺序：激活一个假客户端 → 在它中间单击 → 把假候选窗挪开 → 它应被移到单击位置旁边；
-// 再拖动一次 → 位置不变；切到别的窗口后再挪 → 不应被移动。
+// 从别处拖动一次 → 位置不变；换一个没有单击过的客户端 → 借用同样的相对位置；切到不是客户端的窗口后再挪 → 不应被移动。
 
 //! `eveo-probe ci` 的候选框跟随检查。
 
@@ -56,6 +56,7 @@ pub(super) fn check(fake: &Path, clients: &[EveClient], report: &mut Report) {
         candidate_prefix: CANDIDATE_CLASS.to_owned(),
         // 假候选窗没有阴影窗；前缀写成不会出现的类名。
         shadow_prefix: "EVEOProbe.Shadow.".to_owned(),
+        requires_ime_layout: false,
     };
     match ImeFollow::start(options) {
         Ok(follow) => {
@@ -96,8 +97,9 @@ fn follow_click(client: &EveClient, other: &EveClient, follow: &ImeFollow, repor
         }),
     );
 
-    // 拖动 60 像素：不算单击，候选框仍跟着上一次单击。
-    press_and_release(click, ScreenPoint::new(click.x + 60.0, click.y));
+    // 从另一处拖动 60 像素：不算单击，候选框仍跟着上一次单击。起点不同，误判成单击就会看出来。
+    let from = ScreenPoint::new(click.x - 120.0, click.y - 80.0);
+    press_and_release(from, ScreenPoint::new(from.x + 60.0, from.y));
     pump_for(SETTLE);
     let placed = nudge_candidate();
     report.check(
@@ -125,6 +127,21 @@ fn follow_click(client: &EveClient, other: &EveClient, follow: &ImeFollow, repor
         true,
         json!({"actual": placed.map(rect_json), "expected": borrowed.map(|p| [p.x, p.y])}),
     );
+
+    // 不是客户端的窗口在前台（借假候选窗自己：类名不同，不算客户端）：不许动任何窗口。
+    let outside = candidate().map(eveo_core::model::WindowId);
+    let left_client = outside.is_some_and(|id| activation::activate(id).succeeded());
+    pump_for(SETTLE);
+    let untouched = nudge_candidate();
+    report.check(
+        "客户端不在前台时不移动候选框",
+        left_client && near(untouched, Some(ScreenPoint::new(3.0, 3.0))),
+        true,
+        json!({"activated": left_client, "actual": untouched.map(rect_json)}),
+    );
+    // 后面的检查要求第二个假客户端不在前台，把第一个换回来。
+    let _ = activation::activate(client.id);
+    pump_for(SETTLE);
 }
 
 /// 按规则算出的候选框左上角。

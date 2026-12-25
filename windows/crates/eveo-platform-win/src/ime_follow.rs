@@ -35,7 +35,7 @@ use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::Input::Ime::ImmGetDefaultIMEWnd;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, GetKeyboardLayout, VK_LBUTTON, VK_RBUTTON,
+    GetAsyncKeyState, GetKeyboardLayout, GetKeyboardLayoutList, HKL, VK_LBUTTON, VK_RBUTTON,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CURSOR_SHOWING, CURSORINFO, DispatchMessageW, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
@@ -76,6 +76,8 @@ pub struct ImeFollowOptions {
     pub candidate_prefix: String,
     /// 阴影窗的类名前缀；比候选窗的前缀更长，先比较。
     pub shadow_prefix: String,
+    /// 只在装有中日韩键盘布局的电脑上工作。探针关掉它：CI 的机器上只有英文布局。
+    pub requires_ime_layout: bool,
 }
 
 impl Default for ImeFollowOptions {
@@ -86,6 +88,7 @@ impl Default for ImeFollowOptions {
             filter: ClientFilter::default(),
             candidate_prefix: "WeType.NativeCandidate.".to_owned(),
             shadow_prefix: "WeType.NativeCandidate.Decoration.".to_owned(),
+            requires_ime_layout: true,
         }
     }
 }
@@ -169,8 +172,10 @@ impl Drop for ImeFollow {
 enum Pending {
     /// 前台窗口变了。
     Foreground,
-    /// 输入法进程的某个窗口显示或移动了（句柄的数值）。
-    Candidate(usize),
+    /// 输入法进程的某个窗口显示了（句柄的数值）。
+    Shown(usize),
+    /// 输入法进程的某个窗口移动了（句柄的数值）。
+    Moved(usize),
 }
 
 thread_local! {
@@ -190,10 +195,10 @@ unsafe extern "system" fn on_event(
 ) {
     let pending = match event {
         EVENT_SYSTEM_FOREGROUND => Pending::Foreground,
-        // 只要顶层窗口本身的事件，光标、滚动条等对象的不要。
-        EVENT_OBJECT_SHOW | EVENT_OBJECT_LOCATIONCHANGE if id_object == OBJID_WINDOW.0 && id_child == 0 => {
-            Pending::Candidate(window.0 as usize)
-        }
+        // 只要窗口本身的事件，光标、滚动条等对象的不要。
+        _ if id_object != OBJID_WINDOW.0 || id_child != 0 => return,
+        EVENT_OBJECT_SHOW => Pending::Shown(window.0 as usize),
+        EVENT_OBJECT_LOCATIONCHANGE => Pending::Moved(window.0 as usize),
         _ => return,
     };
     let was_empty = PENDING.with(|p| {
@@ -244,20 +249,21 @@ fn run(
     };
     // SAFETY: 不绑窗口的线程定时器，WM_TIMER 投递到本线程的队列。
     let housekeeping = unsafe { SetTimer(None, 0, HOUSEKEEP_MS, None) };
+    // 消息队列与钩子都好了就报告，主线程不必等下面的第一次核对。
+    // SAFETY: 只读当前线程的编号。
+    let _ = ready.send(Ok(unsafe { GetCurrentThreadId() }));
     let mut follower = Follower::new(options, events);
     // 启动时客户端可能已经在前台。
     follower.housekeep();
-    // SAFETY: 只读当前线程的编号。
-    let _ = ready.send(Ok(unsafe { GetCurrentThreadId() }));
     loop {
         // SAFETY: msg 是局部变量；GetMessageW 在 WM_QUIT 时返回 0，出错时返回 -1。
         if unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 <= 0 {
             break;
         }
-        // 线程消息（hwnd 为空）由这里处理；其余（输入法给每个线程建的隐藏窗口等）照常分发。
+        // 线程消息（hwnd 为空）由这里处理；其余（系统组件在本线程建的隐藏窗口、定时器等）照常分发。
         match msg.message {
             WM_TIMER if msg.hwnd.is_invalid() && msg.wParam.0 == housekeeping => follower.housekeep(),
-            WM_TIMER if msg.hwnd.is_invalid() => follower.poll(),
+            WM_TIMER if msg.hwnd.is_invalid() && Some(msg.wParam.0) == follower.poll_timer => follower.poll(),
             WM_WAKE if msg.hwnd.is_invalid() => {}
             // SAFETY: msg 刚由 GetMessageW 填好。
             _ => unsafe {
@@ -353,16 +359,31 @@ impl Follower {
         if pending.iter().any(|p| matches!(p, Pending::Foreground)) {
             self.sync_foreground();
         }
-        let moved = self.candidate.as_ref().is_some_and(|c| {
-            let ours =
-                |raw: usize| raw == c.window.0 as usize || c.shadow.is_some_and(|s| raw == s.0 as usize);
-            pending
-                .iter()
-                .any(|p| matches!(p, Pending::Candidate(raw) if ours(*raw)))
-        });
-        if moved {
+        let mut wanted = false;
+        for event in pending {
+            match *event {
+                Pending::Foreground => {}
+                Pending::Shown(raw) | Pending::Moved(raw) if self.is_known(raw) => wanted = true,
+                // 输入法在同一个进程里重建了候选窗，或同类的另一个窗口显示了：重新认一遍，不等下一次定时核对。
+                Pending::Shown(raw)
+                    if class_name(HWND(raw as *mut _)).starts_with(&self.options.candidate_prefix) =>
+                {
+                    self.find_candidate();
+                    wanted = true;
+                }
+                Pending::Shown(_) | Pending::Moved(_) => {}
+            }
+        }
+        if wanted {
             self.place();
         }
+    }
+
+    /// 是不是已经认下的候选窗或阴影窗。
+    fn is_known(&self, raw: usize) -> bool {
+        self.candidate
+            .as_ref()
+            .is_some_and(|c| raw == c.window.0 as usize || c.shadow.is_some_and(|s| raw == s.0 as usize))
     }
 
     /// 按此刻的前台窗口更新状态。换到另一个客户端时补发「显示候选框」，离开客户端时停掉一切。
@@ -379,7 +400,7 @@ impl Follower {
         self.pressed = None;
         match client {
             Some(window) => {
-                self.start_polling();
+                self.update_polling();
                 self.refresh_candidate();
                 self.show(window);
                 let now = self.now();
@@ -389,6 +410,16 @@ impl Follower {
                 self.stop_polling();
                 self.rearm.clear();
             }
+        }
+    }
+
+    /// 客户端在前台、且电脑上装有中日韩键盘布局时读鼠标，否则不读：不用输入法的用户没有任何开销。
+    /// 看的是装了哪些布局，不是客户端此刻用哪个：先单击聊天框、再切到中文输入法是常见的顺序。
+    fn update_polling(&mut self) {
+        if self.foreground.is_some() && (!self.options.requires_ime_layout || has_ime_layout()) {
+            self.start_polling();
+        } else {
+            self.stop_polling();
         }
     }
 
@@ -460,6 +491,8 @@ impl Follower {
             self.show(window);
             let now = self.now();
             self.rearm.schedule(window_id(window), &CLICK_DELAYS, now);
+            // 候选框正显示着时，立即跟到新位置。
+            self.place();
         }
     }
 
@@ -520,14 +553,18 @@ impl Follower {
     fn housekeep(&mut self) {
         // 前台事件可能丢（例如锁屏期间）。
         self.sync_foreground();
-        self.refresh_candidate();
         // SAFETY: 只读；句柄无效时返回 false。
         let alive = |raw: usize| unsafe { IsWindow(Some(HWND(raw as *mut _))) }.as_bool();
         self.book.retain(|id| alive(id.0 as usize));
         self.reported_shown.retain(|&raw| alive(raw));
         self.reported_moved.retain(|&raw| alive(raw));
+        // 以下只在客户端位于前台时做，平时不枚举窗口。
         if let Some(window) = self.foreground {
+            self.update_polling();
+            self.refresh_candidate();
             self.show(window);
+            // 候选窗可能是刚认出来的；已经到位时什么也不会发生。
+            self.place();
         }
     }
 
@@ -541,13 +578,23 @@ impl Follower {
         {
             return;
         }
+        self.find_candidate();
+    }
+
+    /// 枚举顶层窗口，认出候选窗与阴影窗。同类的窗口不止一个时，优先取正显示着的。
+    fn find_candidate(&mut self) {
         let (mut window, mut shadow) = (None, None);
         for handle in all_windows() {
             let class = class_name(handle);
-            if class.starts_with(&self.options.shadow_prefix) {
-                shadow = shadow.or(Some(handle));
+            let slot = if class.starts_with(&self.options.shadow_prefix) {
+                &mut shadow
             } else if class.starts_with(&self.options.candidate_prefix) {
-                window = window.or(Some(handle));
+                &mut window
+            } else {
+                continue;
+            };
+            if slot.is_none_or(|kept| !is_visible(kept) && is_visible(handle)) {
+                *slot = Some(handle);
             }
         }
         let Some((window, pid)) = window.and_then(|w| Some((w, window_process(w)?))) else {
@@ -732,7 +779,8 @@ fn cursor() -> Option<Cursor> {
     unsafe { GetCursorInfo(&mut info) }.ok()?;
     Some(Cursor {
         point: ScreenPoint::new(f64::from(info.ptScreenPos.x), f64::from(info.ptScreenPos.y)),
-        visible: info.flags.0 & CURSOR_SHOWING.0 != 0,
+        // ShowCursor(FALSE) 清掉 CURSOR_SHOWING；SetCursor(NULL) 不清，只是没有指针图形。两种都算隐藏。
+        visible: info.flags.0 & CURSOR_SHOWING.0 != 0 && !info.hCursor.is_invalid(),
     })
 }
 
@@ -779,6 +827,17 @@ fn keyboard_language(window: HWND) -> u16 {
     // SAFETY: 只读；键盘布局句柄的低 16 位是语言。
     let layout = unsafe { GetKeyboardLayout(GetWindowThreadProcessId(window, None)) };
     (layout.0 as usize & 0xFFFF) as u16
+}
+
+/// 当前用户装的键盘布局里有没有中日韩的。
+fn has_ime_layout() -> bool {
+    let mut layouts = [HKL::default(); 64];
+    // SAFETY: 缓冲区在调用期间有效，长度由切片给出；返回写入的个数。
+    let count = unsafe { GetKeyboardLayoutList(Some(&mut layouts)) }.max(0) as usize;
+    layouts
+        .iter()
+        .take(count)
+        .any(|layout| uses_ime((layout.0 as usize & 0xFFFF) as u16))
 }
 
 /// 窗口的类名；窗口不存在时是空串。

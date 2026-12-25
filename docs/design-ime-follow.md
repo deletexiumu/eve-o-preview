@@ -11,7 +11,7 @@
 | I1 | macOS：EVE 的 `CcpContentView` 对 `firstRectForCharacterRange` 固定返回零矩形，输入法把候选框放在主屏左下角 | 反汇编 `_trinity_metal.so`；用返回值相同的测试窗口实测（2026-12-25，微信输入法 3.0.5） |
 | I2 | macOS：候选框是输入法进程自己的窗口。有辅助功能权限的进程可以设它的 `AXPosition`；收到 `AXWindowCreated` 时移一次，之后继续组字不会被放回。候选框先在左下角停留约 7 毫秒 | 同上；另在真实客户端里实测过一次（窗口模式、副屏） |
 | I2a | EVE 自己在光标处画正在输入的拼音，候选框要让出这一行 | 真实客户端的截图 |
-| I3 | Windows：EVE 吞掉 `WM_IME_SETCONTEXT`，TSF 桥接层以为游戏自己画候选框，所以不显示。向 EVE 的默认 IME 窗口补发 `WM_IME_SETCONTEXT(1, ISC_SHOWUIALL)` 后会显示 | 2026-11-28 的脚本与日志，已日常使用一个月 |
+| I3 | Windows：EVE 吞掉 `WM_IME_SETCONTEXT`，TSF 桥接层以为游戏自己画候选框，所以不显示。向 EVE 的默认 IME 窗口补发 `WM_IME_SETCONTEXT(1, 0x0F)`（`ISC_SHOWUIALLCANDIDATEWINDOW`，全部候选窗口）后会显示 | 2026-11-28 的脚本与日志，已日常使用一个月 |
 | I4 | Windows：EVE 不建系统光标，也不调 `ImmSetCompositionWindow`、`ImmSetCandidateWindow` | 同上 |
 | I5 | Windows：普通权限（完整性级别 0x2000、无 UIAccess）的进程可以移动微信输入法与微软拼音的候选窗 | 实测（2026-12-25） |
 | I6 | Windows：微信输入法每次按键把候选窗放回原处 1～2 次，所以每次事件都要重新移动 | 同上 |
@@ -79,10 +79,10 @@ y 夹到 [area.top + margin, area.bottom − height − margin]
 
 - **重入**：等待跨进程调用时，系统可能在本线程上重入 WinEvent 回调。回调只把事件放进队列，并给自己投递一条消息叫醒消息循环，由顶层处理；处理期间不持有队列的借用。
 - **前台**：`EVENT_SYSTEM_FOREGROUND` 钩子加每 2 秒核对。钩子**不跳过本进程**，切到自己的回复编辑窗口时才能立即停手。每次移动与补发之前都现读一次 `GetForegroundWindow`。类名与进程名符合 `ClientFilter` 才算客户端，结果按句柄与 PID 缓存。
-- **单击**：客户端在前台时每 10 毫秒读一次主键状态（`GetAsyncKeyState` 报告物理键，按 `SM_SWAPBUTTON` 选），不在前台时停掉定时器。不用 `WH_MOUSE_LL`，它会让全系统的鼠标事件都等本线程。不用「上次读取后按过」位，它会被别的调用方读走；短于一次间隔的单击可能漏掉。按着期间指针移开过、或由显示变为隐藏（转视角），就调 `cancel()`：游戏可以在松开时把指针放回原处，只比较按下与松开两点会误判成单击。
+- **单击**：客户端在前台、且电脑上装有中日韩键盘布局时，每 10 毫秒读一次主键状态（`GetAsyncKeyState` 报告物理键，按 `SM_SWAPBUTTON` 选），否则停掉定时器。看装了哪些布局而不是此刻用哪个，因为先单击聊天框、再切到中文是常见的顺序。不用 `WH_MOUSE_LL`，它会让全系统的鼠标事件都等本线程。不用「上次读取后按过」位，它会被别的调用方读走；短于一次间隔的单击可能漏掉。按着期间指针移开过、或由显示变为隐藏（转视角；`ShowCursor` 与 `SetCursor(NULL)` 两种都算），就调 `cancel()`：游戏可以在松开时把指针放回原处，只比较按下与松开两点会误判成单击。
 - **让候选框显示**（I3）：切到前台时立即发一次，再在 60、180、450 毫秒后各补一次；单击后立即与 60 毫秒后；前台期间每 2 秒一次。候选框已显示时跳过；3.4 节不成立时不发。用 `SendMessageTimeoutW(SMTO_ABORTIFHUNG, 100ms)`。
-- **候选窗**：按类名前缀识别。`WeType.NativeCandidate.Decoration.` 开头的是阴影窗，其余 `WeType.NativeCandidate.` 开头的是候选窗。每 2 秒找一次；进程变了就对新 PID 重装 `EVENT_OBJECT_SHOW`～`EVENT_OBJECT_LOCATIONCHANGE` 的进程外钩子。移动前核对句柄的 PID 与类名，防止句柄被复用。
-- **移动**：候选窗或阴影窗的显示、位置事件（只要 `OBJID_WINDOW`）到来，前台是客户端且 `resolve` 有结果时，用 `SetWindowPos` 加 `SWP_ASYNCWINDOWPOS` 移动两个窗口（不改大小、层级与激活状态）；异步是为了输入法卡住时不拖住本线程。阴影窗按两窗尺寸差的一半居中，不用实时位置差，否则会越漂越远。已在目标位置（误差 1 像素内）时不动，所以自己引起的事件不会循环。
+- **候选窗**：按类名前缀识别。`WeType.NativeCandidate.Decoration.` 开头的是阴影窗，其余 `WeType.NativeCandidate.` 开头的是候选窗；同类不止一个时取正显示着的。客户端在前台时每 2 秒核对一次，已挂上的进程里有新的候选窗显示时立即重认；进程变了就对新 PID 重装 `EVENT_OBJECT_SHOW`～`EVENT_OBJECT_LOCATIONCHANGE` 的进程外钩子。移动前核对句柄的 PID 与类名，防止句柄被复用。
+- **移动**：候选窗或阴影窗的显示、位置事件（只要 `OBJID_WINDOW`）到来，或刚记下新的单击时，前台是客户端且 `resolve` 有结果时，用 `SetWindowPos` 加 `SWP_ASYNCWINDOWPOS` 移动两个窗口（不改大小、层级与激活状态）；异步是为了输入法卡住时不拖住本线程。阴影窗按两窗尺寸差的一半居中，不用实时位置差，否则会越漂越远。已在目标位置（误差 1 像素内）时不动，所以自己引起的事件不会循环。
 - **防争抢**：1 秒内移动超过 240 次说明有别的程序也在移动它，停 5 秒再继续，记一条日志。
 - **日志**：线程只把事件放进通道，主线程的定时器取走后写日志：开始与停止、挂上候选窗进程、每个客户端第一次补发与第一次移动、争抢。不记输入的文字（本功能也读不到）。
 
