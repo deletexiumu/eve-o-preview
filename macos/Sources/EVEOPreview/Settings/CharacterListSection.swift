@@ -152,8 +152,9 @@ struct CharacterListSection: View {
     private func listGeometry(_ names: [String]) -> (top: Double, pitch: Double)? {
         for index in names.indices.dropLast() {
             guard let first = rowFrames[names[index]], let second = rowFrames[names[index + 1]] else { continue }
-            let pitch = second.midY - first.midY
-            if pitch > 0 { return (first.midY - pitch * (Double(index) + 0.5), pitch) }
+            // 先转成 Double：元组里的 CGFloat 不会自动转换，混着写编不过。
+            let middle = Double(first.midY), pitch = Double(second.midY) - middle
+            if pitch > 0 { return (middle - pitch * (Double(index) + 0.5), pitch) }
         }
         return nil
     }
