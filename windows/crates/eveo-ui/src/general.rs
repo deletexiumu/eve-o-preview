@@ -38,6 +38,7 @@ pub fn show_general(ui: &SettingsWindow, general: &GeneralSettings, log_path: &s
     model.set_language(index as i32);
     model.set_check_updates(general.check_for_updates);
     model.set_auto_install(general.auto_install_updates);
+    model.set_ime_follow(general.ime_follow);
     model.set_verbose_log(general.log_level == LogLevel::Debug);
     model.set_log_path(log_path.into());
     // 没有设置过限帧时按默认值显示（关闭、60 帧）。
@@ -147,6 +148,7 @@ pub fn read_general(ui: &SettingsWindow, general: &mut GeneralSettings) {
     }
     general.check_for_updates = model.get_check_updates();
     general.auto_install_updates = model.get_auto_install();
+    general.ime_follow = model.get_ime_follow();
     // 开关只在 info 与 debug 之间切换（同 macOS）：打开是 debug；关上时只把 debug 改回 info。
     if model.get_verbose_log() {
         general.log_level = LogLevel::Debug;

@@ -146,6 +146,32 @@ public struct HotkeyRegistrationFailure: Sendable, Equatable {
     @discardableResult func checkHealth() -> [HotkeyRegistrationFailure]
 }
 
+/// 输入法候选框跟随所需的当前状态（docs/design-ime-follow.md 第 5 节）。
+public struct ImeFollowContext: Sendable, Equatable {
+    /// 在线的客户端：主窗口 → 进程 PID。
+    public var clients: [WindowID: Int32]
+    /// 位于前台、且键盘输入交给它的客户端；前台是别的应用或本应用的窗口在接收键盘输入时为 nil。
+    public var frontmost: WindowID?
+    /// 当前全部屏幕，全局屏幕坐标。
+    public var screens: [ScreenInfo]
+
+    /// 用各字段建一个状态。
+    public init(clients: [WindowID: Int32], frontmost: WindowID?, screens: [ScreenInfo]) {
+        self.clients = clients
+        self.frontmost = frontmost
+        self.screens = screens
+    }
+}
+
+/// 输入法候选框的跟随。在 EVE 里打字时，把候选框移到最后一次单击的位置旁边。
+@MainActor public protocol ImeCandidateFollowing: AnyObject {
+    /// 按新的状态启动或更新；nil 表示停用（开关关掉、没有辅助功能权限或应用退出），立即移除全部监听。
+    ///
+    /// 协调器在前台、客户端、屏幕、权限或配置变化时调用，另外每个轮询周期调用一次，
+    /// 实现借此核对输入法进程，进程变了就重新监听。
+    func update(_ context: ImeFollowContext?)
+}
+
 /// 游戏日志的跟踪服务（反馈文档 7.2 节～7.4 节）。全部方法在主线程调用。
 @MainActor public protocol CombatLogMonitor: AnyObject {
     /// 一批受击事件，每个角色至多两条（伤害最大的一条与未命中各一条）。在主线程调用。

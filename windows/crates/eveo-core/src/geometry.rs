@@ -283,11 +283,8 @@ pub fn screen_containing(screens: &[ScreenInfo], point: ScreenPoint) -> Option<&
     screens.iter().find(|s| s.frame.contains(point))
 }
 
-/// 该点处配置尺寸的换算倍数：取包含该点的屏幕，点在所有屏幕之外时取最近的一块，没有屏幕时为 1。
-///
-/// 取最近的屏幕而不是直接用 1：保存的位置可能落在已拔掉的显示器上，缩略图随后会被拉回最近的屏幕，
-/// 尺寸应按那块屏幕换算，拉回后不会再变大小。
-pub fn size_scale_at(screens: &[ScreenInfo], point: ScreenPoint) -> f64 {
+/// 离该点最近的屏幕：包含它的屏幕优先，点在所有屏幕之外时取边缘离它最近的一块，没有屏幕时返回 `None`。
+pub fn nearest_screen(screens: &[ScreenInfo], point: ScreenPoint) -> Option<&ScreenInfo> {
     let squared = |s: &ScreenInfo| {
         let dx = (s.frame.min_x() - point.x)
             .max(0.0)
@@ -297,13 +294,19 @@ pub fn size_scale_at(screens: &[ScreenInfo], point: ScreenPoint) -> f64 {
             .max(point.y - s.frame.max_y());
         dx * dx + dy * dy
     };
-    screen_containing(screens, point)
-        .or_else(|| {
-            screens
-                .iter()
-                .reduce(|best, s| if squared(s) < squared(best) { s } else { best })
-        })
-        .map_or(1.0, |s| s.size_scale)
+    screen_containing(screens, point).or_else(|| {
+        screens
+            .iter()
+            .reduce(|best, s| if squared(s) < squared(best) { s } else { best })
+    })
+}
+
+/// 该点处配置尺寸的换算倍数：取离该点最近的屏幕（见 [`nearest_screen`]），没有屏幕时为 1。
+///
+/// 取最近的屏幕而不是直接用 1：保存的位置可能落在已拔掉的显示器上，缩略图随后会被拉回最近的屏幕，
+/// 尺寸应按那块屏幕换算，拉回后不会再变大小。
+pub fn size_scale_at(screens: &[ScreenInfo], point: ScreenPoint) -> f64 {
+    nearest_screen(screens, point).map_or(1.0, |s| s.size_scale)
 }
 
 #[cfg(test)]

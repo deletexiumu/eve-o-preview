@@ -99,7 +99,7 @@ EVEOPreviewCoreTests（swift-testing）── EVEOPreviewCore
 | 目标 | 职责 | 约束 |
 | --- | --- | --- |
 | `EVEOPreviewCore` | 数据模型、配置读写与迁移、标题解析、客户端登记、布局与吸附、循环顺序、热键解析与规划、可见性规则、缩略图规划器、游戏日志解析与提醒规则、只含值类型的平台协议 | 只 `import Foundation`，不引用 AppKit、CoreGraphics 类型、ScreenCaptureKit |
-| `EVEOPreviewPlatform` | 窗口枚举、捕获、窗口激活、热键注册（键盘与鼠标）、游戏日志跟踪、权限、前台应用观察、坐标换算 | 实现 Core 的协议；另外定义带 `IOSurface` 的捕获协议 |
+| `EVEOPreviewPlatform` | 窗口枚举、捕获、窗口激活、热键注册（键盘与鼠标）、游戏日志跟踪、输入法候选框跟随、权限、前台应用观察、坐标换算 | 实现 Core 的协议；另外定义带 `IOSurface` 的捕获协议 |
 | `EVEOPreview` | 应用生命周期、协调器、缩略图面板、菜单栏、设置窗口 | 只通过协议使用 Platform，由 `PlatformServices.makeLive()` 取得实现 |
 | `EVEOProbe` | 命令行探针，在真实客户端上验证 Platform | 不进发布包 |
 
@@ -173,6 +173,7 @@ Info.plist 里没有屏幕录制或辅助功能的用途说明键，系统弹窗
 - 辅助功能：`AXIsProcessTrusted()` 查询，授权后立即生效。权限页可见时每秒查询一次。
 - 第 1 行已实测，其余 3 行来自平台文档，由 V1 核实。
 - 鼠标按键热键依赖辅助功能权限；没有这项权限时键盘热键照常工作（反馈文档 6.6 节）。
+- 输入法候选框跟随依赖辅助功能权限：监听输入法进程的窗口，并设候选框的位置。没有这项权限时不工作，不另外提示（[设计文档](../design-ime-follow.md) 第 5 节）。
 - 战斗提醒读「文稿」下的游戏日志，受系统的「文件与文件夹」权限管。它只影响战斗提醒，不列入上表（反馈文档 7.9 节）。
 
 ### 4.5 手势
@@ -930,6 +931,7 @@ v1.1 起探针新增 `update` 子命令：`update feed [地址]`、`update verif
 | `EVEOProbe capture <windowID> <秒数>` | 起一条流，打印每秒的帧数与各状态的计数，结束时把最后一帧存成 PNG |
 | `EVEOProbe hotkey` | 注册 `ctrl+shift+F13` 与 `opt+F13`，打印触发记录 |
 | `EVEOProbe mousetap [秒数]` | 建鼠标事件监听，打印中键与侧键事件的按钮号与修饰键（反馈文档 6.9 节） |
+| `EVEOProbe imefollow <pid> <windowID> [秒数]` | 对指定窗口运行输入法候选框跟随，打印日志（[设计文档](../design-ime-follow.md) 第 5 节） |
 | `EVEOProbe gamelog [目录]` | 打印游戏日志目录的解析统计，可跟踪新增内容（反馈文档 7.12 节） |
 
 ## 7 App 设计
@@ -959,6 +961,7 @@ v1.1 起启动顺序加入日志初始化、会话标记、状态文件与更新
 | `combatEventsArrived(_:)` | `CombatLogMonitor`；按规则写 `session.combatAlerts`（反馈文档 7.7 节） |
 | `frontmostDidChange()`、`permissionsDidChange(old:new:)` | 前台或权限变化后，把状态推给 `HotkeyRegistrar`（反馈文档 6.7 节） |
 | `checkHotkeyHealth()` | 巡检循环（间隔 `general.pollIntervalMs`，与 `pollTick()` 分开）与 `HotkeyRegistrar.onStateChange`；重读权限，再调 `checkHealth()`（反馈文档 6.7 节） |
+| `updateImeFollow()` | 前台、客户端、屏幕、权限、配置与回复编辑窗口变化后，把状态推给 `ImeCandidateFollowing`（[设计文档](../design-ime-follow.md) 第 5 节） |
 | `languageSettingDidChange(old:new:)` | `general.language` 变化后切换界面语言（反馈文档 5.4 节） |
 
 协调器在前台从客户端或本应用变成其他应用的那一刻，把 `session.lastEVEContextAt` 设为当前时刻（在 `refreshFrontmost()` 里检测这次转变），隐藏延迟从那一刻算起。前台仍是客户端或本应用时也持续更新它。2026-11-20 按审查意见改为在转变时记录，原做法会让实际延迟缩短最多一个轮询周期。
@@ -1054,6 +1057,7 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 | `Switching/CycleEngine.swift` | 循环顺序 |
 | `Hotkeys/Hotkey.swift`、`Hotkeys/KeyCodeTable.swift`、`Hotkeys/HotkeyPlanner.swift` | 5.5 节 |
 | `Planning/PlannerModels.swift`、`Planning/VisibilityRules.swift`、`Planning/ThumbnailPlanner.swift` | 5.6 节 |
+| `ImeFollow/ImeAnchorBook.swift`、`ImePlacement.swift`、`ImeDragTracker.swift` | 输入法候选框的锚点、摆放与拖动判定（[设计文档](../design-ime-follow.md) 第 3、5 节） |
 | `Support/HexColor.swift`、`Support/RetryPolicy.swift` | 颜色解析、重试延迟 |
 
 `Tests/EVEOPreviewCoreTests/`（WP-A）：每个被测文件对应一个 `<名称>Tests.swift`，另有 `Fixtures.swift` 存放样例数据（含 E6 的真实窗口列表）。
@@ -1071,6 +1075,7 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 | `Workspace/SystemWorkspaceObserver.swift` | 6.6 节的前台与屏幕 |
 | `Permissions/SystemPermissionService.swift` | 6.6 节的权限 |
 | `Hotkeys/CarbonHotkeyRegistrar.swift` | 6.5 节 |
+| `ImeFollow/ImeCandidateFollower.swift`、`ImeCandidateMover.swift` | 输入法候选框跟随：主线程上的单击监听与启停，专用线程上的窗口监听与移动 |
 | `Capture/CaptureTypes.swift` | `CapturedFrame`、`CaptureService` |
 | `Capture/SCKCaptureService.swift` | `reconcile`、会话表、宽限期与防抖 |
 | `Capture/WindowCaptureSession.swift` | 单条流的建立、更新、停止、重试 |

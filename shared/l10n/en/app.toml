@@ -142,6 +142,8 @@ followSystem = "Follow System"
 machineTranslationNote = "Some translations are machine-generated. Corrections are welcome."
 showDockIcon = "Show icon in Dock"
 showDockIconHelp = "When off, EVE-O Preview shows only its menu bar icon."
+imeFollow = "Move the input method window next to where you type"
+imeFollowHelp = { macos = "When you type in EVE with an input method (IME), the candidate window appears next to the spot you last clicked in that client. Opening a text box with the keyboard doesn't update the spot.", windows = "When you type in EVE with an input method (IME), the candidate window appears next to the spot you last clicked in that client. Opening a text box with the keyboard doesn't update the spot. On Windows, only WeChat Input (WeType) is supported so far." }
 launchAtLogin = "Start when I sign in to Windows"
 launchAtLoginHelp = "EVE-O Preview starts in the notification area without opening Settings."
 launchAtLoginDisabledBySystem = "Disabled in Task Manager under Startup apps. Turning this on enables it again."

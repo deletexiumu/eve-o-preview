@@ -241,6 +241,10 @@ protocol SettingsStrings: Sendable {
     var showDockIcon: String { get }
     /// 开关下方的说明。
     var showDockIconHelp: String { get }
+    /// 「通用」页：输入法候选框跟随输入位置的开关。
+    var imeFollow: String { get }
+    /// 开关下方的说明：候选框移到最后一次单击的位置旁边；用键盘打开输入框时位置不更新。
+    var imeFollowHelp: String { get }
 
     // MARK: 权限页
     /// 页标题下的说明：两项权限在系统设置的哪里授予。

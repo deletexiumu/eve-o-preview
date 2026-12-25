@@ -139,6 +139,8 @@ struct SettingsStringsEN: SettingsStrings {
     var machineTranslationNote: String { "Some translations are machine-generated. Corrections are welcome." }
     var showDockIcon: String { "Show icon in Dock" }
     var showDockIconHelp: String { "When off, EVE-O Preview shows only its menu bar icon." }
+    var imeFollow: String { "Move the input method window next to where you type" }
+    var imeFollowHelp: String { "When you type in EVE with an input method (IME), the candidate window appears next to the spot you last clicked in that client. Opening a text box with the keyboard doesn't update the spot." }
     // MARK: 权限页
     var permissionsSubtitle: String { "Both permissions are granted in System Settings > Privacy & Security." }
     var screenRecording: String { "Screen Recording" }

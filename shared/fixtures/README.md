@@ -9,6 +9,7 @@ macOS 与 Windows 两份 Core 用同一批用例对齐行为（[架构文档 5.4
 | [cycle](cycle/README.md) | 循环组与登录客户端的下一个目标 | 同上 | 同上 |
 | [character-order](character-order/README.md) | 角色列表的手动顺序：显示、移动、拖动时的落点 | `SharedCharacterOrderFixtureTests.swift` | `eveo-core/tests/shared_character_order.rs` |
 | [clients](clients/README.md) | 一批候选窗口 → 每个进程的主窗口 | 同上 | 同上 |
+| [ime-follow](ime-follow/README.md) | 输入法候选框跟随：单击与拖动的判定、锚点的取用、摆放的范围与位置 | `SharedImeFollowFixtureTests.swift` | `eveo-core/tests/shared_ime_follow.rs` |
 | [layout](layout/README.md) | 吸附、边缘判断、尺寸夹取、拉回屏幕、基准位置、放大与裁剪 | `SharedLayoutFixtureTests.swift` | `eveo-core/tests/shared_layout.rs` |
 | [config](config/README.md) | 配置文件 → 迁移、校验后的配置与改正的字段 | `SharedConfigFixtureTests.swift` | `eveo-core/tests/shared_config.rs` |
 | [hotkey](hotkey/README.md) | 热键字符串的解析、规划（去重与拒绝）、鼠标热键的匹配、一次性默认值 | `SharedHotkeyFixtureTests.swift` | `eveo-core/tests/shared_hotkey.rs` |

@@ -194,6 +194,7 @@ macOS 的协调器在 App 里，没有单元测试。Windows 版把协调器的�
 | --- | --- | --- |
 | 主线程 | Slint 的事件循环（底层是 winit 的 Win32 消息循环）、全部原生窗口的窗口过程、`RegisterHotKey`、`SetWinEventHook` 的回调、托盘、协调器状态、规划器 | 同一线程上的原生窗口消息由 winit 的循环一并分发。所有状态只在这里改，没有锁 |
 | 鼠标钩子线程 | `WH_MOUSE_LL` 与它自己的消息循环 | 回调里只查一张用锁保护的绑定表，命中后 `PostMessageW` 到主线程。回调要在系统规定的时限内返回，否则钩子会被系统悄悄摘掉 |
+| 候选框跟随线程 | `eveo-ime-follow`：前台与输入法窗口的 `SetWinEventHook`、读鼠标主键的定时器与它自己的消息循环 | 输入法每次按键都把候选窗放回原处，要在毫秒级内移走，不能等界面绘制。回调只入队，在消息循环顶层处理；要记日志的事经通道交给主线程 |
 | 日志线程 | 战斗日志与聊天日志的轮询读取、分帧、解码 | 对应 macOS 的 `CombatLogTailer` 串行队列。解析出的事件发到主线程 |
 | 网络线程 | 单线程 tokio 运行时：ESI 人名查询、翻译请求、更新检查与下载、哈希 | 结果发回主线程 |
 | 文件日志 | 用锁保护的写入器，任意线程可写 | 对应 macOS 的 `FileLogSink` |
@@ -363,6 +364,10 @@ macOS 的协调器在 App 里，没有单元测试。Windows 版把协调器的�
 | 权限 | NVIDIA 真机核对过（2026-11-24）：普通权限（Medium 完整性）就能写，不需要管理员。三家都处理「要管理员权限」（NVAPI -137、IGCL `INSUFFICIENT_PERMISSIONS`）并在说明里提示 |
 | 排查 | NVIDIA 用 `eveo-probe nvidia`；AMD、Intel 在 PowerShell 里运行 `& "EVE-O Preview.exe" --frame-cap-helper off \| Out-String` 看报告（off 只检测与还原，不会打开限帧） |
 | 代码 | 规则 `eveo_core::frame_cap`（含 `value` 子模块），调度与一次同步 `eveo_app_core::frame_cap`，驱动读写 `eveo_platform_win::{nvidia, amd, intel}`，子进程 `eveo-app` 的 `frame_cap_helper` |
+
+### 4.13 输入法候选框跟随
+
+EVE 不告诉系统光标在哪，也不让系统显示候选框。「通用」页的开关打开时（默认开），`eveo_platform_win::ime_follow` 让候选框显示，并把它移到用户最后一次单击的位置旁边。原因、规则、线程与测试见[输入法候选框跟随的设计](../design-ime-follow.md)，规则在 `eveo_core::ime_follow`，与 macOS 共用 `shared/fixtures/ime-follow` 的用例。
 
 ## 5 与 macOS 的共享策略
 

@@ -139,6 +139,8 @@ struct SettingsStringsJA: SettingsStrings {
     var machineTranslationNote: String { "一部の翻訳は機械翻訳です。修正のご指摘を歓迎します。" }
     var showDockIcon: String { "Dock にアイコンを表示" }
     var showDockIconHelp: String { "オフにすると、メニューバーのアイコンだけが表示されます。" }
+    var imeFollow: String { "入力候補ウィンドウを入力位置に合わせる" }
+    var imeFollowHelp: String { "EVE で IME を使って入力するとき、候補ウィンドウをそのクライアントで最後にクリックした場所の近くに表示します。キーボードで入力欄を開いた場合、位置は更新されません。" }
     // MARK: 权限页
     var permissionsSubtitle: String { "どちらの権限も「システム設定」>「プライバシーとセキュリティ」で許可します。" }
     var screenRecording: String { "画面収録" }

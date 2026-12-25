@@ -77,9 +77,10 @@ struct ConfigCodableTests {
         #expect(Set(object.keys) == ["schemaVersion", "activeProfileID", "profiles", "general"])
         let general = try #require(object["general"] as? [String: Any])
         // eveLogDirectory 为 nil 时不写进 JSON。v1.1 加了 4 个键（v1.1 设计 3.1 节、第 19 节），
-        // 预警与翻译加了 translationEndpoint（docs/macos/design-intel-translate.md 3.1 节）。
+        // 预警与翻译加了 translationEndpoint（docs/macos/design-intel-translate.md 3.1 节），
+        // 候选框跟随加了 imeFollow（docs/design-ime-follow.md）。
         let v11Keys: Set<String> = ["checkForUpdates", "autoInstallUpdates", "logLevel", "showDockIcon",
-                                    "translationEndpoint"]
+                                    "translationEndpoint", "imeFollow"]
         #expect(Set(general.keys) == Set(["pollIntervalMs", "onboardingCompleted", "language"]).union(v11Keys))
         var withDirectory = AppConfig.makeDefault()
         withDirectory.general.eveLogDirectory = "~/EVE/logs"

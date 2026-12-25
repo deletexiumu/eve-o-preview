@@ -107,7 +107,7 @@ public enum LayoutResolver {
             }
         }
         let center = rect.center
-        let nearest = screens.min { distance(from: center, to: $0.frame) < distance(from: center, to: $1.frame) }
+        let nearest = screens.min { $0.frame.distance(to: center) < $1.frame.distance(to: center) }
         guard let target = nearest else { return rect }
         let area = target.visibleFrame.isEmpty ? target.frame : target.visibleFrame
         let x = clamp(rect.x, area.minX, area.maxX - rect.width)
@@ -138,13 +138,6 @@ public enum LayoutResolver {
         }
         // 屏幕已排满（或缩略图比屏幕大）：叠放在第一个格子，用户可再拖开。
         return first
-    }
-
-    /// 点到矩形的距离；点在矩形内时为 0。
-    private static func distance(from point: ScreenPoint, to rect: ScreenRect) -> Double {
-        let dx = max(rect.minX - point.x, 0, point.x - rect.maxX)
-        let dy = max(rect.minY - point.y, 0, point.y - rect.maxY)
-        return (dx * dx + dy * dy).squareRoot()
     }
 
     /// 夹到 [lower, upper]；upper 小于 lower 时以 lower 为准。

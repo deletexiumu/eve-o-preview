@@ -27,6 +27,7 @@ extension AppCoordinator {
         } else {
             translation.beginReply(lineID: nil)
         }
+        replyEditingMayHaveChanged()
     }
 
     /// 回复输入条、卡片或编辑窗口的动作：交给翻译控制器（6.2 节的接口）。预警浮窗没有这些动作。
@@ -44,6 +45,7 @@ extension AppCoordinator {
         case .retry: translation.retryReply()
         case .dismiss: translation.dismissReply()
         }
+        replyEditingMayHaveChanged()
     }
 
     /// 点了回复输入条的语言按钮：在按钮下方弹语言菜单（7.4 节），选中后写进配置。

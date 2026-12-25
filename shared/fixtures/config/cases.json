@@ -16,6 +16,7 @@
           "general": {
             "autoInstallUpdates": true,
             "checkForUpdates": true,
+            "imeFollow": true,
             "language": "en",
             "logLevel": "info",
             "onboardingCompleted": false,

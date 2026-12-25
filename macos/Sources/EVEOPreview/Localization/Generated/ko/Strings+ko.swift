@@ -139,6 +139,8 @@ struct SettingsStringsKO: SettingsStrings {
     var machineTranslationNote: String { "일부 번역은 기계 번역입니다. 수정 제안을 환영합니다." }
     var showDockIcon: String { "Dock에 아이콘 표시" }
     var showDockIconHelp: String { "끄면 메뉴 막대 아이콘만 표시됩니다." }
+    var imeFollow: String { "입력기 후보 창을 입력 위치로 이동" }
+    var imeFollowHelp: String { "EVE에서 입력기(IME)로 입력할 때 후보 창을 해당 클라이언트에서 마지막으로 클릭한 위치 옆에 표시합니다. 키보드로 입력란을 열면 위치가 갱신되지 않습니다." }
     // MARK: 权限页
     var permissionsSubtitle: String { "두 권한 모두 ‘시스템 설정 > 개인정보 보호 및 보안’에서 허용합니다." }
     var screenRecording: String { "화면 기록" }

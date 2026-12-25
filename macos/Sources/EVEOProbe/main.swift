@@ -13,6 +13,7 @@
 //   reconcile <windowID>                   按脚本走一遍对账：改规格、隐藏到停流、恢复、窗口消失
 //   hotkey [秒数]                          注册 ctrl+shift+F13 与 opt+F13，打印触发记录（默认 15 秒）
 //   mousetap [秒数] [--swallow 按钮号]      建鼠标事件监听，打印中键与侧键事件（反馈文档 6.9 节，MouseTapProbe.swift）
+//   imefollow <pid> <windowID> [秒数]       对指定窗口运行候选框跟随（docs/design-ime-follow.md，ImeFollowProbe.swift）
 //   gamelog [目录] [--follow 秒数]          游戏日志目录的解析统计，可跟踪新增内容（反馈文档 7.12 节，GameLogProbe.swift）
 //   update feed [地址] | verify <新应用> <基准应用> | prepare <地址>
 //                                          更新的检查、签名核对与下载（v1.1 设计 9.6 节，UpdateProbe.swift）
@@ -48,6 +49,7 @@ import EVEOPreviewPlatform
         case "reconcile": return await CaptureProbe.reconcileScript(rest)
         case "hotkey": return await hotkey(rest)
         case "mousetap": return await MouseTapProbe.run(rest)
+        case "imefollow": return await ImeFollowProbe.run(rest)
         case "gamelog": return await GameLogProbe.run(rest)
         case "update": return await UpdateProbe.run(rest)
         case "staticdata": return await StaticDataProbe.run(rest)
@@ -64,7 +66,7 @@ import EVEOPreviewPlatform
         用法：EVEOProbe list | activate <pid> [--only appkit,ax,private] | bench <轮数> [--only …]
               | minimize <pid> [保持秒数] | capture <windowID> <秒数> --out 路径 [--width 像素] [--fps 帧率] [--watchdog]
               | reconcile <windowID> | hotkey [秒数] | mousetap [秒数] [--swallow 按钮号]
-              | gamelog [目录] [--follow 秒数]
+              | imefollow <pid> <windowID> [秒数] | gamelog [目录] [--follow 秒数]
               | update feed [地址] | update verify <新应用> <基准应用> | update prepare <地址>
               | staticdata | chatlog [目录] [--follow 秒数] | intel [目录]
               | translate [--provider 编号] [--model 模型] [--base-url 地址] [--target 语言]

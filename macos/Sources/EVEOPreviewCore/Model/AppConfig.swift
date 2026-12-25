@@ -95,6 +95,8 @@ public struct GeneralSettings: Sendable, Equatable, Codable {
     public var logLevel: LogLevel
     /// 是否在 Dock 里显示图标。v1.1 新增，默认 true；为 false 时只有菜单栏图标（设计第 19 节）。
     public var showDockIcon: Bool
+    /// 在 EVE 里打字时，把输入法候选框移到最后一次单击的位置旁边。默认 true（docs/design-ime-follow.md）。
+    public var imeFollow: Bool
     /// 聊天翻译的模型服务：预设、地址与模型名。对全部配置方案生效（docs/macos/design-intel-translate.md 3.1 节）。
     public var translationEndpoint: TranslationEndpointSettings
 
@@ -102,7 +104,7 @@ public struct GeneralSettings: Sendable, Equatable, Codable {
     public init(pollIntervalMs: Int = 1000, onboardingCompleted: Bool = false,
                 language: LanguagePreference = .en, eveLogDirectory: String? = nil,
                 checkForUpdates: Bool = true, autoInstallUpdates: Bool = true, logLevel: LogLevel = .info,
-                showDockIcon: Bool = true,
+                showDockIcon: Bool = true, imeFollow: Bool = true,
                 translationEndpoint: TranslationEndpointSettings = TranslationEndpointSettings()) {
         self.pollIntervalMs = pollIntervalMs
         self.onboardingCompleted = onboardingCompleted
@@ -112,6 +114,7 @@ public struct GeneralSettings: Sendable, Equatable, Codable {
         self.autoInstallUpdates = autoInstallUpdates
         self.logLevel = logLevel
         self.showDockIcon = showDockIcon
+        self.imeFollow = imeFollow
         self.translationEndpoint = translationEndpoint
     }
 
@@ -128,6 +131,7 @@ public struct GeneralSettings: Sendable, Equatable, Codable {
         autoInstallUpdates = try c.decodeIfPresent(Bool.self, forKey: .autoInstallUpdates) ?? d.autoInstallUpdates
         logLevel = LenientDecoding.value(LogLevel.self, in: c, forKey: .logLevel, default: d.logLevel)
         showDockIcon = try c.decodeIfPresent(Bool.self, forKey: .showDockIcon) ?? d.showDockIcon
+        imeFollow = try c.decodeIfPresent(Bool.self, forKey: .imeFollow) ?? d.imeFollow
         translationEndpoint = try c.decodeIfPresent(TranslationEndpointSettings.self, forKey: .translationEndpoint)
             ?? d.translationEndpoint
     }

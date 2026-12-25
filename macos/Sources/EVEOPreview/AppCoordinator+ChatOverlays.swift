@@ -63,6 +63,8 @@ extension AppCoordinator {
 
     /// 某个浮窗的内容变了：可见时交给面板，不可见时不做任何事。
     private func chatContentChanged(_ kind: OverlayKind) {
+        // 自动复制后收起、右键「回复这一条」不经过 overlayReplyAction，编辑状态的变化在这里发现。
+        if kind == .translation { replyEditingMayHaveChanged() }
         guard !isStopped, overlayManager.visibleKinds().contains(kind) else { return }
         overlayManager.setContent(chat.content(for: kind), for: kind)
     }

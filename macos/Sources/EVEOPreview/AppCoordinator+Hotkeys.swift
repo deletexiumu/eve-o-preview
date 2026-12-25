@@ -32,6 +32,7 @@ extension AppCoordinator {
         guard old.accessibility != new.accessibility else { return }
         log.info("辅助功能权限变成 \(new.accessibility)，重新注册热键")
         reregisterHotkeys()
+        updateImeFollow()
     }
 
     /// 巡检热键后端：先重读权限（辅助功能权限变了会重新注册），再让注册器检查鼠标事件监听。

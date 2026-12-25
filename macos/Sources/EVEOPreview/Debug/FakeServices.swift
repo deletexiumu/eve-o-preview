@@ -47,7 +47,21 @@ enum FakeServices {
             translationTransport: FakeTranslationTransport(), secrets: InMemorySecretStore(),
             translationCache: InMemoryTranslationCacheStore(),
             pilotNames: FakePilotNameResolver(),
-            pilotNameCache: InMemoryPilotNameCacheStore())
+            pilotNameCache: InMemoryPilotNameCacheStore(),
+            imeFollower: FakeImeCandidateFollower())
+    }
+}
+
+/// 假的候选框跟随：假客户端没有真实窗口，不监听鼠标与输入法，只在启停时记日志。
+@MainActor
+final class FakeImeCandidateFollower: ImeCandidateFollowing {
+    /// 是否在运行。
+    private var isRunning = false
+
+    func update(_ context: ImeFollowContext?) {
+        guard isRunning != (context != nil) else { return }
+        isRunning = context != nil
+        AppLog.logger("Fake").info("假的候选框跟随：\(self.isRunning ? "开始" : "停止", privacy: .public)")
     }
 }
 
