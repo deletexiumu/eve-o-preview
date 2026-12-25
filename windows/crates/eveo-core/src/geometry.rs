@@ -46,7 +46,7 @@ impl ScreenSize {
 
     /// 宽高比（宽 ÷ 高）。高度不大于 0 时返回 `None`，避免除零。
     pub fn aspect_ratio(&self) -> Option<f64> {
-        (self.height > 0.0).then(|| self.width / self.height)
+        (self.height > 0.0).then_some(self.width / self.height)
     }
 }
 
