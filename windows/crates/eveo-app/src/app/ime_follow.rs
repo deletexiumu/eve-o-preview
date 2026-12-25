@@ -57,7 +57,10 @@ impl App {
                     window,
                     delivered: false,
                 } => {
-                    LOG.error(format_args!("客户端 {:#x}：显示候选框的消息没有送达", window.0));
+                    LOG.error(format_args!(
+                        "客户端 {:#x}：显示候选框的消息没有送达，稍后自动重发",
+                        window.0
+                    ));
                 }
                 ImeFollowEvent::Moved { window } => {
                     LOG.info(format_args!("客户端 {:#x}：候选框已移到单击的位置旁边", window.0));

@@ -23,7 +23,7 @@ const SHIFT_LEFT: f64 = 16.0;
 /// 放在下方时，候选框上边与锚点的距离：让出 EVE 画拼音的那一行。
 const GAP_BELOW: f64 = 26.0;
 /// 翻到上方时，候选框下边与锚点的距离。
-const GAP_ABOVE: f64 = 38.0;
+const GAP_ABOVE: f64 = 65.0;
 /// 窗口盖满显示器的判定误差。
 const COVER_TOLERANCE: f64 = 1.0;
 

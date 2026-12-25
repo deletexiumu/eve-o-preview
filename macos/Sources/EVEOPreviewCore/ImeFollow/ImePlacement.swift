@@ -15,8 +15,8 @@ public enum ImePlacement {
     static let shiftLeft: Double = 16
     /// 放在下方时，候选框上边与锚点的距离：让出 EVE 画拼音的那一行。
     static let gapBelow: Double = 26
-    /// 翻到上方时，候选框下边与锚点的距离。
-    static let gapAbove: Double = 38
+    /// 翻到上方时，候选框下边与锚点的距离。单击的可能是输入框底边，那时 EVE 画的拼音在锚点上方，要让出它。
+    static let gapAbove: Double = 65
     /// 窗口盖满显示器的判定误差。
     static let coverTolerance: Double = 1
     /// 算作「落在主屏左下角」的最大左边距。

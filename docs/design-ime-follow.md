@@ -15,6 +15,7 @@
 | I3 | Windows：EVE 吞掉 `WM_IME_SETCONTEXT`，TSF 桥接层以为游戏自己画候选框，所以不显示。向 EVE 的默认 IME 窗口补发 `WM_IME_SETCONTEXT(1, 0x0F)`（`ISC_SHOWUIALLCANDIDATEWINDOW`，全部候选窗口）后会显示 | 2026-11-28 的脚本与日志，已日常使用一个月 |
 | I4 | Windows：EVE 不建系统光标，也不调 `ImmSetCompositionWindow`、`ImmSetCandidateWindow` | 同上 |
 | I5 | Windows：普通权限（完整性级别 0x2000、无 UIAccess）的进程可以移动微信输入法与微软拼音的候选窗 | 实测（2026-12-25） |
+| I5a | Windows 真实客户端（微信输入法，2026-12-25）：补发后候选框显示并能跟随，画面与输入没有异常。单击输入框底边时，拼音画在单击点上方，上翻 38 像素会盖住它，所以取 65。左键转视角时指针一直显示、坐标跟着变，按位移就能认出 | 实测 |
 | I6 | Windows：微信输入法每次按键把候选窗放回原处 1～2 次，所以每次事件都要重新移动 | 同上 |
 
 两端都读不到 EVE 真正的输入光标。读游戏内存或注入代码可以做到，但违反本项目的原则，不做。
@@ -64,7 +65,7 @@ margin = 8 × scale
 x = anchor.x − 16 × scale，夹到 [area.left + margin, area.right − width − margin]
 y = anchor.y + 26 × scale                       // 放在输入行下方
 若 y + height > area.bottom − margin：
-    y = anchor.y − height − 38 × scale          // 翻到上方，给 EVE 画的组字文字留出地方
+    y = anchor.y − height − 65 × scale          // 翻到上方；单击输入框底边时，EVE 画的拼音在锚点上方，要让出它
 y 夹到 [area.top + margin, area.bottom − height − margin]
 ```
 
@@ -85,7 +86,7 @@ y 夹到 [area.top + margin, area.bottom − height − margin]
 - **候选窗**：按类名前缀识别。`WeType.NativeCandidate.Decoration.` 开头的是阴影窗，其余 `WeType.NativeCandidate.` 开头的是候选窗；同类不止一个时取正显示着的。客户端在前台时每 2 秒核对一次，已挂上的进程里有新的候选窗显示时立即重认；进程变了就对新 PID 重装 `EVENT_OBJECT_SHOW`～`EVENT_OBJECT_LOCATIONCHANGE` 的进程外钩子。移动前核对句柄的 PID 与类名，防止句柄被复用。
 - **移动**：候选窗或阴影窗的显示、位置事件（只要 `OBJID_WINDOW`）到来，或刚记下新的单击时，前台是客户端且 `resolve` 有结果时，用 `SetWindowPos` 加 `SWP_ASYNCWINDOWPOS` 移动两个窗口（不改大小、层级与激活状态）；异步是为了输入法卡住时不拖住本线程。阴影窗按两窗尺寸差的一半居中，不用实时位置差，否则会越漂越远。已在目标位置（误差 1 像素内）时不动，所以自己引起的事件不会循环。
 - **防争抢**：1 秒内移动超过 240 次说明有别的程序也在移动它，停 5 秒再继续，记一条日志。
-- **日志**：线程只把事件放进通道，主线程的定时器取走后写日志：开始与停止、挂上候选窗进程、每个客户端第一次补发与第一次移动、争抢。不记输入的文字（本功能也读不到）。
+- **日志**：线程只把事件放进通道，主线程的定时器取走后写日志：开始与停止、挂上候选窗进程、每个客户端第一次补发（没送达的话，加上之后第一次送达）与第一次移动、争抢。不记输入的文字（本功能也读不到）。
 
 客户端以管理员运行而本工具不是时，系统会拦下消息。「环境检查」页已有对应提示，不另加。
 

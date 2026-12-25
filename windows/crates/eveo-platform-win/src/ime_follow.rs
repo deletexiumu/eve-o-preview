@@ -101,7 +101,7 @@ pub enum ImeFollowEvent {
         /// 输入法进程的 PID。
         pid: u32,
     },
-    /// 第一次向这个客户端补发「显示候选框」。
+    /// 第一次向这个客户端补发「显示候选框」；那次没送达的话，之后第一次送达时再报告一次。
     Shown {
         /// 客户端窗口。
         window: WindowId,
@@ -319,8 +319,9 @@ struct Follower {
     rearm: RearmSchedule,
     guard: MoveGuard,
     candidate: Option<Candidate>,
-    /// 已经报告过「第一次补发」「第一次移动」的客户端。
-    reported_shown: HashSet<usize>,
+    /// 已经报告过「补发」的客户端，值是最近一次报告的是否送达。
+    reported_shown: HashMap<usize, bool>,
+    /// 已经报告过「第一次移动」的客户端。
     reported_moved: HashSet<usize>,
 }
 
@@ -340,7 +341,7 @@ impl Follower {
             rearm: RearmSchedule::default(),
             guard: MoveGuard::default(),
             candidate: None,
-            reported_shown: HashSet::new(),
+            reported_shown: HashMap::new(),
             reported_moved: HashSet::new(),
         }
     }
@@ -558,10 +559,14 @@ impl Follower {
                 None,
             )
         };
-        if self.reported_shown.insert(window.0 as usize) {
+        // 第一次的结果要报告；客户端加载时会没空应答，之后重发成功的也报告一次，免得日志里只有失败。
+        let delivered = result.0 != 0;
+        let before = self.reported_shown.get(&(window.0 as usize)).copied();
+        if before.is_none() || (before == Some(false) && delivered) {
+            self.reported_shown.insert(window.0 as usize, delivered);
             self.report(ImeFollowEvent::Shown {
                 window: window_id(window),
-                delivered: result.0 != 0,
+                delivered,
             });
         }
     }
@@ -575,7 +580,7 @@ impl Follower {
         // SAFETY: 只读；句柄无效时返回 false。
         let alive = |raw: usize| unsafe { IsWindow(Some(HWND(raw as *mut _))) }.as_bool();
         self.book.retain(|id| alive(id.0 as usize));
-        self.reported_shown.retain(|&raw| alive(raw));
+        self.reported_shown.retain(|&raw, _| alive(raw));
         self.reported_moved.retain(|&raw| alive(raw));
         // 以下只在客户端位于前台时做，平时不枚举窗口。
         if let Some(window) = self.foreground {
