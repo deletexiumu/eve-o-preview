@@ -63,6 +63,11 @@ struct DiagnosticsSummaryTests {
         // 默认值：自动安装开、显示 Dock 图标（设计第 19 节）。
         #expect(summary.general.autoInstallUpdates)
         #expect(summary.general.showDockIcon)
+        // 候选框跟随默认开，关掉后如实写进摘要。
+        #expect(summary.general.imeFollow)
+        var off = Self.sampleConfig()
+        off.general.imeFollow = false
+        #expect(!ConfigSummary(config: off, loadErrorKind: nil, warningKinds: []).general.imeFollow)
     }
 
     /// 没有自定游戏日志目录时写 `default`。

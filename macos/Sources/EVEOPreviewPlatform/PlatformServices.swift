@@ -42,6 +42,8 @@ import EVEOPreviewCore
     public let pilotNames: any PilotNameResolver
     /// 人名缓存文件（6.10 节）。
     public let pilotNameCache: any PilotNameCacheStore
+    /// 输入法候选框的跟随（docs/design-ime-follow.md 第 5 节）。
+    public let imeFollower: any ImeCandidateFollowing
 
     /// 用各服务的实现组装。真实环境用 `makeLive()`；界面开发与测试可传入假实现。
     public init(windows: any WindowProvider, workspace: any WorkspaceObserver, activator: any WindowActivator,
@@ -50,7 +52,7 @@ import EVEOPreviewCore
                 chatLog: any ChatLogMonitor, staticData: any StaticDataProvider,
                 translationTransport: any TranslationTransport, secrets: any SecretStore,
                 translationCache: any TranslationCacheStore, pilotNames: any PilotNameResolver,
-                pilotNameCache: any PilotNameCacheStore) {
+                pilotNameCache: any PilotNameCacheStore, imeFollower: any ImeCandidateFollowing) {
         self.windows = windows
         self.workspace = workspace
         self.activator = activator
@@ -67,6 +69,7 @@ import EVEOPreviewCore
         self.translationCache = translationCache
         self.pilotNames = pilotNames
         self.pilotNameCache = pilotNameCache
+        self.imeFollower = imeFollower
     }
 
     /// 组装基于 AppKit、ScreenCaptureKit、AX、Carbon 与事件监听的真实实现。
@@ -91,6 +94,7 @@ import EVEOPreviewCore
                                 secrets: KeychainSecretStore(),
                                 translationCache: FileTranslationCacheStore(),
                                 pilotNames: ESIPilotNameResolver(),
-                                pilotNameCache: FilePilotNameCacheStore())
+                                pilotNameCache: FilePilotNameCacheStore(),
+                                imeFollower: ImeCandidateFollower())
     }
 }

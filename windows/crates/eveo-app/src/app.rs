@@ -50,6 +50,7 @@ mod diagnostics;
 mod environment;
 mod frame_cap;
 mod general;
+mod ime_follow;
 mod intel;
 mod intel_page;
 mod logging;
@@ -212,6 +213,8 @@ struct App {
     updates: updates::Updates,
     /// NVIDIA 驱动限帧。
     frame_cap: eveo_app_core::frame_cap::FrameCapController,
+    /// 输入法候选框跟随；「通用」页关掉时为 `None`。
+    ime_follow: Option<eveo_platform_win::ime_follow::ImeFollow>,
 }
 
 /// 启动应用，跑主循环直到退出。
@@ -313,6 +316,7 @@ pub fn run() -> ExitCode {
         update_launch,
         updates,
         frame_cap: frame_cap::controller(&paths),
+        ime_follow: None,
     };
     let runtime = Rc::new(Runtime {
         queue: RefCell::new(VecDeque::new()),
@@ -326,6 +330,8 @@ pub fn run() -> ExitCode {
     runtime.app.borrow_mut().chat_config_changed();
     // 限帧同理：启动时同步一次，顺带检测是不是 NVIDIA。
     runtime.app.borrow_mut().frame_cap_start();
+    // 输入法候选框跟随按读入的配置启动。
+    runtime.app.borrow_mut().ime_follow_config_changed();
     runtime.app.borrow_mut().start_updates(&runtime);
     if first_run && !background {
         runtime.post(Input::Event(Event::Tray(eveo_app_core::TrayAction::OpenSettings)));
@@ -547,6 +553,8 @@ impl App {
                 self.chat_config_changed();
                 // 「游戏帧率」可能变了：约 1 秒后写进 NVIDIA 驱动（后台线程，想要的值没变时跳过）。
                 self.frame_cap_config_changed();
+                // 「输入法候选框跟随输入位置」可能变了：立即启停。
+                self.ime_follow_config_changed();
                 // 「详细日志」可能变了：立即生效。
                 logging::apply_level(&config);
                 // 「通用」「提醒」「预警」「翻译」页同样只随配置变化；「环境检查」页的日志目录可能改了。
@@ -610,6 +618,7 @@ impl App {
         self.report_tick();
         self.updates_tick(runtime);
         self.frame_cap_tick();
+        self.ime_follow_tick();
         self.debug_panic_check();
         // 战斗提醒闪烁与锁定布局特效随定时器逐帧推进（每 50 毫秒一帧）；两者皆无时立即返回。
         self.thumbnails.animate(self.now());
