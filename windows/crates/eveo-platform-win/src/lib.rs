@@ -23,6 +23,7 @@ pub mod esi;
 pub mod events;
 pub mod hotkey;
 pub mod http;
+pub mod ime_follow;
 pub mod intel;
 pub mod known_folders;
 pub mod menu;

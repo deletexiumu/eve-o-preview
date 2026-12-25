@@ -178,6 +178,14 @@ pub fn candidate_windows(filter: &ClientFilter) -> Vec<CandidateWindow> {
     result
 }
 
+/// 一个窗口是不是客户端：类名与进程映像名符合条件，不看是否可见。读不到进程时返回 false。
+pub fn is_client_window(hwnd: HWND, filter: &ClientFilter) -> bool {
+    let window = describe(hwnd);
+    // 先比类名：绝大多数窗口到这里就排除了，不必打开它的进程。
+    matches(&filter.class_names, &window.class_name)
+        && process_info(window.pid).is_some_and(|p| matches(&filter.process_names, &p.image_name))
+}
+
 /// 名称是否在列表里（不区分大小写）；列表为空时都算符合。
 fn matches(allowed: &[String], name: &str) -> bool {
     allowed.is_empty() || allowed.iter().any(|a| eq_ignore_case(a, name))

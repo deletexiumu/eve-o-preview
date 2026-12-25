@@ -13,7 +13,7 @@ use crate::geometry::{ScreenPoint, ScreenRect, ScreenSize};
 use crate::model::WindowId;
 
 /// 按下与松开之间横向或纵向移动超过这么多（逻辑像素）就是拖动。
-const DRAG_THRESHOLD: f64 = 6.0;
+pub const DRAG_THRESHOLD: f64 = 6.0;
 /// 窗口宽、高相差不超过这么多时算没有缩放过。
 const SIZE_TOLERANCE: f64 = 1.0;
 

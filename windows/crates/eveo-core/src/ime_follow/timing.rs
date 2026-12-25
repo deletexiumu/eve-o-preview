@@ -58,8 +58,8 @@ impl RearmSchedule {
 
 /// 一个计数周期的长度（毫秒）。
 const GUARD_WINDOW: u64 = 1_000;
-/// 一个周期里最多移动几次。正常打字每个按键 1～3 次，按得再快也到不了这个数。
-const GUARD_LIMIT: u32 = 120;
+/// 一个周期里最多移动几次。真机上每个按键约 2 次（输入法放回几次就移动几次），连打时每秒几十次，离上限还远。
+const GUARD_LIMIT: u32 = 240;
 /// 判定为争抢后停多久（毫秒）。
 const GUARD_PAUSE: u64 = 5_000;
 
@@ -157,12 +157,12 @@ mod tests {
     #[test]
     fn guard_pauses_when_fighting() {
         let mut guard = MoveGuard::default();
-        for i in 0..120 {
+        for i in 0..240 {
             assert_eq!(guard.request(i), MovePermit::Allowed);
         }
-        assert_eq!(guard.request(120), MovePermit::JustPaused);
-        assert_eq!(guard.request(5_119), MovePermit::Paused);
-        assert_eq!(guard.request(5_120), MovePermit::Allowed);
+        assert_eq!(guard.request(240), MovePermit::JustPaused);
+        assert_eq!(guard.request(5_239), MovePermit::Paused);
+        assert_eq!(guard.request(5_240), MovePermit::Allowed);
     }
 
     /// 正常打字：次数分散在几个周期里，不会停。
