@@ -94,7 +94,7 @@ final class CombatStatsLayer: CALayer {
     /// 按显示模型更新；`display` 为 nil 时隐藏。内容与上次相同时不重画。
     @MainActor
     func update(_ display: CombatStatsDisplay?, borderInset inset: CGFloat) {
-        let newLines = display?.lines.map(Self.localized) ?? []
+        let newLines = display?.lines.map { Self.localized($0) } ?? []
         let newSize = CGFloat(display?.fontSize ?? Double(fontSize))
         guard newLines != lines || newSize != fontSize || inset != borderInset else { return }
         lines = newLines
