@@ -98,6 +98,17 @@ struct Row {
     width: f32,
 }
 
+/// 量宽度用的一行：数字按 [`present::reserved`] 预留，其余不变。
+fn reserved_line(line: &OverlayStatsLine) -> OverlayStatsLine {
+    let mut line = line.clone();
+    for segment in &mut line.segments {
+        if let OverlayStatsSegment::Text(text, _) = segment {
+            *text = present::reserved(text);
+        }
+    }
+    line
+}
+
 impl Renderer {
     /// 画战斗统计。`width`、`height` 是窗口的物理像素尺寸。
     pub(crate) fn draw_stats(
@@ -116,8 +127,10 @@ impl Renderer {
         let size = stats.font_size * scale;
         let (mut full, mut short) = (0.0_f32, 0.0_f32);
         for line in &stats.lines {
-            full = full.max(self.stats_row(line, false, size)?.width);
-            short = short.max(self.stats_row(line, true, size)?.width);
+            // 数字换成预留的写法再量，免得每秒变化的数字让标签长短来回跳。
+            let line = reserved_line(line);
+            full = full.max(self.stats_row(&line, false, size)?.width);
+            short = short.max(self.stats_row(&line, true, size)?.width);
         }
         // 规则里的字号下限以 DIP 计，换回 DIP 再比较。
         let dip = |pixels: f32| f64::from(pixels / scale);

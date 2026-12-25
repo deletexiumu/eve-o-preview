@@ -204,9 +204,24 @@ pub fn compact(value: i64) -> String {
     }
 }
 
+/// 量宽度时代替一个数字的写法：数字全换成 0，不足四位的补足四位；带小数点的（`12.3k`）只换不补。
+///
+/// 数字每秒都在变。按实际内容决定标签长短与字号的话，宽度在临界处时整块会来回跳；按预留的宽度决定就只看缩略图大小。
+pub fn reserved(text: &str) -> String {
+    let mut out: String = text
+        .chars()
+        .map(|c| if c.is_ascii_digit() { '0' } else { c })
+        .collect();
+    if !out.contains('.') {
+        let digits = out.chars().filter(|&c| c == '0').count();
+        out.push_str(&"0".repeat(RESERVED_DIGITS.saturating_sub(digits)));
+    }
+    out
+}
+
 /// 窄缩略图上怎么放下最宽的一行，返回（是否换用短标签，文字大小）。
 ///
-/// `full` 与 `short` 是按 `font_size` 排版时最宽一行的宽度（完整标签、短标签），`available` 是可用宽度，单位相同。
+/// `full` 与 `short` 是按 `font_size` 排版、数字按 [`reserved`] 预留时最宽一行的宽度（完整标签、短标签），`available` 是可用宽度，单位相同。
 /// 依次尝试：完整标签、短标签、等比缩小（按 0.5 向下取整，不低于 8；设置本来就更小时不放大）。还放不下就由渲染端裁掉。
 pub fn fit(full: f64, short: f64, available: f64, font_size: f64) -> (bool, f64) {
     if full <= available {
@@ -218,6 +233,9 @@ pub fn fit(full: f64, short: f64, available: f64, font_size: f64) -> (bool, f64)
     let shrunk = (font_size * available.max(0.0) / short * 2.0).floor() / 2.0;
     (true, shrunk.max(MINIMUM_FONT_SIZE).min(font_size))
 }
+
+/// 量宽度时每个数字至少按这么多位预留：绝大多数伤害与 DPS 不超过四位。
+const RESERVED_DIGITS: usize = 4;
 
 /// 「预览统计」用的示例快照：四行都有数据，α 与图标也都能看到。
 pub fn sample_snapshot() -> CombatStatsSnapshot {

@@ -11,6 +11,7 @@
 | `format` | `value` | `text`：数字的紧凑写法 |
 | `classify` | `weapon`、`table`（类别名 → 物品名） | `expect`：图标名 |
 | `present` | `snapshot`、`settings`（缺的键取默认值）；武器按关键词归类 | `expect`：显示模型 `{fontSize, lines}`，没有行时为 `null` |
+| `reserved` | `text`：画出来的数字 | `expect`：量宽度时代替它的写法 |
 | `fit` | `full`、`short`：最宽一行的宽度；`available`、`fontSize` | `shortLabels`、`expect`：是否用短标签与文字大小 |
 
 `glyphs.json` 是图标的几何基准：12×12 的格子，原点在左上角、y 轴向下。`line` 是折线，`poly` 是填充多边形，

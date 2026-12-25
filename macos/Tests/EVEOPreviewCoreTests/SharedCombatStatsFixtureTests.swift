@@ -158,6 +158,15 @@ struct SharedCombatStatsFixtureTests {
         }
     }
 
+    /// 量宽度时数字的预留写法。
+    @Test func reserving() throws {
+        for item in try Self.cases("reserved") {
+            let text = try #require(item["text"] as? String)
+            let expected = try #require(item["expect"] as? String)
+            #expect(CombatStatsPresenter.reserved(text) == expected, "\(text)")
+        }
+    }
+
     /// 窄缩略图的标签与字号。
     @Test func fitting() throws {
         for item in try Self.cases("fit") {

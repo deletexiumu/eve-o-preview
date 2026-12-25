@@ -158,13 +158,13 @@ final class CombatStatsLayer: CALayer {
         }
     }
 
-    /// 按给定的标签与字号排版时，最宽一行的宽度。
+    /// 按给定的标签与字号排版时，最宽一行的宽度。数字按预留的写法量，免得每秒变化的数字让标签长短来回跳。
     private func widestRow(short: Bool, size: CGFloat) -> CGFloat {
-        lines.map { row($0, short: short, size: size).width }.max() ?? 0
+        lines.map { row($0, short: short, size: size, reserving: true).width }.max() ?? 0
     }
 
-    /// 排一行：标签在最前，后面依次是各段。返回各段与总宽度。
-    private func row(_ line: Line, short: Bool, size: CGFloat) -> (pieces: [Piece], width: CGFloat) {
+    /// 排一行：标签在最前，后面依次是各段。返回各段与总宽度。`reserving` 只用于量宽度。
+    private func row(_ line: Line, short: Bool, size: CGFloat, reserving: Bool = false) -> (pieces: [Piece], width: CGFloat) {
         let label = Self.text(short ? line.shortLabel : line.label, size: size)
         var pieces = [Piece(x: 0, color: Self.color(line.color), shape: .text(label.line))]
         var x = label.width
@@ -174,7 +174,7 @@ final class CombatStatsLayer: CALayer {
             case .text(let string, let color):
                 // 维修行是「图标 数字 图标 数字」：数字紧跟自己的图标，组与组之间留大一点的空隙。
                 x += size * (afterGlyph ? Self.glyphGap : Self.segmentGap)
-                let text = Self.text(string, size: size)
+                let text = Self.text(reserving ? CombatStatsPresenter.reserved(string) : string, size: size)
                 pieces.append(Piece(x: x, color: Self.color(color), shape: .text(text.line)))
                 x += text.width
                 afterGlyph = false

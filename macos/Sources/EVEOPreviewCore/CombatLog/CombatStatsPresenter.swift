@@ -124,9 +124,22 @@ public enum CombatStatsPresenter {
         return value < 999_950 ? tenths(1_000) + "k" : tenths(1_000_000) + "M"
     }
 
+    /// 量宽度时每个数字至少按这么多位预留：绝大多数伤害与 DPS 不超过四位。
+    private static let reservedDigits = 4
+
+    /// 量宽度时代替一个数字的写法：数字全换成 0，不足四位的补足四位；带小数点的（`12.3k`）只换不补。
+    ///
+    /// 数字每秒都在变。按实际内容决定标签长短与字号的话，宽度在临界处时整块会来回跳；按预留的宽度决定就只看缩略图大小。
+    public static func reserved(_ text: String) -> String {
+        let zeros = String(text.map { c -> Character in ("0"..."9").contains(c) ? "0" : c })
+        if zeros.contains(".") { return zeros }
+        let missing = max(reservedDigits - zeros.filter { $0 == "0" }.count, 0)
+        return zeros + String(repeating: "0", count: missing)
+    }
+
     /// 窄缩略图上怎么放下最宽的一行，返回是否换用短标签与文字大小。
     ///
-    /// `full` 与 `short` 是按 `fontSize` 排版时最宽一行的宽度（完整标签、短标签），`available` 是可用宽度，单位相同。
+    /// `full` 与 `short` 是按 `fontSize` 排版、数字按 `reserved` 预留时最宽一行的宽度（完整标签、短标签），`available` 是可用宽度，单位相同。
     /// 依次尝试：完整标签、短标签、等比缩小（按 0.5 向下取整，不低于 8；设置本来就更小时不放大）。还放不下就由渲染端裁掉。
     public static func fit(full: Double, short: Double, available: Double,
                            fontSize: Double) -> (usesShortLabels: Bool, fontSize: Double) {

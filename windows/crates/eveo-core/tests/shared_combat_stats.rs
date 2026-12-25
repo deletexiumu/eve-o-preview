@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use eveo_core::combat_log::glyphs::{CombatGlyph, GlyphShape};
 use eveo_core::combat_log::present::{
-    CombatStatsDisplay, CombatStatsLabel, CombatStatsSegment, compact, display, fit,
+    CombatStatsDisplay, CombatStatsLabel, CombatStatsSegment, compact, display, fit, reserved,
 };
 use eveo_core::combat_log::sample::{CombatDirection, CombatSample, CombatSampleKind, RepairLayer, sample};
 use eveo_core::combat_log::stats::{CombatStatsSnapshot, CombatStatsTracker, DamageStat, RepairStat};
@@ -223,6 +223,20 @@ fn present() {
         let got = display(&snapshot, &settings, |w| table.classify(w));
         let got = got.map_or(Value::Null, |d| display_json(&d));
         assert_eq!(got, case["expect"], "{}", case["name"]);
+    }
+}
+
+/// 量宽度时数字的预留写法。
+#[test]
+fn reserving() {
+    for case in cases("reserved") {
+        let text = case["text"].as_str().expect("text");
+        assert_eq!(
+            reserved(text),
+            case["expect"].as_str().expect("expect"),
+            "{}",
+            case["name"]
+        );
     }
 }
 

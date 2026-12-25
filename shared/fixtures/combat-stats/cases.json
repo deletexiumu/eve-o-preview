@@ -97,6 +97,13 @@
     {"name": "只有维修且打开", "snapshot": {"incoming": null, "outgoing": null, "repairsIn": {"shield": 1, "armor": 2, "hull": 3}, "repairsOut": null}, "settings": {"showRepairs": true}, "expect": {"fontSize": 11, "lines": [{"label": "repairIn", "color": "#FF7B72", "segments": [{"glyph": "shield", "color": "#58A6FF"}, {"text": "1", "color": "#58A6FF"}, {"glyph": "armor", "color": "#F0A03C"}, {"text": "2", "color": "#F0A03C"}, {"glyph": "hull", "color": "#E6E6E6"}, {"text": "3", "color": "#E6E6E6"}]}]}},
     {"name": "没有数据", "snapshot": {"incoming": null, "outgoing": null, "repairsIn": null, "repairsOut": null}, "settings": {"showRepairs": true}, "expect": null}
   ],
+  "reserved": [
+    {"name": "补足四位", "text": "19", "expect": "0000"},
+    {"name": "带 α 前缀", "text": "α 448", "expect": "α 0000"},
+    {"name": "四位不变宽", "text": "1204", "expect": "0000"},
+    {"name": "带小数点的只换不补", "text": "12.3k", "expect": "00.0k"},
+    {"name": "零", "text": "0", "expect": "0000"}
+  ],
   "fit": [
     {"name": "完整标签放得下", "full": 100, "short": 80, "available": 100, "fontSize": 11, "shortLabels": false, "expect": 11},
     {"name": "换短标签", "full": 101, "short": 80, "available": 100, "fontSize": 11, "shortLabels": true, "expect": 11},
