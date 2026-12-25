@@ -6,7 +6,7 @@
 //
 // 本文件是状态、轮询与重算；缩略图与菜单的动作在 AppCoordinator+Actions.swift，
 // 热键在 AppCoordinator+Hotkeys.swift，界面语言在 AppCoordinator+Language.swift，
-// 战斗提醒在 AppCoordinator+CombatAlerts.swift，预警与翻译浮窗在 AppCoordinator+ChatOverlays.swift，防止 App Nap 的后台活动在 AppCoordinator+Activity.swift。第一轮反馈的接入点见反馈文档 9.1 节第 4 项，
+// 战斗提醒在 AppCoordinator+CombatAlerts.swift，战斗统计在 AppCoordinator+CombatStats.swift，预警与翻译浮窗在 AppCoordinator+ChatOverlays.swift，防止 App Nap 的后台活动在 AppCoordinator+Activity.swift。第一轮反馈的接入点见反馈文档 9.1 节第 4 项，
 // 被调用的方法由各工作包在对应的扩展文件里实现，本文件只负责在固定的位置调用它们。
 // v1.1 的接入点见 v1.1 设计 4.4 节：运行环境、状态文件、推迟弹窗与菜单栏圆点在本文件；
 // 诊断与更新的配置响应在 AppCoordinator+Diagnostics.swift、AppCoordinator+Updates.swift。
@@ -58,6 +58,8 @@ final class AppCoordinator {
     /// 游戏日志跟踪服务的最新状态，设置窗口的「提醒」页显示它。
     /// 由 `AppCoordinator+CombatAlerts.swift` 在 `onStatusChange` 回调里更新（反馈文档 7.11 节）。
     var combatLogStatus: CombatLogStatus = .stopped
+    /// 战斗统计的滑动窗口与显示状态，由 `AppCoordinator+CombatStats.swift` 读写。
+    var combatStats = CombatStatsState()
 
     /// 请求打开设置窗口的某一页，由 AppDelegate 设置。
     var openSettings: ((SettingsPage) -> Void)?
@@ -153,6 +155,7 @@ final class AppCoordinator {
         wakeTask?.cancel()
         channelMenuTask?.cancel()
         channelMenuTask = nil
+        stopCombatStats()
         updateBackgroundActivity()
         services.workspace.stop()
         services.combatLog.stop()

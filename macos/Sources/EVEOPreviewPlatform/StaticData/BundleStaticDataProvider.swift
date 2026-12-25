@@ -49,7 +49,7 @@ public struct BundleStaticDataProvider: StaticDataProvider {
         if let resources = Bundle.main.resourceURL {
             result.append(Candidate(source: "bundle", url: resources.appendingPathComponent(Self.fileName)))
         }
-        if let repository = repositoryFile() {
+        if let repository = Self.repositoryFile(named: Self.fileName) {
             result.append(Candidate(source: "repository", url: repository))
         }
         return result
@@ -81,6 +81,14 @@ public struct BundleStaticDataProvider: StaticDataProvider {
         return decodeFirst(remaining)
     }
 
+    /// 随应用分发的数据文件：先找应用包里的，再找仓库里的（swift run 用）。都没有时返回 nil。
+    /// 战斗统计的武器数据 eve-weapons.json 也用它找；那份数据不支持用户覆盖。
+    public static func bundledFile(named name: String) -> URL? {
+        if let url = Bundle.main.resourceURL?.appendingPathComponent(name),
+           FileManager.default.fileExists(atPath: url.path) { return url }
+        return repositoryFile(named: name)
+    }
+
     // MARK: - 内部
 
     /// 解码第一个候选；它无效时返回它的结果（不再往后找，保持「取第一个存在的」）。
@@ -110,13 +118,13 @@ public struct BundleStaticDataProvider: StaticDataProvider {
         }
     }
 
-    /// 从可执行文件所在目录向上找 shared/static/eve-static.json，至多 6 级。
-    private func repositoryFile() -> URL? {
+    /// 从可执行文件所在目录向上找 shared/static 下的文件，至多 6 级。
+    private static func repositoryFile(named name: String) -> URL? {
         guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else { return nil }
         var directory = executable.deletingLastPathComponent()
         for _ in 0..<Self.repositorySearchDepth {
             let file = directory.appendingPathComponent("shared").appendingPathComponent("static")
-                .appendingPathComponent(Self.fileName)
+                .appendingPathComponent(name)
             if FileManager.default.fileExists(atPath: file.path) { return file }
             let parent = directory.deletingLastPathComponent()
             if parent.path == directory.path { break }

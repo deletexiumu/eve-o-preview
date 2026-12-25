@@ -8,6 +8,8 @@
 // - [`catalog`]：8 种语言的短语表。
 // - [`directory`]：Gamelogs 目录的候选、文件的取舍与读取起点。
 // - [`rules`]：一次读取合并成至多两条事件，事件是否提醒。提醒时段的延长在 planning 的 CombatAlertWindow。
+// - [`sample`]、[`stats`]、[`present`]、[`weapons`]、[`glyphs`]：战斗统计（缩略图上的 DPS 提示，
+//   docs/design-combat-stats.md）的逐行样本、滑动窗口、显示模型、武器归类与图标。
 // - [`replay`]：晚跟踪的文件从头读起时，过滤掉接入前的旧行。
 // 只读日志文件，不写、不改、不删 EVE 目录下的任何内容。
 
@@ -16,10 +18,15 @@
 pub mod catalog;
 pub mod directory;
 pub mod framer;
+pub mod glyphs;
 pub mod header;
 pub mod parser;
+pub mod present;
 pub mod replay;
 pub mod rules;
+pub mod sample;
+pub mod stats;
+pub mod weapons;
 
 #[cfg(test)]
 mod tests;

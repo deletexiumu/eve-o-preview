@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 「提醒」页，对应 macOS 的 AlertsPage（反馈文档 7.11 节）：角色被攻击时闪烁缩略图。依次是
-// 总开关与状态、游戏日志目录、闪烁的外观（颜色、持续时间、样式）、触发条件（未命中也提醒、最小伤害）、「测试闪烁」。
-// 战斗提醒的设置在当前配置方案的 combatAlert 里；日志目录在 general.eveLogDirectory，对全部方案生效。
+// 总开关与状态、游戏日志目录、闪烁的外观（颜色、持续时间、样式）、触发条件（未命中也提醒、最小伤害）、「测试闪烁」，
+// 最后是战斗统计：缩略图左下角的 DPS、单次伤害、武器图标与维修（docs/design-combat-stats.md），与闪烁各自独立开关。
+// 战斗提醒的设置在当前配置方案的 combatAlert 里，战斗统计的在 combatStats 里；日志目录在 general.eveLogDirectory，对全部方案生效。
 //
 // 状态行显示游戏日志跟踪服务的状态（未启用、监视中、找不到目录、没有权限），文字由 Rust 按当前语言拼好。
 // macOS 用系统的文件夹选择框；这里先用输入框填路径（回车或离开输入框时提交），空着就是自动查找。
@@ -34,10 +35,22 @@ export global AlertsModel {
     in-out property <bool> include-misses: true;
     // combatAlert.minimumDamage，1～100,000。
     in-out property <int> minimum-damage: 1;
+    // combatStats：总开关与四个显示项。
+    in-out property <bool> stats-enabled;
+    in-out property <bool> stats-dps: true;
+    in-out property <bool> stats-single-hit: true;
+    in-out property <bool> stats-weapon-icon: true;
+    in-out property <bool> stats-repairs;
+    // combatStats.windowSeconds，5～60 秒。
+    in-out property <float> stats-window: 10;
+    // combatStats.fontSize，8～18。
+    in-out property <float> stats-font-size: 11;
     // 用户改了某个值：Rust 读回整页。
     callback edited();
     // 「测试闪烁」。
     callback test-flash();
+    // 「预览统计」。
+    callback preview-stats();
 }
 
 // 「提醒」页。
@@ -195,6 +208,91 @@ export component AlertsPage inherits VerticalLayout {
     }
     Footnote {
         text: CombatText.footnote;
+    }
+
+    // 第 6 组：战斗统计。不要求打开闪烁，两个开关任何一个打开都会读游戏日志。
+    SectionHeader { text: CombatText.stats-header; }
+    SettingRow {
+        title: CombatText.stats-enable;
+        description: CombatText.stats-enable-help;
+        Switch {
+            checked <=> AlertsModel.stats-enabled;
+            toggled => { AlertsModel.edited(); }
+        }
+    }
+    // 四个显示项：总开关关着时也能改，「预览统计」照这里的选择画。
+    RowGap { }
+    SettingRow {
+        title: CombatText.stats-show-dps;
+        Switch {
+            checked <=> AlertsModel.stats-dps;
+            toggled => { AlertsModel.edited(); }
+        }
+    }
+    RowGap { }
+    SettingRow {
+        title: CombatText.stats-show-single-hit;
+        Switch {
+            checked <=> AlertsModel.stats-single-hit;
+            toggled => { AlertsModel.edited(); }
+        }
+    }
+    RowGap { }
+    SettingRow {
+        title: CombatText.stats-show-weapon-icon;
+        Switch {
+            checked <=> AlertsModel.stats-weapon-icon;
+            toggled => { AlertsModel.edited(); }
+        }
+    }
+    RowGap { }
+    SettingRow {
+        title: CombatText.stats-show-repairs;
+        Switch {
+            checked <=> AlertsModel.stats-repairs;
+            toggled => { AlertsModel.edited(); }
+        }
+    }
+    RowGap { }
+    SettingRow {
+        title: CombatText.stats-window;
+        description: CombatText.stats-window-help;
+        Slider {
+            value <=> AlertsModel.stats-window;
+            // 范围同配置校验。
+            minimum: 5;
+            maximum: 60;
+            step: 1;
+            width: 200px;
+            changed(v) => { AlertsModel.edited(); }
+        }
+        ValueLabel { text: CombatText.seconds(Math.round(AlertsModel.stats-window)); }
+    }
+    RowGap { }
+    SettingRow {
+        title: CombatText.stats-font-size;
+        Slider {
+            value <=> AlertsModel.stats-font-size;
+            // 范围同配置校验；窄缩略图放不下时渲染端会自动缩小。
+            minimum: 8;
+            maximum: 18;
+            step: 1;
+            width: 200px;
+            changed(v) => { AlertsModel.edited(); }
+        }
+        ValueLabel { text: Math.round(AlertsModel.stats-font-size); }
+    }
+    RowGap { }
+    SettingRow {
+        title: CombatText.stats-preview;
+        description: CombatText.stats-preview-help;
+        Button {
+            text: CombatText.stats-preview;
+            clicked => { AlertsModel.preview-stats(); }
+        }
+    }
+    Footnote {
+        text: CombatText.stats-footnote;
     }
     // 页底留白。
     Rectangle { height: 24px; }

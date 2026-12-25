@@ -79,6 +79,7 @@ fn profile_summary(profile: &crate::model::Profile, config: &AppConfig) -> Value
         "behavior": to_value(&profile.behavior),
         "capture": to_value(&profile.capture),
         "combatAlert": to_value(&profile.combat_alert),
+        "combatStats": to_value(&profile.combat_stats),
         "hotkeyDefaultScope": to_value(&profile.hotkey_default_scope),
         "layoutCount": profile.layouts.len(),
         "hiddenCharacterCount": profile.hidden_characters.len(),

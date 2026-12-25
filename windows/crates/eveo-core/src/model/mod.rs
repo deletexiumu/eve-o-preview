@@ -9,6 +9,7 @@ pub mod character_order;
 mod chat;
 mod client;
 mod combat;
+mod combat_stats;
 mod config;
 mod cycle_group;
 mod language;
@@ -26,6 +27,7 @@ pub use combat::{
     COMBAT_ALERT_DEFAULT_COLOR, COMBAT_ALERT_DURATION_RANGE, COMBAT_ALERT_MINIMUM_DAMAGE_RANGE,
     CombatAlertSettings, CombatAlertStyle,
 };
+pub use combat_stats::{COMBAT_STATS_FONT_SIZE_RANGE, COMBAT_STATS_WINDOW_RANGE, CombatStatsSettings};
 pub use config::{AppConfig, GeneralSettings};
 pub use cycle_group::{CycleGroup, DEFAULT_TOGGLE_HIDE_ALL, GeneralHotkeys};
 pub use language::{AppLanguage, LanguagePreference};

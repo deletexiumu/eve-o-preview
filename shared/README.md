@@ -4,7 +4,7 @@ macOS 版与 Windows 版共用的数据与工具。目录规划见 [Windows 版�
 
 | 目录 | 内容 | 状态 |
 | --- | --- | --- |
-| `static/` | 星图与物品数据 `eve-static.json`，以及从 CCP 的 SDE 生成它的 `build-sde-data.py` | 已移入（M1） |
+| `static/` | 星图与物品数据 `eve-static.json`、武器名到图标的数据 `eve-weapons.json`（[战斗统计](../docs/design-combat-stats.md)），以及从 CCP 的 SDE 生成它们的 `build-sde-data.py` | 已移入（M1） |
 | `l10n/` | 8 种语言的界面文案（TOML），生成 Swift 与 Rust 代码 | M5 |
 | `lexicon/` | 行话对照表 `glossary.toml`（回复翻译的候选术语与正向翻译的钉词，[回复翻译设计](../docs/design-reply-translation.md) 5.1 节），由 `tools/gen_glossary.py` 生成两端的源码。情报用语、舰船缩写仍在两端的代码里 | 行话对照表已加入 |
 | `providers/` | 翻译服务预设与提示词模板 | 随 Windows 版的翻译功能加入 |

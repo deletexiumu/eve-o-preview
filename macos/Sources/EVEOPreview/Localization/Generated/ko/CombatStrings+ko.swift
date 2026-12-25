@@ -43,4 +43,24 @@ struct CombatStringsKO: CombatStrings {
     var testFlash: String { "깜박임 테스트" }
     var testFlashHelp: String { "기능이 꺼져 있어도 모든 썸네일을 한 번 깜박입니다." }
     var footnote: String { "EVE 클라이언트에서 게임 메시지를 로그 파일에 기록하도록 설정해야 합니다. 이 기능은 게임 로그를 읽기만 하며 게임에 어떤 입력도 보내지 않습니다." }
+    // MARK: 战斗统计
+    var statsHeader: String { "전투 통계" }
+    var statsEnable: String { "썸네일에 전투 통계 표시" }
+    var statsEnableHelp: String { "게임 로그를 읽어 각 캐릭터의 실시간 수치를 썸네일 왼쪽 아래에 표시합니다" }
+    var statsShowDPS: String { "DPS 표시" }
+    var statsShowSingleHit: String { "단일 피해량(α) 표시" }
+    var statsShowWeaponIcon: String { "무기 아이콘 표시" }
+    var statsShowRepairs: String { "받은 원격 수리와 준 원격 수리 표시" }
+    var statsWindow: String { "집계 시간" }
+    var statsWindowHelp: String { "DPS와 수리량은 이 시간 동안의 평균입니다. 발사 속도가 느린 무기는 늘려 주십시오" }
+    var statsFontSize: String { "글자 크기" }
+    var statsPreview: String { "통계 미리 보기" }
+    var statsPreviewHelp: String { "기능이 꺼져 있어도 모든 썸네일에 예시 수치를 6초 동안 표시합니다" }
+    var statsFootnote: String { "수치는 게임 로그에서 가져옵니다. α는 집계 시간 안에서 가장 큰 한 발이고, 아이콘은 그 한 발의 무기 종류입니다. 원격 수리는 초당 수리량으로 표시하며, 일본어·한국어·스페인어 클라이언트의 수리 로그는 아직 지원하지 않습니다." }
+    var statsLabelIncomingDPS: String { "받는 DPS" }
+    var statsLabelOutgoingDPS: String { "주는 DPS" }
+    var statsLabelIncoming: String { "받음" }
+    var statsLabelOutgoing: String { "줌" }
+    var statsLabelRepairIn: String { "수리 받음" }
+    var statsLabelRepairOut: String { "수리 줌" }
 }

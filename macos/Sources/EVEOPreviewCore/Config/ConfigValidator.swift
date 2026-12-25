@@ -130,6 +130,7 @@ public enum ConfigValidator {
         normalizeThumbnail(&profile.thumbnail, path: "\(path).thumbnail", fixer: &fixer)
         normalizeOverlay(&profile.overlay, path: "\(path).overlay", fixer: &fixer)
         normalizeCombatAlert(&profile.combatAlert, path: "\(path).combatAlert", fixer: &fixer)
+        normalizeCombatStats(&profile.combatStats, path: "\(path).combatStats", fixer: &fixer)
         normalizeIntel(&profile.intel, path: "\(path).intel", fixer: &fixer)
         normalizeTranslation(&profile.translation, path: "\(path).translation", fixer: &fixer)
 
@@ -236,6 +237,16 @@ public enum ConfigValidator {
                     path: "\(path).durationSeconds")
         fixer.clamp(&a.minimumDamage, to: CombatAlertSettings.minimumDamageRange, path: "\(path).minimumDamage")
         fixer.requireHexColor(&a.color, default: d.color, path: "\(path).color")
+    }
+
+    /// 改正战斗统计设置：统计时长与文字大小。
+    private static func normalizeCombatStats(_ s: inout CombatStatsSettings, path: String,
+                                             fixer: inout FieldFixer) {
+        let d = CombatStatsSettings()
+        fixer.clamp(&s.windowSeconds, to: CombatStatsSettings.windowRange, default: d.windowSeconds,
+                    path: "\(path).windowSeconds")
+        fixer.clamp(&s.fontSize, to: CombatStatsSettings.fontSizeRange, default: d.fontSize,
+                    path: "\(path).fontSize")
     }
 
     // MARK: - 预警与翻译（docs/macos/design-intel-translate.md 3.2 节）

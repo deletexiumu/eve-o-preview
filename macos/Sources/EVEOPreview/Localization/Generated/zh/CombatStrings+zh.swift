@@ -43,4 +43,24 @@ struct CombatStringsZH: CombatStrings {
     var testFlash: String { "测试闪烁" }
     var testFlashHelp: String { "让全部缩略图闪烁一次，功能关闭时也可以用。" }
     var footnote: String { "EVE 客户端应开启把游戏消息写入日志文件的设置。本功能只读游戏日志，不向游戏发送任何输入。" }
+    // MARK: 战斗统计
+    var statsHeader: String { "战斗统计" }
+    var statsEnable: String { "在缩略图上显示战斗统计" }
+    var statsEnableHelp: String { "读取游戏日志，在缩略图左下角显示每个角色的实时数据" }
+    var statsShowDPS: String { "显示 DPS" }
+    var statsShowSingleHit: String { "显示单发伤害（α）" }
+    var statsShowWeaponIcon: String { "显示武器图标" }
+    var statsShowRepairs: String { "显示受到与输出的远程维修" }
+    var statsWindow: String { "统计时长" }
+    var statsWindowHelp: String { "DPS 与维修量按最近这段时间取平均；武器射速慢时调大" }
+    var statsFontSize: String { "文字大小" }
+    var statsPreview: String { "预览统计" }
+    var statsPreviewHelp: String { "在全部缩略图上显示 6 秒示例数据，不需要先打开开关" }
+    var statsFootnote: String { "数据来自游戏日志。α 是统计时长内最大的一次命中，图标是这次命中所用武器的类别。远程维修按每秒维修量显示，暂不支持日文、韩文与西班牙文客户端的日志。" }
+    var statsLabelIncomingDPS: String { "承伤 DPS" }
+    var statsLabelOutgoingDPS: String { "输出 DPS" }
+    var statsLabelIncoming: String { "受" }
+    var statsLabelOutgoing: String { "出" }
+    var statsLabelRepairIn: String { "受修" }
+    var statsLabelRepairOut: String { "出修" }
 }

@@ -150,6 +150,8 @@ public struct HotkeyRegistrationFailure: Sendable, Equatable {
 @MainActor public protocol CombatLogMonitor: AnyObject {
     /// 一批受击事件，每个角色至多两条（伤害最大的一条与未命中各一条）。在主线程调用。
     var onEvents: (@MainActor ([CombatLogEvent]) -> Void)? { get set }
+    /// 一批战斗统计的样本（每次命中、每次维修各一条）。同一次读取里先调 `onEvents`，再调它。在主线程调用。
+    var onSamples: (@MainActor ([CombatSampleBatch]) -> Void)? { get set }
     /// 状态变化时在主线程调用。
     var onStatusChange: (@MainActor (CombatLogStatus) -> Void)? { get set }
     /// 当前状态。

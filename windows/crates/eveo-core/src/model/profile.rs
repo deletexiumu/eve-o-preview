@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 
 use crate::geometry::{ScreenPoint, ScreenSize};
 use crate::hotkeys::HotkeyScope;
-use crate::model::{CombatAlertSettings, CycleGroup, GeneralHotkeys, IntelSettings, TranslationSettings};
+use crate::model::{
+    CombatAlertSettings, CombatStatsSettings, CycleGroup, GeneralHotkeys, IntelSettings, TranslationSettings,
+};
 
 /// 新建配置文件时第一个配置方案的名称。
 pub const DEFAULT_PROFILE_NAME: &str = "Default";
@@ -50,6 +52,8 @@ config_struct! {
         lenient hotkey_default_scope: HotkeyScope = HotkeyScope::Global, "hotkeyDefaultScope";
         /// 战斗提醒的设置，默认关闭。
         req combat_alert: CombatAlertSettings = CombatAlertSettings::default(), "combatAlert";
+        /// 战斗统计（缩略图上的 DPS 提示）的设置，默认关闭。
+        req combat_stats: CombatStatsSettings = CombatStatsSettings::default(), "combatStats";
         /// 预警的设置，默认关闭。
         req intel: IntelSettings = IntelSettings::default(), "intel";
         /// 聊天翻译的设置，默认关闭。

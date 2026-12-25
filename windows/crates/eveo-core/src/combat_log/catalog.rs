@@ -7,6 +7,9 @@
 
 //! 游戏日志的多语言短语表。
 
+use super::sample::CombatDirection::{self, Incoming, Outgoing};
+use super::sample::RepairLayer::{self, Armor, Hull, Shield};
+
 /// 文件头里收听者一行的标签，后面紧跟半角或全角冒号。
 ///
 /// 英文与中文有真实日志为证，俄文与日文有上游的录制样例，其余 4 种取自上游模板。
@@ -104,3 +107,61 @@ pub const INCOMING_DAMAGE_COLOR: &str = "ffcc0000";
 
 /// 造成伤害的数字颜色。
 pub const OUTGOING_DAMAGE_COLOR: &str = "ff00ffff";
+
+/// 远程维修的数字颜色，受到与输出相同（真实日志）。
+pub const REPAIR_COLOR: &str = "ffccff66";
+
+/// 远程维修的短语（小写），紧跟在数字后面，按前缀比较；同时说明方向与作用的层。
+///
+/// 中文的「护盾…由」「装甲…至」有真实日志为证，英文是客户端的原文，中文其余几条按同一句式补全。
+/// 俄文、法文、德文按公开的日志解析工具整理，未经真实客户端核对：写错只会认不出，不会算错。
+/// 日文、韩文、西班牙文没有可靠来源，不列，这些客户端的维修行不计入统计。
+pub const REPAIR_PHRASES: [(&str, CombatDirection, RepairLayer); 30] = [
+    // 英文
+    ("remote shield boosted by", Incoming, Shield),
+    ("remote shield boosted to", Outgoing, Shield),
+    ("remote armor repaired by", Incoming, Armor),
+    ("remote armor repaired to", Outgoing, Armor),
+    ("remote hull repaired by", Incoming, Hull),
+    ("remote hull repaired to", Outgoing, Hull),
+    // 中文：由 = 受到，至 = 输出
+    ("远程护盾回充增量由", Incoming, Shield),
+    ("远程护盾回充增量至", Outgoing, Shield),
+    ("远程装甲维修量由", Incoming, Armor),
+    ("远程装甲维修量至", Outgoing, Armor),
+    ("远程结构维修量由", Incoming, Hull),
+    ("远程结构维修量至", Outgoing, Hull),
+    // 俄文
+    (
+        "единиц запаса прочности щитов получено накачкой от",
+        Incoming,
+        Shield,
+    ),
+    ("единиц запаса прочности щитов накачано", Outgoing, Shield),
+    (
+        "единиц запаса прочности брони получено дистанционным ремонтом от",
+        Incoming,
+        Armor,
+    ),
+    ("единиц запаса прочности брони отремонтировано", Outgoing, Armor),
+    (
+        "единиц запаса прочности корпуса получено дистанционным ремонтом от",
+        Incoming,
+        Hull,
+    ),
+    ("единиц запаса прочности корпуса отремонтировано", Outgoing, Hull),
+    // 法文
+    ("points de boucliers transférés à distance par", Incoming, Shield),
+    ("points de boucliers transférés à distance à", Outgoing, Shield),
+    ("points de blindage réparés à distance par", Incoming, Armor),
+    ("points de blindage transférés à distance à", Outgoing, Armor),
+    ("points de structure réparés à distance par", Incoming, Hull),
+    ("points de structure transférés à distance à", Outgoing, Hull),
+    // 德文：von = 受到，zu = 输出
+    ("schildfernbooster aktiviert von", Incoming, Shield),
+    ("schildfernbooster aktiviert zu", Outgoing, Shield),
+    ("panzerungs-fernreparatur von", Incoming, Armor),
+    ("panzerungs-fernreparatur zu", Outgoing, Armor),
+    ("rumpf-fernreparatur von", Incoming, Hull),
+    ("rumpf-fernreparatur zu", Outgoing, Hull),
+];

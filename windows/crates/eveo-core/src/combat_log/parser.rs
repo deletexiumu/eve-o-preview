@@ -18,7 +18,7 @@ use super::{CombatLineKind, CombatLogLine};
 const TIMESTAMP_LENGTH: usize = 19;
 
 /// 伤害数字之间可以跳过的分隔符：千分位逗号、不换行空格、窄不换行空格。
-const DIGIT_SEPARATORS: [char; 3] = [',', '\u{00A0}', '\u{202F}'];
+pub(super) const DIGIT_SEPARATORS: [char; 3] = [',', '\u{00A0}', '\u{202F}'];
 
 /// 解析一行。不是「[ 时间 ] (类别) 正文」形式的行返回 `None`。
 pub fn parse(line: &str) -> Option<CombatLogLine> {
@@ -171,15 +171,15 @@ fn is_timestamp(t: &[u8]) -> bool {
 }
 
 /// 正文开头的伤害数字与它之前最后一个颜色标记。
-struct LeadingNumber {
+pub(super) struct LeadingNumber {
     /// 数字的值；超出 i64 范围时取 i64::MAX。
-    amount: i64,
+    pub(super) amount: i64,
     /// 最后一个 `<color=…>` 的值，小写，去掉 `0x` 或 `#` 前缀；没有颜色标记时为 `None`。
-    color: Option<String>,
+    pub(super) color: Option<String>,
 }
 
 /// 归类 combat 类别的正文（7.6 节第 4～7 步）。
-fn classify_combat(body: &str) -> CombatLineKind {
+pub(super) fn classify_combat(body: &str) -> CombatLineKind {
     let Some(lead) = leading_number(body) else {
         return miss_kind(&plain_text(body));
     };
@@ -187,7 +187,8 @@ fn classify_combat(body: &str) -> CombatLineKind {
         return match color.as_str() {
             catalog::INCOMING_DAMAGE_COLOR => CombatLineKind::IncomingDamage(lead.amount),
             catalog::OUTGOING_DAMAGE_COLOR => CombatLineKind::OutgoingDamage(lead.amount),
-            // 有颜色但不是两种伤害色：是远程维修、能量传输一类的行（句中也可能有「来自」）。
+            // 有颜色但不是两种伤害色：是远程维修（两个方向都是 ffccff66）、能量中和一类的行（句中也可能有「来自」）。
+            // 维修由战斗统计的 super::sample 另外识别，提醒不关心它。
             // 方向词只在颜色缺失时用，这里不猜。
             _ => CombatLineKind::OtherCombat,
         };
@@ -199,7 +200,7 @@ fn classify_combat(body: &str) -> CombatLineKind {
 
 /// 取正文开头的数字：跳过空白与 `<…>` 标记直到第一个可见字符，记下跳过的最后一个颜色值。
 /// 可见文字不以 ASCII 数字开头时返回 `None`。
-fn leading_number(body: &str) -> Option<LeadingNumber> {
+pub(super) fn leading_number(body: &str) -> Option<LeadingNumber> {
     let chars: Vec<char> = body.chars().collect();
     let mut color = None;
     let mut i = 0;

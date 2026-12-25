@@ -9,8 +9,9 @@
 // - 配置由协调器自己持有（macOS 是 ConfigController），改动后发 ConfigChanged，由执行者延迟写盘。
 // - 激活与最小化是效果，结果以前台事件与下一轮轮询回来；协调器不追踪激活的序号。
 //
-// 分成五个文件：这里是状态、事件分发与重算；actions.rs 是缩略图、右键菜单与托盘的动作；
+// 分成六个文件：这里是状态、事件分发与重算；actions.rs 是缩略图、右键菜单与托盘的动作；
 // hotkeys.rs 是热键的规划与执行；combat.rs 是战斗提醒（游戏日志的启停与受击事件）；
+// stats.rs 是战斗统计（缩略图上的 DPS 提示）；
 // overlays.rs 是预警与翻译浮窗的规划、拖动与右键菜单。
 
 //! 事件驱动的协调器。
@@ -19,6 +20,7 @@ mod actions;
 mod combat;
 mod hotkeys;
 mod overlays;
+mod stats;
 #[cfg(test)]
 mod tests;
 
@@ -78,6 +80,8 @@ pub struct Coordinator {
     effects: Vec<Effect>,
     /// 最近一次要求的游戏日志跟踪：`None` 是没在跟踪，`Some(目录)` 是按这个目录设置跟踪。
     game_log: Option<Option<String>>,
+    /// 战斗统计的滑动窗口与显示状态。
+    stats: stats::CombatStatsState,
     /// 最近一次规划的浮窗呈现，供拖动上下文查询。
     overlay_plan: Vec<OverlayPresentation>,
     /// 最近一次发给浮窗管理器的内容，没变时不再发。
@@ -105,6 +109,7 @@ impl Coordinator {
             now: 0.0,
             effects: Vec::new(),
             game_log: None,
+            stats: stats::CombatStatsState::default(),
             overlay_plan: Vec::new(),
             last_overlays: Some((Vec::new(), None)),
         }
@@ -238,6 +243,9 @@ impl Coordinator {
             Event::ConfigEdited(config) => self.update_config(|draft| *draft = config),
             Event::TestCombatAlert => self.test_combat_alert(),
             Event::CombatEvents(events) => self.combat_events(&events),
+            Event::CombatSamples(batches) => self.combat_samples(batches),
+            Event::CombatStatsTick => self.refresh_combat_stats(),
+            Event::PreviewCombatStats => self.preview_combat_stats(),
             Event::OverlayDragEnded { kind, frame } => self.overlay_drag_ended(kind, frame),
             Event::OverlayMenu { kind, action } => self.overlay_menu_action(kind, action),
             // 编辑窗口显示或收起：只在标志真的变了时重算（前台事件随后也会到来，各自触发重算）。
@@ -311,6 +319,8 @@ impl Coordinator {
         self.rebuild_hotkeys(false);
         self.effects.push(Effect::ConfigChanged(self.config.clone()));
         self.apply_game_log_settings();
+        // 战斗统计的开关、字号或配置方案可能变了：立即按新设置刷新（内容没变时不发效果）。
+        self.refresh_combat_stats();
         self.needs_replan = true;
     }
 

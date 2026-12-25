@@ -184,8 +184,8 @@ extension CombatLogParser {
         if let color = lead.color {
             if color == CombatLogCatalog.incomingDamageColor { return .incomingDamage(amount: lead.amount) }
             if color == CombatLogCatalog.outgoingDamageColor { return .outgoingDamage(amount: lead.amount) }
-            // 有颜色但不是两种伤害色：是远程维修、能量传输一类的行（上游模板 519186～519190 用 0xff7fffff，
-            // 句中也有「来自」）。方向词只在颜色缺失时用，这里不猜，归为 otherCombat。
+            // 有颜色但不是两种伤害色：是远程维修（两个方向都是 ffccff66）、能量中和一类的行（句中也可能有「来自」）。
+            // 维修由战斗统计的 CombatSample 另外识别，提醒不关心它。方向词只在颜色缺失时用，这里不猜。
             return .otherCombat
         }
         let text = plainText(body)

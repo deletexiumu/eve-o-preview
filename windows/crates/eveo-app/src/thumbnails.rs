@@ -8,18 +8,20 @@
 // - 不透明度：DWM 缩略图的 opacity。
 // DWM 注册的结果（成功或失败）作为缩略图状态报回协调器，失败的下一轮规划时重试。
 // 每个窗口还有一个手势状态机（app-core 的 gesture），窗口过程的鼠标输入经应用层交给它。
-// 标题、占位、跳过标记与战斗提醒画在缩略图窗口的叠加层上；提醒的闪烁由应用的定时器调 `animate` 逐帧推进。
+// 标题、占位、跳过标记、战斗统计与战斗提醒画在缩略图窗口的叠加层上；提醒的闪烁由应用的定时器调 `animate` 逐帧推进。
 
 use std::collections::{HashMap, HashSet};
 
 use eveo_app_core::flash;
 use eveo_app_core::gesture::Gesture;
 use eveo_app_core::lock_effect::{self, LockFrame};
+use eveo_core::combat_log::present::{CombatStatsDisplay, CombatStatsLabel, CombatStatsSegment};
 use eveo_core::geometry::{ScreenInfo, ScreenRect, screen_containing};
 use eveo_core::model::{AppLanguage, COMBAT_ALERT_DEFAULT_COLOR, CombatAlertStyle, WindowId};
 use eveo_core::planning::{ThumbnailPlaceholder, ThumbnailPresentation, ThumbnailStatus};
 use eveo_core::support::hex_color;
 use eveo_platform_win::overlay::{self, OverlayAlert, OverlayContent, OverlayLock, OverlayTitle};
+use eveo_platform_win::overlay_stats::{OverlayStats, OverlayStatsLine, OverlayStatsSegment};
 use eveo_platform_win::thumbnail::{ThumbnailInput, ThumbnailWindow};
 
 /// 没有高亮也没有中性边框时的底色：深灰，与 DWM 画面之间没有缝隙时看不到。
@@ -33,6 +35,8 @@ struct Entry {
     gesture: Gesture,
     /// 最近报给协调器的 DWM 状态。
     status: ThumbnailStatus,
+    /// 外圈边框当前的宽度（物理像素），战斗统计画在它里面。
+    border_inset: f32,
     /// 叠加层的内容；提醒的强度随闪烁逐帧改写。
     overlay: OverlayContent,
 }
@@ -42,7 +46,9 @@ pub struct ThumbnailManager {
     entries: HashMap<WindowId, Entry>,
     /// 提醒当前的强度；新出现的提醒从这个值开始，与正在闪的步调一致。
     intensity: f32,
-    /// 占位文字的语言。
+    /// 各窗口的战斗统计；不经过规划，由协调器单独更新。
+    stats: HashMap<WindowId, CombatStatsDisplay>,
+    /// 占位文字与统计标签的语言。
     language: AppLanguage,
     /// 是否已完成过至少一次呈现应用：启动时已锁定不播开启瞬间动画，仅在后续由未锁定切为锁定时播放。
     has_applied: bool,
@@ -57,6 +63,7 @@ impl Default for ThumbnailManager {
         Self {
             entries: HashMap::new(),
             intensity: 1.0,
+            stats: HashMap::new(),
             language: AppLanguage::En,
             has_applied: false,
             was_locked: false,
@@ -114,6 +121,7 @@ impl ThumbnailManager {
                         window,
                         gesture: Gesture::new(),
                         status: ThumbnailStatus::Pending,
+                        border_inset: 0.0,
                         overlay: OverlayContent::default(),
                     })
                 }
@@ -125,6 +133,7 @@ impl ThumbnailManager {
                 interacting,
                 screens,
                 (self.intensity, self.language, lock_frame),
+                self.stats.get(&id),
             ) {
                 changes.push((id, status));
             }
@@ -135,6 +144,22 @@ impl ThumbnailManager {
     /// 换占位文字的语言；下一次呈现时生效（换语言来自配置变化，随后总会重新呈现）。
     pub fn set_language(&mut self, language: AppLanguage) {
         self.language = language;
+    }
+
+    /// 换掉全部窗口的战斗统计，不在表里的不再显示。内容没变的窗口不重画（平台层比较内容）。
+    /// 还没建窗口的客户端先记下，建窗口时由 `apply` 带上。
+    pub fn set_stats(&mut self, stats: HashMap<WindowId, CombatStatsDisplay>) {
+        self.stats = stats;
+        for (id, entry) in &mut self.entries {
+            let next = self
+                .stats
+                .get(id)
+                .map(|display| overlay_stats(display, entry.border_inset, self.language));
+            if entry.overlay.stats != next {
+                entry.overlay.stats = next;
+                entry.window.set_overlay(entry.overlay.clone());
+            }
+        }
     }
 
     /// 某个窗口的手势状态机。
@@ -212,6 +237,7 @@ fn update(
     interacting: &HashSet<WindowId>,
     screens: &[ScreenInfo],
     (intensity, language, lock_frame): (f32, AppLanguage, Option<LockFrame>),
+    stats: Option<&CombatStatsDisplay>,
 ) -> Option<ThumbnailStatus> {
     let id = presentation.id;
     let window = &mut entry.window;
@@ -256,6 +282,7 @@ fn update(
     let _ = window.set_appearance(inset, presentation.is_visible, opacity);
     // 叠加层每次呈现都重算内容，但平台层比较内容后才重画：多数重算（例如前台切换）只改边框，不碰叠加层。
     // 锁定特效把当前外圈边框的物理像素宽度 inset 传给叠加层，使锁定特效严格画在外圈高亮边框之内侧，两种效果叠加不覆盖。
+    entry.border_inset = inset.max(0) as f32;
     entry.overlay = overlay_content(
         presentation,
         scale as f32,
@@ -263,7 +290,8 @@ fn update(
         language,
         lock_frame
             .filter(|_| presentation.is_locked)
-            .map(|f| overlay_lock(f, inset.max(0) as f32)),
+            .map(|f| overlay_lock(f, entry.border_inset)),
+        stats.map(|display| overlay_stats(display, entry.border_inset, language)),
     );
     window.set_overlay(entry.overlay.clone());
     (status != entry.status).then(|| {
@@ -279,6 +307,7 @@ fn overlay_content(
     intensity: f32,
     language: AppLanguage,
     lock: Option<OverlayLock>,
+    stats: Option<OverlayStats>,
 ) -> OverlayContent {
     let strings = eveo_l10n::thumbnail(language);
     let title = presentation.shows_title.then(|| OverlayTitle {
@@ -305,9 +334,55 @@ fn overlay_content(
         title,
         skipped: presentation.is_skipped,
         placeholder,
+        stats,
         lock,
         alert,
         scale,
+    }
+}
+
+/// 把 Core 的战斗统计显示模型换成平台层要画的内容：标签按界面语言取，颜色换成数值。
+/// 只有伤害行的标签有更短的写法（去掉「DPS」），窄缩略图放不下时换用。
+fn overlay_stats(display: &CombatStatsDisplay, border_inset: f32, language: AppLanguage) -> OverlayStats {
+    let strings = eveo_l10n::combat(language);
+    let labels = |label: CombatStatsLabel| match label {
+        CombatStatsLabel::IncomingDps => (strings.stats_label_incoming_dps(), strings.stats_label_incoming()),
+        CombatStatsLabel::OutgoingDps => (strings.stats_label_outgoing_dps(), strings.stats_label_outgoing()),
+        CombatStatsLabel::Incoming => (strings.stats_label_incoming(), strings.stats_label_incoming()),
+        CombatStatsLabel::Outgoing => (strings.stats_label_outgoing(), strings.stats_label_outgoing()),
+        CombatStatsLabel::RepairIn => (strings.stats_label_repair_in(), strings.stats_label_repair_in()),
+        CombatStatsLabel::RepairOut => (strings.stats_label_repair_out(), strings.stats_label_repair_out()),
+    };
+    // 颜色是 Core 里写死的常量，解析不会失败；真失败时用白色，不让整行消失。
+    let value = |text: &str| rgb(text).unwrap_or(0xFF_FF_FF);
+    let lines = display
+        .lines
+        .iter()
+        .map(|line| {
+            let (label, short_label) = labels(line.label);
+            OverlayStatsLine {
+                label: label.to_owned(),
+                short_label: short_label.to_owned(),
+                color: value(line.color),
+                segments: line
+                    .segments
+                    .iter()
+                    .map(|segment| match segment {
+                        CombatStatsSegment::Text { text, color } => {
+                            OverlayStatsSegment::Text(text.clone(), value(color))
+                        }
+                        CombatStatsSegment::Glyph { glyph, color } => {
+                            OverlayStatsSegment::Glyph(*glyph, value(color))
+                        }
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    OverlayStats {
+        lines,
+        font_size: display.font_size as f32,
+        border_inset,
     }
 }
 

@@ -34,6 +34,7 @@ public struct ConfigSummary: Sendable, Equatable, Codable {
         public var behavior: BehaviorSettings
         public var capture: CaptureSettings
         public var combatAlert: CombatAlertSettings
+        public var combatStats: CombatStatsSettings
         public var hotkeyDefaultScope: HotkeyScope
         /// 有自定位置的角色数。
         public var layoutCount: Int
@@ -94,6 +95,7 @@ public struct ConfigSummary: Sendable, Equatable, Codable {
         activeProfile = ProfileSummary(
             thumbnail: profile.thumbnail, overlay: profile.overlay, behavior: profile.behavior,
             capture: profile.capture, combatAlert: profile.combatAlert,
+            combatStats: profile.combatStats,
             hotkeyDefaultScope: profile.hotkeyDefaultScope,
             layoutCount: profile.layouts.count, hiddenCharacterCount: profile.hiddenCharacters.count,
             characterOrderCount: profile.characterOrder.count,

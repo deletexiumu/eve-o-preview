@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""从 CCP 的静态数据（SDE）生成精简的星图数据文件 shared/static/eve-static.json。
+"""从 CCP 的静态数据（SDE）生成精简的数据文件：星图与舰船 eve-static.json，武器名到图标 eve-weapons.json。
 
 做法见 docs/macos/design-intel-translate.md 4.1 节与 4.2 节：
 1. 读 latest.jsonl 取 buildNumber 与 releaseDate。
@@ -9,11 +9,13 @@
 3. 只留星系（ID 在 30,000,000～31,999,999）、星域、星门连接、已发布的舰船分组与舰船。
 4. 英文名写进 n；其余 7 种语言的名称去掉首尾空白后与英文不同的才写进 l。
 5. 键按固定顺序，记录按 ID 排序，分隔符不带空格，末尾一个换行。同一个 SDE 版本两次运行的输出逐字节相同。
+6. eve-weapons.json（docs/design-combat-stats.md 第 6 节）：战斗日志里会出现的武器名（炮台、弹药、无人机、舰载机），
+   8 种语言放在一起，按图标的类别分组。游戏改了分组导致某类为空、或同一个名字落进两类时报错，不写文件。
 
 只用 Python 标准库。用法：
   python3 shared/static/build-sde-data.py                 生成文件，打印各类记录的数量与文件大小
   python3 shared/static/build-sde-data.py --check         只比较版本：相同退出 0，落后退出 2，连不上退出 3
-  python3 shared/static/build-sde-data.py --output 路径    写到别的位置
+  python3 shared/static/build-sde-data.py --output 路径    写到别的位置（--weapons-output 同理）
   python3 shared/static/build-sde-data.py --build 版本号   用指定的 SDE 版本，不读 latest.jsonl
 """
 
@@ -45,8 +47,24 @@ OTHER_LANGUAGES = ("zh", "ru", "ja", "ko", "fr", "de", "es")
 SYSTEM_ID_RANGE = (30_000_000, 31_999_999)
 # 舰船的类别 ID。
 SHIP_CATEGORY_ID = 6
-# 默认的输出位置：与脚本同目录的 eve-static.json，即仓库的 shared/static/eve-static.json。
+# 武器数据的格式版本，两端的读取代码（WeaponClassifier.currentFormat、weapons.rs）同步改。
+WEAPONS_FORMAT = 1
+# 装备类别里的武器分组（英文名）→ 图标的类别。炮台在日志里写的是炮台自己的名字。
+MODULE_CATEGORY_ID = 7
+WEAPON_GROUPS = {
+    "Energy Weapon": "energy", "Hybrid Weapon": "hybrid", "Projectile Weapon": "projectile",
+    "Precursor Weapon": "entropic", "Vorton Projector": "vorton", "Smart Bomb": "smartbomb",
+}
+# 导弹类在日志里写的是弹药的名字：弹药类别里，分组名含这些词的都算；脚本（Missile Guidance Script）不是武器。
+CHARGE_CATEGORY_ID = 8
+MISSILE_WORDS = ("missile", "rocket", "torpedo", "bomb")
+# 无人机与舰载机的类别，全部归为无人机。
+DRONE_CATEGORY_IDS = (18, 87)
+# 图标的类别，按写进文件的顺序。
+WEAPON_CLASSES = ("energy", "hybrid", "projectile", "missile", "drone", "smartbomb", "entropic", "vorton")
+# 默认的输出位置：与脚本同目录，即仓库的 shared/static/。
 DEFAULT_OUTPUT = Path(__file__).resolve().parent / "eve-static.json"
+DEFAULT_WEAPONS_OUTPUT = Path(__file__).resolve().parent / "eve-weapons.json"
 # 分段读压缩包目录时，每次请求的块大小。
 RANGE_BLOCK = 65_536
 
@@ -238,8 +256,44 @@ def security_value(raw):
     return 0.0 if value == 0 else value
 
 
-def build_data(archive, build, release_date):
-    """从压缩包里取数，返回要写进文件的字典。"""
+def weapon_class(group):
+    """一个物品分组对应的图标类别；不是武器时返回 None。"""
+    name = str((group.get("name") or {}).get("en", "")).strip()
+    category = group.get("categoryID")
+    if category == MODULE_CATEGORY_ID:
+        return WEAPON_GROUPS.get(name)
+    if category in DRONE_CATEGORY_IDS:
+        return "drone"
+    lowered = name.lower()
+    if category == CHARGE_CATEGORY_ID and "script" not in lowered and any(w in lowered for w in MISSILE_WORDS):
+        return "missile"
+    return None
+
+
+def build_weapons(groups, types, build):
+    """由物品分组与物品得出武器数据。某一类为空或同一个名字落进两类时抛 RuntimeError。"""
+    class_of = {g["_key"]: c for g in groups if (c := weapon_class(g))}
+    names = {c: set() for c in WEAPON_CLASSES}
+    owner = {}
+    for o in types:
+        found = class_of.get(o.get("groupID"))
+        if not found or not o.get("published"):
+            continue
+        english, localized = names_of(o.get("name"))
+        for name in filter(None, [english, *localized.values()]):
+            names[found].add(name)
+            # 应用按小写比较，冲突也按小写判断。
+            previous = owner.setdefault(name.lower(), found)
+            if previous != found:
+                raise RuntimeError(f"「{name}」同时属于 {previous} 与 {found}")
+    empty = [c for c in WEAPON_CLASSES if not names[c]]
+    if empty:
+        raise RuntimeError(f"没有找到这些类别的武器，SDE 的分组可能改了：{empty}")
+    return {"format": WEAPONS_FORMAT, "sdeBuild": build, "classes": {c: sorted(names[c]) for c in WEAPON_CLASSES}}
+
+
+def build_data(archive, groups, types, build, release_date):
+    """从压缩包里取数，返回要写进文件的字典。groups 与 types 已读好，武器数据也要用。"""
     regions = [named_record(o["_key"], o.get("name")) for o in archive.rows("mapRegions.jsonl")]
 
     systems = []
@@ -261,13 +315,13 @@ def build_data(archive, build, release_date):
 
     ship_groups = []
     group_ids = set()
-    for o in archive.rows("groups.jsonl"):
+    for o in groups:
         if o.get("categoryID") == SHIP_CATEGORY_ID and o.get("published"):
             ship_groups.append(named_record(o["_key"], o.get("name")))
             group_ids.add(o["_key"])
 
     ships = []
-    for o in archive.rows("types.jsonl"):
+    for o in types:
         if o.get("published") and o.get("groupID") in group_ids:
             english, localized = names_of(o.get("name"))
             record = {"i": o["_key"], "g": o["groupID"], "n": english}
@@ -292,22 +346,25 @@ def encode(data):
     return (json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
 
 
-def check(path):
-    """--check：比较文件里的 sdeBuild 与最新版本，返回退出码 0、2 或 3。"""
+def check(paths):
+    """--check：比较各文件里的 sdeBuild 与最新版本，返回退出码 0、2 或 3。"""
     try:
         latest, _ = latest_release()
     except (urllib.error.URLError, OSError, ValueError, RuntimeError) as error:
         print(f"连不上 SDE 服务器：{error}", file=sys.stderr)
         return 3
-    try:
-        current = json.loads(path.read_text(encoding="utf-8")).get("sdeBuild")
-    except (OSError, ValueError):
-        current = None
-    print(f"文件里的版本 {current}，最新版本 {latest}")
-    return 0 if current == latest else 2
+    outdated = False
+    for path in paths:
+        try:
+            current = json.loads(path.read_text(encoding="utf-8")).get("sdeBuild")
+        except (OSError, ValueError):
+            current = None
+        print(f"{path.name} 的版本 {current}，最新版本 {latest}")
+        outdated = outdated or current != latest
+    return 2 if outdated else 0
 
 
-def generate(output, build_override):
+def generate(output, weapons_output, build_override):
     """生成数据文件，打印各类记录的数量与文件大小。"""
     if build_override is None:
         build, release_date = latest_release()
@@ -330,7 +387,12 @@ def generate(output, build_override):
             handle, temp_path = tempfile.mkstemp(suffix=".zip")
             os.close(handle)
             archive = LocalArchive(url, temp_path)
-        data = build_data(archive, build, release_date)
+        groups = list(archive.rows("groups.jsonl"))
+        # types.jsonl 很大，只留已发布物品用得到的三个字段。
+        types = [{k: o.get(k) for k in ("_key", "groupID", "published", "name")}
+                 for o in archive.rows("types.jsonl") if o.get("published")]
+        data = build_data(archive, groups, types, build, release_date)
+        weapons = build_weapons(groups, types, build)
         if isinstance(archive, LocalArchive):
             archive.close()
     finally:
@@ -343,18 +405,24 @@ def generate(output, build_override):
     print(f"星域 {len(data['regions'])}，星系 {len(data['systems'])}（虫洞 {wormholes}），"
           f"星门连接 {len(data['jumps'])}，舰船分组 {len(data['shipGroups'])}，舰船 {len(data['ships'])}")
     print(f"写入 {output}：{len(raw):,} 字节")
+    raw = encode(weapons)
+    weapons_output.parent.mkdir(parents=True, exist_ok=True)
+    weapons_output.write_bytes(raw)
+    print("武器名 " + "，".join(f"{c} {len(names)}" for c, names in weapons["classes"].items()))
+    print(f"写入 {weapons_output}：{len(raw):,} 字节")
     return 0
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description="从 CCP 的 SDE 生成 eve-static.json")
+    parser = argparse.ArgumentParser(description="从 CCP 的 SDE 生成 eve-static.json 与 eve-weapons.json")
     parser.add_argument("--check", action="store_true", help="只比较版本，不生成文件")
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="输出路径")
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="星图数据的输出路径")
+    parser.add_argument("--weapons-output", type=Path, default=DEFAULT_WEAPONS_OUTPUT, help="武器数据的输出路径")
     parser.add_argument("--build", type=int, help="指定 SDE 版本号，不读 latest.jsonl")
     args = parser.parse_args(argv)
     if args.check:
-        return check(args.output)
-    return generate(args.output, args.build)
+        return check([args.output, args.weapons_output])
+    return generate(args.output, args.weapons_output, args.build)
 
 
 if __name__ == "__main__":

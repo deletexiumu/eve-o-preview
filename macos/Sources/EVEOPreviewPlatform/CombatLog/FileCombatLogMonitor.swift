@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 游戏日志跟踪服务的主线程外壳（反馈文档 7.1 节、7.4 节）。把 CombatLogTailer 在自己的串行队列上
-// 读到的受击事件与状态切回主线程，交给 onEvents 与 onStatusChange。
+// 读到的受击事件、统计样本与状态切回主线程，交给 onEvents、onSamples 与 onStatusChange。
 // - start(directory:)：目录与上次相同且正在跟踪时不做任何事；不同时停掉旧的跟踪服务，用新目录重建。
 // - stop()：停掉跟踪服务，状态变成 stopped。
 // 每建一个跟踪服务，代号加 1。旧服务排在主线程队列里、还没执行的回调带着旧代号，到达时直接丢弃，
@@ -14,6 +14,8 @@ import EVEOPreviewCore
 @MainActor public final class FileCombatLogMonitor: CombatLogMonitor {
     /// 一批受击事件，在主线程调用。
     public var onEvents: (@MainActor ([CombatLogEvent]) -> Void)?
+    /// 一批战斗统计的样本，在主线程调用。
+    public var onSamples: (@MainActor ([CombatSampleBatch]) -> Void)?
     /// 状态变化时在主线程调用。
     public var onStatusChange: (@MainActor (CombatLogStatus) -> Void)?
     /// 当前状态。
@@ -46,6 +48,10 @@ import EVEOPreviewCore
             onEvents: { [weak self] events in
                 guard let self, self.generation == current else { return }
                 self.onEvents?(events)
+            },
+            onSamples: { [weak self] batches in
+                guard let self, self.generation == current else { return }
+                self.onSamples?(batches)
             },
             onStatus: { [weak self] status in
                 guard let self, self.generation == current else { return }

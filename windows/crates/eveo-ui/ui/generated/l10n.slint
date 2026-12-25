@@ -485,6 +485,44 @@ export global CombatText {
     in property <string> test-flash-help: "Flashes every thumbnail once, even when the alert is off.";
     // 页尾的说明：游戏日志的设置与只读的承诺。
     in property <string> footnote: "Alerts apply to every client, including the one in front. This feature only reads the game logs and never sends any input to the game.";
+    // 「战斗统计」分组的标题。
+    in property <string> stats-header: "Combat Stats";
+    // 战斗统计的总开关。
+    in property <string> stats-enable: "Show combat stats on thumbnails";
+    // 战斗统计总开关的说明。
+    in property <string> stats-enable-help: "Reads the game logs and shows each character's live numbers in the bottom-left corner";
+    // 开关：显示 DPS。
+    in property <string> stats-show-dps: "Show DPS";
+    // 开关：显示单发伤害。
+    in property <string> stats-show-single-hit: "Show single-hit damage (α)";
+    // 开关：显示武器图标。
+    in property <string> stats-show-weapon-icon: "Show weapon icon";
+    // 开关：显示受到与输出的远程维修。
+    in property <string> stats-show-repairs: "Show remote repairs received and given";
+    // 统计时长的标签。
+    in property <string> stats-window: "Averaging window";
+    // 统计时长的说明。
+    in property <string> stats-window-help: "DPS and repairs are averaged over this period; raise it for slow-firing weapons";
+    // 缩略图上统计文字的大小。
+    in property <string> stats-font-size: "Text size";
+    // 「预览统计」按钮。
+    in property <string> stats-preview: "Preview Stats";
+    // 「预览统计」的说明。
+    in property <string> stats-preview-help: "Shows sample numbers on every thumbnail for 6 seconds, even when stats are off";
+    // 战斗统计分组的注脚：数据来源与口径。
+    in property <string> stats-footnote: "Numbers come from the game logs. α is the largest hit within the averaging window, and the icon is that hit's weapon type. Remote repairs are shown per second; logs from Japanese, Korean and Spanish clients are not supported yet.";
+    // 缩略图上的标签：受到的 DPS（完整写法）。
+    in property <string> stats-label-incoming-dps: "In DPS";
+    // 缩略图上的标签：输出的 DPS（完整写法）。
+    in property <string> stats-label-outgoing-dps: "Out DPS";
+    // 缩略图上的标签：受到的伤害（短写，越短越好）。
+    in property <string> stats-label-incoming: "In";
+    // 缩略图上的标签：输出的伤害（短写，越短越好）。
+    in property <string> stats-label-outgoing: "Out";
+    // 缩略图上的标签：受到的远程维修（越短越好）。
+    in property <string> stats-label-repair-in: "IN";
+    // 缩略图上的标签：输出的远程维修（越短越好）。
+    in property <string> stats-label-repair-out: "OUT";
 }
 
 // 诊断域的文字。

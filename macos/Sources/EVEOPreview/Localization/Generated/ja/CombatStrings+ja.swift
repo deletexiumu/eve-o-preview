@@ -43,4 +43,24 @@ struct CombatStringsJA: CombatStrings {
     var testFlash: String { "点滅をテスト" }
     var testFlashHelp: String { "機能がオフでも、すべてのサムネイルを一度点滅させます。" }
     var footnote: String { "EVE クライアントでゲームメッセージをログファイルに書き出す設定を有効にしてください。この機能はゲームログを読むだけで、ゲームに入力を送ることはありません。" }
+    // MARK: 战斗统计
+    var statsHeader: String { "戦闘統計" }
+    var statsEnable: String { "サムネイルに戦闘統計を表示" }
+    var statsEnableHelp: String { "ゲームログを読み取り、各キャラクターの現在の数値をサムネイルの左下に表示します" }
+    var statsShowDPS: String { "DPS を表示" }
+    var statsShowSingleHit: String { "単発ダメージ（α）を表示" }
+    var statsShowWeaponIcon: String { "武器アイコンを表示" }
+    var statsShowRepairs: String { "受けた・与えたリモートリペアを表示" }
+    var statsWindow: String { "集計時間" }
+    var statsWindowHelp: String { "DPS とリペア量はこの時間で平均します。発射間隔の長い武器では長めにしてください" }
+    var statsFontSize: String { "文字サイズ" }
+    var statsPreview: String { "統計をプレビュー" }
+    var statsPreviewHelp: String { "機能がオフでも、すべてのサムネイルにサンプルの数値を 6 秒間表示します" }
+    var statsFootnote: String { "数値はゲームログに基づきます。α は集計時間内で最大の一撃、アイコンはその一撃の武器の種類です。リモートリペアは毎秒の量で表示します。日本語・韓国語・スペイン語クライアントのリペアログにはまだ対応していません。" }
+    var statsLabelIncomingDPS: String { "被 DPS" }
+    var statsLabelOutgoingDPS: String { "与 DPS" }
+    var statsLabelIncoming: String { "被" }
+    var statsLabelOutgoing: String { "与" }
+    var statsLabelRepairIn: String { "受修" }
+    var statsLabelRepairOut: String { "与修" }
 }

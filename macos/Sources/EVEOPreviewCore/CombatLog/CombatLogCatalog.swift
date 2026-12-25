@@ -88,4 +88,67 @@ public enum CombatLogCatalog {
 
     /// 造成伤害的数字颜色。
     public static let outgoingDamageColor = "ff00ffff"
+
+    /// 远程维修的数字颜色，受到与输出相同（真实日志）。
+    public static let repairColor = "ffccff66"
+
+    /// 一条远程维修的短语：小写，紧跟在数字后面，按前缀比较；同时说明方向与作用的层。
+    struct RepairPhrase: Sendable {
+        /// 短语。
+        let phrase: String
+        /// 方向。
+        let direction: CombatDirection
+        /// 作用的层。
+        let layer: RepairLayer
+
+        /// 按「短语、方向、层」的顺序建一条，表格写得紧凑些。
+        init(_ phrase: String, _ direction: CombatDirection, _ layer: RepairLayer) {
+            self.phrase = phrase
+            self.direction = direction
+            self.layer = layer
+        }
+    }
+
+    /// 远程维修的短语表。
+    ///
+    /// 中文的「护盾…由」「装甲…至」有真实日志为证，英文是客户端的原文，中文其余几条按同一句式补全。
+    /// 俄文、法文、德文按公开的日志解析工具整理，未经真实客户端核对：写错只会认不出，不会算错。
+    /// 日文、韩文、西班牙文没有可靠来源，不列，这些客户端的维修行不计入统计。
+    static let repairPhrases: [RepairPhrase] = [
+        // 英文
+        RepairPhrase("remote shield boosted by", .incoming, .shield),
+        RepairPhrase("remote shield boosted to", .outgoing, .shield),
+        RepairPhrase("remote armor repaired by", .incoming, .armor),
+        RepairPhrase("remote armor repaired to", .outgoing, .armor),
+        RepairPhrase("remote hull repaired by", .incoming, .hull),
+        RepairPhrase("remote hull repaired to", .outgoing, .hull),
+        // 中文：由 = 受到，至 = 输出
+        RepairPhrase("远程护盾回充增量由", .incoming, .shield),
+        RepairPhrase("远程护盾回充增量至", .outgoing, .shield),
+        RepairPhrase("远程装甲维修量由", .incoming, .armor),
+        RepairPhrase("远程装甲维修量至", .outgoing, .armor),
+        RepairPhrase("远程结构维修量由", .incoming, .hull),
+        RepairPhrase("远程结构维修量至", .outgoing, .hull),
+        // 俄文
+        RepairPhrase("единиц запаса прочности щитов получено накачкой от", .incoming, .shield),
+        RepairPhrase("единиц запаса прочности щитов накачано", .outgoing, .shield),
+        RepairPhrase("единиц запаса прочности брони получено дистанционным ремонтом от", .incoming, .armor),
+        RepairPhrase("единиц запаса прочности брони отремонтировано", .outgoing, .armor),
+        RepairPhrase("единиц запаса прочности корпуса получено дистанционным ремонтом от", .incoming, .hull),
+        RepairPhrase("единиц запаса прочности корпуса отремонтировано", .outgoing, .hull),
+        // 法文
+        RepairPhrase("points de boucliers transférés à distance par", .incoming, .shield),
+        RepairPhrase("points de boucliers transférés à distance à", .outgoing, .shield),
+        RepairPhrase("points de blindage réparés à distance par", .incoming, .armor),
+        RepairPhrase("points de blindage transférés à distance à", .outgoing, .armor),
+        RepairPhrase("points de structure réparés à distance par", .incoming, .hull),
+        RepairPhrase("points de structure transférés à distance à", .outgoing, .hull),
+        // 德文：von = 受到，zu = 输出
+        RepairPhrase("schildfernbooster aktiviert von", .incoming, .shield),
+        RepairPhrase("schildfernbooster aktiviert zu", .outgoing, .shield),
+        RepairPhrase("panzerungs-fernreparatur von", .incoming, .armor),
+        RepairPhrase("panzerungs-fernreparatur zu", .outgoing, .armor),
+        RepairPhrase("rumpf-fernreparatur von", .incoming, .hull),
+        RepairPhrase("rumpf-fernreparatur zu", .outgoing, .hull),
+    ]
 }

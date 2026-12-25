@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 协调器的战斗提醒部分（反馈文档 7.7 节）：
-// - startCombatAlerts()：在 start() 里调用。设置 services.combatLog 的两个回调，再按配置启动或停止跟踪。
-// - applyCombatLogSettings()：当前配置方案的 combatAlert.enabled 为真时按 general.eveLogDirectory 启动跟踪，
-//   否则停止。是否读日志只在这里把关，规划器不看 enabled。
-// - combatSettingsDidChange(old:new:)：enabled、eveLogDirectory 或活动配置方案变了时重新应用。
+// - startCombatAlerts()：在 start() 里调用。设置 services.combatLog 的回调，再按配置启动或停止跟踪。
+// - applyCombatLogSettings()：战斗提醒或战斗统计（AppCoordinator+CombatStats.swift）打开时按
+//   general.eveLogDirectory 启动跟踪，都关掉时停止。是否读日志只在这里把关，规划器不看 enabled。
+// - combatSettingsDidChange(old:new:)：两个 enabled、eveLogDirectory 或活动配置方案变了时重新应用。
 // - combatEventsArrived(_:)：过 CombatAlertRules.triggers，按收听者找客户端，延长它的提醒，然后重算。
 // - pruneCombatAlerts()：在每次重算开头删掉 until <= now 的项。
 // - testCombatAlert()：给当前全部客户端（含登录客户端）各设一条提醒，供「测试闪烁」按钮使用。
@@ -17,6 +17,7 @@ extension AppCoordinator {
     /// 接上游戏日志服务的回调并按配置启动跟踪。
     func startCombatAlerts() {
         services.combatLog.onEvents = { [weak self] events in self?.combatEventsArrived(events) }
+        services.combatLog.onSamples = { [weak self] batches in self?.combatSamplesArrived(batches) }
         services.combatLog.onStatusChange = { [weak self] status in self?.combatLogStatusChanged(status) }
         combatLogStatus = services.combatLog.status
         applyCombatLogSettings()
@@ -25,15 +26,15 @@ extension AppCoordinator {
     /// 按当前配置方案启动或停止跟踪。目录与上次相同时，跟踪服务自己不做任何事。
     func applyCombatLogSettings() {
         guard !isStopped else { return }
-        if profile.combatAlert.enabled {
+        if profile.combatAlert.enabled || profile.combatStats.enabled {
             services.combatLog.start(directory: config.config.general.eveLogDirectory)
         } else {
             services.combatLog.stop()
-            // 关掉功能后，正在闪的提醒随之清掉，不等它到期。
-            if !session.combatAlerts.isEmpty {
-                session.combatAlerts = [:]
-                setNeedsReplan()
-            }
+        }
+        // 关掉提醒后，正在闪的随之清掉，不等它到期；统计还开着时跟踪不停，所以与上面分开判断。
+        if !profile.combatAlert.enabled, !session.combatAlerts.isEmpty {
+            session.combatAlerts = [:]
+            setNeedsReplan()
         }
         updateBackgroundActivity()
     }
@@ -42,10 +43,13 @@ extension AppCoordinator {
     func combatSettingsDidChange(old: AppConfig, new: AppConfig) {
         let changed = old.activeProfileID != new.activeProfileID
             || old.activeProfile.combatAlert.enabled != new.activeProfile.combatAlert.enabled
+            || old.activeProfile.combatStats.enabled != new.activeProfile.combatStats.enabled
             || old.general.eveLogDirectory != new.general.eveLogDirectory
         if changed {
             applyCombatLogSettings()
         }
+        // 战斗统计的开关、字号或配置方案可能变了：立即按新设置刷新（内容没变时不动缩略图）。
+        refreshCombatStats()
     }
 
     /// 删掉到期的战斗提醒。每次重算开头调用。
@@ -100,7 +104,7 @@ extension AppCoordinator {
     }
 
     /// 按 7.5 节的比较办法找角色的客户端：先按原样比较，没有相等的再不区分大小写比较。
-    private func clients(forCharacter name: String) -> [EVEClient] {
+    func clients(forCharacter name: String) -> [EVEClient] {
         let exact = registry.clients.filter { $0.characterName == name }
         if !exact.isEmpty { return exact }
         return registry.clients.filter {

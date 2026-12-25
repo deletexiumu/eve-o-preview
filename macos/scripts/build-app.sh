@@ -62,6 +62,12 @@ if [[ -f "$REPO/shared/static/eve-static.json" ]]; then
 else
     echo "警告：缺少 shared/static/eve-static.json，预警浮窗将不认星系与舰船（运行 shared/static/build-sde-data.py 生成）" >&2
 fi
+# 2c. 武器名到图标的数据（docs/design-combat-stats.md 第 6 节），缩略图上的战斗统计用。缺失时图标只按关键词猜。
+if [[ -f "$REPO/shared/static/eve-weapons.json" ]]; then
+    cp "$REPO/shared/static/eve-weapons.json" "$APP/Contents/Resources/eve-weapons.json"
+else
+    echo "警告：缺少 shared/static/eve-weapons.json，战斗统计的武器图标将只按关键词判断" >&2
+fi
 
 # 3. 由模板生成 Info.plist，填版本号并检查格式。
 # 版本号里的 /、&、\ 对 sed 的替换串有特殊含义，先转义；& < > 在 plist（XML）里也要转义。

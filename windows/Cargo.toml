@@ -55,6 +55,8 @@ eveo-core = { path = "crates/eveo-core" }
 eveo-l10n = { path = "crates/eveo-l10n" }
 eveo-app-core = { path = "crates/eveo-app-core" }
 eveo-platform-win = { path = "crates/eveo-platform-win" }
+# 与 windows crate 配套的向量类型（Direct2D 画图标用）。
+windows-numerics = "0.3"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Globalization",

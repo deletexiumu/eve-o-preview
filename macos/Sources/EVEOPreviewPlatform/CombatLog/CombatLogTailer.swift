@@ -7,7 +7,8 @@
 // - 扫描：启动时一次；目录事件到达后 200 毫秒一次（期间的事件合并）；每 30 秒一次作保险。
 //   只看 48 小时内修改过的 .txt；按文件头的收听者取每个角色文件名最大的文件，至多 16 个。
 // - 读取：文件的 write、extend 事件到达后 100 毫秒读一次（期间的写入合并）；有被跟踪的文件时
-//   每 2 秒查一次长度作保险。一次读取里每个文件至多产生两条受击事件（CombatAlertRules.events）。
+//   每 2 秒查一次长度作保险。一次读取里每个文件至多产生两条受击事件（CombatAlertRules.events），
+//   另外逐行得出战斗统计的样本（CombatSample）。
 //   从头读起的文件（启动后新建、或晚跟踪），接入时已有的内容丢掉时间早于接入时刻减 5 秒的行（CombatLogReplayGuard）。
 // - stop()：取消全部事件源与定时器，关闭全部描述符。
 // 只读日志文件，不写、不改、不删 EVE 目录下的任何内容。系统日志里的角色名、文件名与路径按 .private 记录。
@@ -55,6 +56,7 @@ public final class CombatLogTailer: @unchecked Sendable {
     private let candidates: [String]
     private let queue = DispatchQueue(label: "io.github.deletexiumu.eveopreview.combatlog", qos: .utility)
     private let onEvents: @MainActor @Sendable ([CombatLogEvent]) -> Void
+    private let onSamples: @MainActor @Sendable ([CombatSampleBatch]) -> Void
     private let onStatus: @MainActor @Sendable (CombatLogStatus) -> Void
     private let onLines: (@MainActor @Sendable ([LineRecord]) -> Void)?
     private let log = PlatformLog.logger("CombatLog")
@@ -94,14 +96,17 @@ public final class CombatLogTailer: @unchecked Sendable {
     /// - Parameters:
     ///   - candidates: 按优先顺序排列的候选目录（`CombatLogDirectory.candidates`）。
     ///   - onEvents: 一批受击事件，在主线程调用。
+    ///   - onSamples: 一批战斗统计的样本，在主线程调用；同一次读取里排在 `onEvents` 之后。
     ///   - onStatus: 状态变化，在主线程调用。
     ///   - onLines: 每次读取解析出的全部行，在主线程调用。只供探针诊断，应用传 nil。
     public init(candidates: [String],
                 onEvents: @escaping @MainActor @Sendable ([CombatLogEvent]) -> Void,
+                onSamples: @escaping @MainActor @Sendable ([CombatSampleBatch]) -> Void = { _ in },
                 onStatus: @escaping @MainActor @Sendable (CombatLogStatus) -> Void,
                 onLines: (@MainActor @Sendable ([LineRecord]) -> Void)? = nil) {
         self.candidates = candidates
         self.onEvents = onEvents
+        self.onSamples = onSamples
         self.onStatus = onStatus
         self.onLines = onLines
     }
@@ -330,13 +335,20 @@ public final class CombatLogTailer: @unchecked Sendable {
         }
     }
 
-    /// 解析各行，按 7.7 节合并成事件交给主线程；有诊断回调时同时交出每一行。
+    /// 解析各行，按 7.7 节合并成事件交给主线程，再交出统计样本；有诊断回调时同时交出每一行。
     private func report(_ lines: [String], from file: TailedLogFile, trigger: ReadTrigger) {
         let parsed = lines.compactMap { line in CombatLogParser.parse(line).map { (line, $0) } }
         let events = CombatAlertRules.events(for: file.listener, kinds: parsed.map(\.1.kind))
         if !events.isEmpty {
             let handler = onEvents
             DispatchQueue.main.async { MainActor.assumeIsolated { handler(events) } }
+        }
+        // 统计要逐条命中，不能用合并后的事件；没有样本（多数是 hint、notify 行）时不打扰主线程。
+        let samples = lines.compactMap(CombatSample.parse)
+        if !samples.isEmpty {
+            let handler = onSamples
+            let batch = CombatSampleBatch(character: file.listener, samples: samples)
+            DispatchQueue.main.async { MainActor.assumeIsolated { handler([batch]) } }
         }
         if let onLines, !parsed.isEmpty {
             let now = Date().timeIntervalSince1970
