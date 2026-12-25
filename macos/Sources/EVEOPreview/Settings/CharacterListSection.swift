@@ -191,7 +191,9 @@ private struct EdgeAutoscroller: NSViewRepresentable {
             task = Task { [weak self] in
                 // 指针停着不动时也要继续滚，所以按时间检查，不依赖鼠标事件。
                 while !Task.isCancelled {
-                    self?.scrollIfNearEdge()
+                    // 视图没先离开窗口就被释放时，没人来取消任务，在这里自己退出。
+                    guard let self else { return }
+                    self.scrollIfNearEdge()
                     try? await Task.sleep(for: .milliseconds(16))
                 }
             }
