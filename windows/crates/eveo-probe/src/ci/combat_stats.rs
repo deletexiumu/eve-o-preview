@@ -27,8 +27,9 @@ use super::app::{frame_for, park_cursor, read_json, thumbnail_frames, wait_for};
 
 /// 统计时长（秒）：取允许的最小值，等数字消失时不用等太久。
 const WINDOW_SECONDS: u32 = 5;
-/// 一个角色的缩略图上，某种颜色至少要有这么多像素才算画出了文字。
-const MINIMUM_PIXELS: usize = 30;
+/// 一个角色的缩略图上，某种颜色至少要有这么多像素才算画出了文字；没有统计时是 0。
+/// 小字号的笔画大多是抗锯齿的混合色：11 号字的一个图标加三位数，接近本色的只有 25 个像素左右。
+const MINIMUM_PIXELS: usize = 12;
 /// 取色的容差（每个通道）：文字边缘有抗锯齿，只数笔画中间接近本色的像素。
 const TOLERANCE: i32 = 28;
 
