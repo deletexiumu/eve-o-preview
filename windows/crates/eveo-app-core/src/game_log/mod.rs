@@ -14,6 +14,7 @@ mod worker;
 #[cfg(test)]
 mod tests;
 
+use eveo_core::combat_log::sample::CombatSampleBatch;
 use eveo_core::combat_log::{CombatLogEvent, CombatLogStatus};
 
 use self::worker::Worker;
@@ -26,6 +27,8 @@ pub use crate::poller::STEP_INTERVAL;
 pub enum GameLogMessage {
     /// 一批受击事件，还没按提醒设置过滤。
     Events(Vec<CombatLogEvent>),
+    /// 战斗统计的样本，每个角色一批；包含提醒不关心的输出伤害与远程维修。
+    Samples(Vec<CombatSampleBatch>),
     /// 状态变了。
     Status(CombatLogStatus),
 }

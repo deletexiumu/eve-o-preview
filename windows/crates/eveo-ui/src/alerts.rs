@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 「提醒」页的绑定：当前方案的 combatAlert 与全局的 general.eveLogDirectory。与「预览与布局」页一样整页显示、整页读回；
+// 「提醒」页的绑定：当前方案的 combatAlert、combatStats 与全局的 general.eveLogDirectory。与「预览与布局」页一样整页显示、整页读回；
 // 颜色只在输入完整的 #RRGGBB 时写回，数值按配置的取值范围与步长取整（越界的值最终还会被配置校验夹回）。
 // 状态行显示游戏日志跟踪服务的状态，与配置分开刷新（show_status）。
 
@@ -9,7 +9,7 @@
 use slint::{Color, ComponentHandle};
 
 use eveo_core::combat_log::CombatLogStatus;
-use eveo_core::model::{CombatAlertStyle, GeneralSettings, Profile};
+use eveo_core::model::{CombatAlertStyle, CombatStatsSettings, GeneralSettings, Profile};
 use eveo_core::support::StringEnum;
 
 use crate::bind::{normalized_hex, swatch};
@@ -47,6 +47,29 @@ pub fn show_alerts(ui: &SettingsWindow, profile: &Profile, general: &GeneralSett
     model.set_include_misses(alert.include_misses);
     // 最小伤害在配置里是 i64，范围 1～100,000，放得进 i32。
     model.set_minimum_damage(alert.minimum_damage.clamp(1, 100_000) as i32);
+    show_stats(&model, &profile.combat_stats);
+}
+
+/// 显示战斗统计（DPS 提示）的设置。
+fn show_stats(model: &AlertsModel, stats: &CombatStatsSettings) {
+    model.set_stats_enabled(stats.enabled);
+    model.set_stats_dps(stats.show_dps);
+    model.set_stats_single_hit(stats.show_single_hit);
+    model.set_stats_weapon_icon(stats.show_weapon_icon);
+    model.set_stats_repairs(stats.show_repairs);
+    model.set_stats_window(stats.window_seconds as f32);
+    model.set_stats_font_size(stats.font_size as f32);
+}
+
+/// 读回战斗统计的设置。两个滑块的步长都是 1，拖动中的中间值取整。
+fn read_stats(model: &AlertsModel, stats: &mut CombatStatsSettings) {
+    stats.enabled = model.get_stats_enabled();
+    stats.show_dps = model.get_stats_dps();
+    stats.show_single_hit = model.get_stats_single_hit();
+    stats.show_weapon_icon = model.get_stats_weapon_icon();
+    stats.show_repairs = model.get_stats_repairs();
+    stats.window_seconds = f64::from(model.get_stats_window()).round();
+    stats.font_size = f64::from(model.get_stats_font_size()).round();
 }
 
 /// 显示游戏日志跟踪服务的状态，同 macOS 的 combatStatusText。
@@ -96,6 +119,7 @@ pub fn read_alerts(ui: &SettingsWindow, profile: &mut Profile, general: &mut Gen
     }
     alert.include_misses = model.get_include_misses();
     alert.minimum_damage = i64::from(model.get_minimum_damage());
+    read_stats(&model, &mut profile.combat_stats);
 }
 
 #[cfg(test)]
@@ -108,6 +132,16 @@ pub(crate) mod tests {
         profile.combat_alert.enabled = true;
         profile.combat_alert.style = CombatAlertStyle::Wash;
         profile.combat_alert.minimum_damage = 250;
+        // 战斗统计：每个值都与默认不同，漏接任何一项读回时都会不同。
+        profile.combat_stats = CombatStatsSettings {
+            enabled: true,
+            show_dps: false,
+            show_single_hit: false,
+            show_weapon_icon: false,
+            show_repairs: true,
+            window_seconds: 20.0,
+            font_size: 14.0,
+        };
         let general = GeneralSettings {
             eve_log_directory: Some("D:\\EVE\\logs".to_owned()),
             ..GeneralSettings::default()
@@ -125,12 +159,16 @@ pub(crate) mod tests {
         model.set_color("#00ff00".into());
         model.set_duration(4.3);
         model.set_style(2);
+        model.set_stats_window(12.4);
+        model.set_stats_font_size(9.6);
         let (mut edited, mut edited_general) = (profile.clone(), general.clone());
         read_alerts(ui, &mut edited, &mut edited_general);
         assert_eq!(edited_general.eve_log_directory, None);
         assert_eq!(edited.combat_alert.color, "#00FF00");
         assert_eq!(edited.combat_alert.duration_seconds, 4.5);
         assert_eq!(edited.combat_alert.style, CombatAlertStyle::Both);
+        assert_eq!(edited.combat_stats.window_seconds, 12.0);
+        assert_eq!(edited.combat_stats.font_size, 10.0);
 
         // 颜色输到一半：不写回。
         model.set_color("#12".into());

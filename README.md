@@ -47,6 +47,7 @@ The rest of this document describes the macOS app.
 - Layout: drag to move and resize, snapping to other thumbnails and screen edges, with an optional layout lock. Position and size are saved per character; clients on the login screen use a separate starting position.
 - Cycle groups: forward and backward hotkeys, skip for the current session; per-character hotkeys; a hotkey to cycle through login-screen clients; Hide All and Minimize All hotkeys. Hotkeys can use the middle and side mouse buttons, and each hotkey can be global or EVE-only.
 - Combat alerts (off by default): reads the game logs and flashes a character's thumbnail when that character is attacked.
+- Combat stats (off by default): shows each character's incoming and outgoing DPS, hardest hit with a weapon icon, and optionally remote repairs in the bottom-left corner of its thumbnail. Turn it on in the Alerts page.
 - Intel overlay (off by default): reads the chat logs of the intel channels you choose and shows, for the character in the EVE window in front, which systems hostiles are reported in, how many jumps away they are, how many there are and which ships (see [Intel overlay](#intel-overlay)).
 - Chat translation overlay (off by default): translates messages in other languages from the channels you choose into your language, using a model service you choose with your own API key; an input bar at the bottom translates what you write into the channel's language and copies it for you to paste (see [Chat translation](#chat-translation)).
 - Input method window (on by default): when you type in EVE with an input method (IME), its candidate window moves next to the spot you last clicked in that client, instead of the corner of the screen. Turn it off on the General page. Needs Accessibility.
@@ -288,7 +289,7 @@ The Profiles page has a "Show in Finder" button.
 | --- | --- |
 | Frame-rate limiting and selective muting (Robin injection) | Upstream injects a DLL into Windows processes; macOS has no equivalent public mechanism. The Windows app limits the frame rate through the graphics driver instead (see [Windows](#windows)) |
 | CPU affinity | Relies on Windows CPU Sets; Apple Silicon has no public API to pin a process to cores |
-| Combat log Augments: damage numbers, DPS, repair amounts, system overlay, FC static data | A large separate subsystem outside "preview and switch"; only "flash when attacked" was ported |
+| Combat log Augments: damage numbers, DPS, repair amounts, system overlay, FC static data | Incoming and outgoing DPS, the hardest hit and repairs are available as combat stats on thumbnails (from 1.9); the rest is a large separate subsystem outside "preview and switch" |
 | Themes, legacy UI, custom right-click menu styles | The macOS version follows the system appearance |
 | Compatibility capture mode (`PrintWindow`) | ScreenCaptureKit is the only capture method |
 | Low-level keyboard hook | Keyboard hotkeys use Carbon global hotkeys; a mouse event tap is created only when a mouse button is bound |

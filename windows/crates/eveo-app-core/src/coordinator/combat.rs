@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 协调器的战斗提醒部分，对应 macOS 的 AppCoordinator+CombatAlerts.swift（反馈文档 7.7 节）：
-// - apply_game_log_settings：当前配置方案的 combatAlert.enabled 为真时按 general.eveLogDirectory 要求跟踪，
-//   否则要求停止并清掉正在闪的提醒。要求没变时不发效果；是否读日志只在这里把关，规划器不看 enabled。
+// - apply_game_log_settings：战斗提醒或战斗统计（stats.rs）打开时按 general.eveLogDirectory 要求跟踪，都关掉时
+//   要求停止；要求没变时不发效果；是否读日志只在这里把关，规划器不看 enabled。
+// - clear_disabled_alerts：提醒由开转关时清掉正在闪的，不等到期。
 // - combat_events：过一遍提醒规则（最小伤害、未命中），按收听者找客户端，延长它的提醒，然后重算。
 // - test_combat_alert：「测试闪烁」，给全部客户端各设一条提醒，不要求功能已打开。
 // 提醒对全部客户端生效，包括活动客户端（用户的决定）。
@@ -18,26 +19,26 @@ use crate::event::Effect;
 impl Coordinator {
     /// 按当前配置方案要求开始、切换或停止跟踪游戏日志。在启动与每次配置变化后调用。
     pub(super) fn apply_game_log_settings(&mut self) {
-        let target = self
-            .profile()
-            .combat_alert
-            .enabled
-            .then(|| self.config.general.eve_log_directory.clone());
+        let profile = self.profile();
+        let (alert, stats) = (profile.combat_alert.enabled, profile.combat_stats.enabled);
+        let target = (alert || stats).then(|| self.config.general.eve_log_directory.clone());
         if target == self.game_log {
             return;
         }
-        match &target {
-            Some(directory) => self.effects.push(Effect::WatchGameLogs(directory.clone())),
-            None => {
-                self.effects.push(Effect::StopGameLogs);
-                // 关掉功能后，正在闪的提醒随之清掉，不等它到期。
-                if !self.session.combat_alerts.is_empty() {
-                    self.session.combat_alerts.clear();
-                    self.needs_replan = true;
-                }
-            }
-        }
+        self.effects.push(match &target {
+            Some(directory) => Effect::WatchGameLogs(directory.clone()),
+            None => Effect::StopGameLogs,
+        });
         self.game_log = target;
+    }
+
+    /// 提醒刚被关掉（或换到了关着提醒的方案）时清掉正在闪的。由 `update_config` 在提醒原本开着时调用：
+    /// 统计还开着时跟踪不会停，所以不能放在停止跟踪的分支里。
+    pub(super) fn clear_disabled_alerts(&mut self) {
+        if !self.profile().combat_alert.enabled && !self.session.combat_alerts.is_empty() {
+            self.session.combat_alerts.clear();
+            self.needs_replan = true;
+        }
     }
 
     /// 一批受击事件：按配置过滤，找到角色对应的客户端后延长它的提醒。
@@ -74,7 +75,7 @@ impl Coordinator {
     }
 
     /// 按 7.5 节的比较办法找角色的客户端：先按原样比较，没有相等的再不区分大小写比较。
-    fn clients_for_character(&self, name: &str) -> Vec<WindowId> {
+    pub(super) fn clients_for_character(&self, name: &str) -> Vec<WindowId> {
         let clients = self.registry.clients();
         let exact: Vec<WindowId> = clients
             .iter()

@@ -141,3 +141,61 @@ doc = "「测试闪烁」的说明。"
 
 [CombatStrings.footnote]
 doc = "页尾的说明：游戏日志的设置与只读的承诺。"
+
+[CombatStrings.statsHeader]
+section = "战斗统计"
+doc = "「战斗统计」分组的标题。"
+
+[CombatStrings.statsEnable]
+doc = "战斗统计的总开关。"
+
+[CombatStrings.statsEnableHelp]
+doc = "战斗统计总开关的说明。"
+
+[CombatStrings.statsShowDPS]
+doc = "开关：显示 DPS。"
+
+[CombatStrings.statsShowSingleHit]
+doc = "开关：显示单发伤害。"
+
+[CombatStrings.statsShowWeaponIcon]
+doc = "开关：显示武器图标。"
+
+[CombatStrings.statsShowRepairs]
+doc = "开关：显示受到与输出的远程维修。"
+
+[CombatStrings.statsWindow]
+doc = "统计时长的标签。"
+
+[CombatStrings.statsWindowHelp]
+doc = "统计时长的说明。"
+
+[CombatStrings.statsFontSize]
+doc = "缩略图上统计文字的大小。"
+
+[CombatStrings.statsPreview]
+doc = "「预览统计」按钮。"
+
+[CombatStrings.statsPreviewHelp]
+doc = "「预览统计」的说明。"
+
+[CombatStrings.statsFootnote]
+doc = "战斗统计分组的注脚：数据来源与口径。"
+
+[CombatStrings.statsLabelIncomingDPS]
+doc = "缩略图上的标签：受到的 DPS（完整写法）。"
+
+[CombatStrings.statsLabelOutgoingDPS]
+doc = "缩略图上的标签：输出的 DPS（完整写法）。"
+
+[CombatStrings.statsLabelIncoming]
+doc = "缩略图上的标签：受到的伤害（短写，越短越好）。"
+
+[CombatStrings.statsLabelOutgoing]
+doc = "缩略图上的标签：输出的伤害（短写，越短越好）。"
+
+[CombatStrings.statsLabelRepairIn]
+doc = "缩略图上的标签：受到的远程维修（越短越好）。"
+
+[CombatStrings.statsLabelRepairOut]
+doc = "缩略图上的标签：输出的远程维修（越短越好）。"

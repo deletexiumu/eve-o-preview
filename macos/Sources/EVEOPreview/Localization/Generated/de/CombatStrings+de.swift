@@ -48,4 +48,24 @@ struct CombatStringsDE: CombatStrings {
     var testFlash: String { "Blinken testen" }
     var testFlashHelp: String { "Lässt jede Miniatur einmal blinken, auch wenn die Warnung aus ist." }
     var footnote: String { "Der EVE-Client muss Spielnachrichten in Protokolldateien schreiben. Diese Funktion liest nur die Spielprotokolle und sendet nie Eingaben an das Spiel." }
+    // MARK: 战斗统计
+    var statsHeader: String { "Kampfstatistik" }
+    var statsEnable: String { "Kampfstatistik auf Miniaturen anzeigen" }
+    var statsEnableHelp: String { "Liest die Spielprotokolle und zeigt unten links die aktuellen Werte jedes Charakters" }
+    var statsShowDPS: String { "DPS anzeigen" }
+    var statsShowSingleHit: String { "Einzeltreffer anzeigen (α)" }
+    var statsShowWeaponIcon: String { "Waffensymbol anzeigen" }
+    var statsShowRepairs: String { "Erhaltene und geleistete Fernreparaturen anzeigen" }
+    var statsWindow: String { "Mittelungszeitraum" }
+    var statsWindowHelp: String { "DPS und Reparaturen werden über diesen Zeitraum gemittelt; bei langsam feuernden Waffen erhöhen" }
+    var statsFontSize: String { "Textgröße" }
+    var statsPreview: String { "Statistik-Vorschau" }
+    var statsPreviewHelp: String { "Zeigt 6 Sekunden lang Beispielwerte auf allen Miniaturen, auch wenn die Statistik aus ist" }
+    var statsFootnote: String { "Die Werte stammen aus den Spielprotokollen. α ist der stärkste Treffer im Mittelungszeitraum, das Symbol zeigt dessen Waffenart. Fernreparaturen werden pro Sekunde angezeigt; bei japanischen, koreanischen und spanischen Clients werden Reparaturen noch nicht erkannt." }
+    var statsLabelIncomingDPS: String { "DPS erh." }
+    var statsLabelOutgoingDPS: String { "DPS ausg." }
+    var statsLabelIncoming: String { "Erh." }
+    var statsLabelOutgoing: String { "Ausg." }
+    var statsLabelRepairIn: String { "REP erh." }
+    var statsLabelRepairOut: String { "REP ausg." }
 }

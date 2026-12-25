@@ -7,9 +7,11 @@
 
 //! 协调器的事件与效果。
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use eveo_core::combat_log::CombatLogEvent;
+use eveo_core::combat_log::present::CombatStatsDisplay;
+use eveo_core::combat_log::sample::CombatSampleBatch;
 use eveo_core::geometry::{ScreenInfo, ScreenRect, ScreenSize};
 use eveo_core::hotkeys::planner::HotkeyBinding;
 use eveo_core::layout::SnapTargets;
@@ -143,6 +145,12 @@ pub enum Event {
     TestCombatAlert,
     /// 游戏日志跟踪服务读到的一批受击事件，还没按提醒设置过滤。
     CombatEvents(Vec<CombatLogEvent>),
+    /// 游戏日志跟踪服务读到的一批战斗统计样本。
+    CombatSamples(Vec<CombatSampleBatch>),
+    /// 到了刷新战斗统计的时刻（`Coordinator::combat_stats_due`）。
+    CombatStatsTick,
+    /// 「提醒」页的「预览统计」：全部缩略图显示几秒示例数据，不要求战斗统计已打开。
+    PreviewCombatStats,
     /// 浮窗拖动结束，关联值是最终的 frame（已吸附与约束），写进当前配置方案。
     OverlayDragEnded {
         /// 哪个浮窗。
@@ -208,6 +216,8 @@ pub enum Effect {
     WatchGameLogs(Option<String>),
     /// 停止跟踪游戏日志。
     StopGameLogs,
+    /// 换掉全部缩略图上的战斗统计；不在表里的缩略图不显示统计。
+    ApplyCombatStats(HashMap<WindowId, CombatStatsDisplay>),
     /// 按规划更新预警与翻译浮窗：建、关、移动、改外观、显示或隐藏；正在拖动的浮窗不改 frame。
     /// 活动角色一起给出，应用层据此换浮窗的内容。
     ApplyOverlays {

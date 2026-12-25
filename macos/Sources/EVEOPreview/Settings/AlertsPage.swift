@@ -6,6 +6,7 @@
 // 3. 闪烁颜色、持续时间（1～10 秒，步长 0.5）、样式（边框、底色、两者）。
 // 4. 「未命中的攻击也提醒」、最小伤害（1～100,000）。
 // 5. 「测试闪烁」按钮与页尾说明。
+// 6. 战斗统计（缩略图上的 DPS 提示，docs/design-combat-stats.md）：总开关、四个显示项、统计时长、文字大小与「预览统计」。
 // 控件的读写与动作在 SettingsViewModel+Alerts.swift。文字全部取自 L10n.combat。
 
 import SwiftUI
@@ -64,8 +65,40 @@ struct AlertsPage: View {
             } footer: {
                 Text(strings.footnote).foregroundStyle(.secondary)
             }
+            // 第 6 组：战斗统计。与闪烁各自独立开关，任何一个打开都会读游戏日志。
+            combatStatsSection(strings)
         }
         .formStyle(.grouped)
+    }
+
+    /// 战斗统计：总开关关着时其余各项也能改，「预览统计」照这里的选择画。
+    private func combatStatsSection(_ strings: any CombatStrings) -> some View {
+        Section {
+            Toggle(isOn: model.statsBinding(\.enabled)) {
+                Text(strings.statsEnable)
+                Text(strings.statsEnableHelp)
+            }
+            // 四个显示项。
+            Toggle(strings.statsShowDPS, isOn: model.statsBinding(\.showDPS))
+            Toggle(strings.statsShowSingleHit, isOn: model.statsBinding(\.showSingleHit))
+            Toggle(strings.statsShowWeaponIcon, isOn: model.statsBinding(\.showWeaponIcon))
+            Toggle(strings.statsShowRepairs, isOn: model.statsBinding(\.showRepairs))
+            // 统计时长越长数字越稳，越短反应越快。
+            SliderRow(label: strings.statsWindow, value: model.statsBinding(\.windowSeconds),
+                      range: CombatStatsSettings.windowRange, format: { strings.seconds($0) })
+            SliderRow(label: strings.statsFontSize, value: model.statsBinding(\.fontSize),
+                      range: CombatStatsSettings.fontSizeRange)
+            // 「预览统计」不要求开关已打开。
+            LabeledContent {
+                Button(strings.statsPreview) { model.previewCombatStats() }
+            } label: {
+                Text(strings.statsPreviewHelp).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text(strings.statsHeader)
+        } footer: {
+            Text(strings.statsWindowHelp + "\n" + strings.statsFootnote).foregroundStyle(.secondary)
+        }
     }
 
     /// 状态行；没有访问权限时多一行说明与「打开系统设置」按钮。

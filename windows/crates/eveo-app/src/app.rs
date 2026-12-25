@@ -582,6 +582,8 @@ impl App {
             // 热键 ReplyInput：开始或取消回复翻译的编辑（回复翻译设计 7.5 节）。
             Effect::ReplyInput => self.reply_hotkey(runtime),
             Effect::StopGameLogs => self.stop_game_logs(),
+            // 战斗统计（DPS 提示）不经过规划，直接换掉叠加层上的数字。
+            Effect::ApplyCombatStats(stats) => self.thumbnails.set_stats(stats),
             // 退出：让主循环返回到 run() 的收尾，写盘与停止后台服务都在那里做（逐步记耗时）。
             Effect::Quit => {
                 self.quit_timer = Some(logging::QuitTimer::start("托盘或菜单"));

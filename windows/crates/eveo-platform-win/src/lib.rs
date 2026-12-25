@@ -32,6 +32,7 @@ pub mod mouse_hook;
 pub mod nvidia;
 pub mod overlay;
 mod overlay_lock;
+pub mod overlay_stats;
 pub mod panel;
 pub mod process;
 pub mod recorder;

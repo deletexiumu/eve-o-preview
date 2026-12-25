@@ -48,4 +48,24 @@ struct CombatStringsEN: CombatStrings {
     var testFlash: String { "Test Flash" }
     var testFlashHelp: String { "Flashes every thumbnail once, even when the alert is off." }
     var footnote: String { "The EVE client must be set to write game messages to log files. This feature only reads the game logs and never sends any input to the game." }
+    // MARK: 战斗统计
+    var statsHeader: String { "Combat Stats" }
+    var statsEnable: String { "Show combat stats on thumbnails" }
+    var statsEnableHelp: String { "Reads the game logs and shows each character's live numbers in the bottom-left corner" }
+    var statsShowDPS: String { "Show DPS" }
+    var statsShowSingleHit: String { "Show single-hit damage (α)" }
+    var statsShowWeaponIcon: String { "Show weapon icon" }
+    var statsShowRepairs: String { "Show remote repairs received and given" }
+    var statsWindow: String { "Averaging window" }
+    var statsWindowHelp: String { "DPS and repairs are averaged over this period; raise it for slow-firing weapons" }
+    var statsFontSize: String { "Text size" }
+    var statsPreview: String { "Preview Stats" }
+    var statsPreviewHelp: String { "Shows sample numbers on every thumbnail for 6 seconds, even when stats are off" }
+    var statsFootnote: String { "Numbers come from the game logs. α is the largest hit within the averaging window, and the icon is that hit's weapon type. Remote repairs are shown per second; repairs are not recognized yet with Japanese, Korean and Spanish clients." }
+    var statsLabelIncomingDPS: String { "In DPS" }
+    var statsLabelOutgoingDPS: String { "Out DPS" }
+    var statsLabelIncoming: String { "In" }
+    var statsLabelOutgoing: String { "Out" }
+    var statsLabelRepairIn: String { "IN" }
+    var statsLabelRepairOut: String { "OUT" }
 }

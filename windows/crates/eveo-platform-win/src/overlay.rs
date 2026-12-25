@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 缩略图的叠加层（架构文档 4.2 节），对应 macOS 内容视图里画面之上的几层：占位、标题、跳过标记、战斗提醒。
+// 缩略图的叠加层（架构文档 4.2 节），对应 macOS 内容视图里画面之上的几层：占位、标题、跳过标记、战斗统计、战斗提醒。
 // DWM 把缩略图画面合成在窗口客户区的最上面，窗口自己用 GDI 画的东西都会被它盖住，所以叠加层是另一个窗口：
 // - 分层窗口（WS_EX_LAYERED）用 UpdateLayeredWindow 提交逐像素透明的位图，文字与圆角都有抗锯齿；
 // - WS_EX_TRANSPARENT 让鼠标穿透到下面的缩略图窗口，手势仍由缩略图窗口处理；
@@ -53,6 +53,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{PCWSTR, Result, w};
 
+use crate::overlay_stats::OverlayStats;
 use crate::{text::wide, window_class};
 
 /// 叠加层窗口的类名；探针按它找叠加层。
@@ -110,6 +111,8 @@ pub struct OverlayContent {
     pub skipped: bool,
     /// 占位说明；`None` 表示不显示占位。有占位时整块铺一层深色半透明底。
     pub placeholder: Option<String>,
+    /// 左下角的战斗统计（DPS 提示）；`None` 表示不显示。
+    pub stats: Option<OverlayStats>,
     /// 锁定布局特效；`None` 表示未锁定。
     pub lock: Option<OverlayLock>,
     /// 战斗提醒；`None` 表示没有。
@@ -124,6 +127,7 @@ impl Default for OverlayContent {
             title: None,
             skipped: false,
             placeholder: None,
+            stats: None,
             lock: None,
             alert: None,
             scale: 1.0,
@@ -137,6 +141,7 @@ impl OverlayContent {
         self.title.is_none()
             && !self.skipped
             && self.placeholder.is_none()
+            && self.stats.is_none()
             && self.lock.is_none()
             && self.alert.is_none()
     }
@@ -308,15 +313,15 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
 }
 
 /// Direct2D 与 DirectWrite 的对象，每个线程建一份（叠加层窗口都在主线程上）。
-struct Renderer {
+pub(crate) struct Renderer {
     /// Direct2D 工厂。
-    d2d: ID2D1Factory,
+    pub(crate) d2d: ID2D1Factory,
     /// DirectWrite 工厂。
-    dwrite: IDWriteFactory,
+    pub(crate) dwrite: IDWriteFactory,
     /// 画到 GDI 设备上下文的渲染目标；设备丢失时丢弃重建。
     target: Option<ID2D1DCRenderTarget>,
     /// 文本格式缓存，键是（字号的位模式，是否标题）。
-    /// 字号只随设置与显示器缩放变化，实际只有几项，不需要淘汰。
+    /// 字号只随设置与显示器缩放变化（战斗统计缩小时按半个 DIP 取整），实际只有几项，不需要淘汰。
     formats: HashMap<(u32, bool), IDWriteTextFormat>,
 }
 
@@ -382,7 +387,7 @@ impl Renderer {
     }
 
     /// 取文本格式。标题：半粗、不换行、超长时以省略号截断；占位：常规、居中、可换行。
-    fn format(&mut self, size: f32, title: bool) -> Result<IDWriteTextFormat> {
+    pub(crate) fn format(&mut self, size: f32, title: bool) -> Result<IDWriteTextFormat> {
         let key = (size.to_bits(), title);
         if let Some(format) = self.formats.get(&key) {
             return Ok(format.clone());
@@ -517,7 +522,7 @@ impl Renderer {
         }
     }
 
-    /// 按从下到上的顺序画：占位、标题、跳过标记、提醒（与 macOS 的图层顺序一致，提醒在最上面）。
+    /// 按从下到上的顺序画：占位、标题、跳过标记、战斗统计、锁定特效、提醒（与 macOS 的图层顺序一致，提醒在最上面）。
     fn draw(
         &mut self,
         target: &ID2D1DCRenderTarget,
@@ -558,6 +563,9 @@ impl Renderer {
         }
         if content.skipped {
             draw_skip_badge(target, width, height, scale)?;
+        }
+        if let Some(stats) = &content.stats {
+            self.draw_stats(target, (width, height), scale, stats)?;
         }
         if let Some(lock) = &content.lock {
             crate::overlay_lock::draw(target, (width, height), scale, lock)?;
@@ -671,7 +679,7 @@ fn fill(target: &ID2D1DCRenderTarget, area: &D2D_RECT_F, fill: D2D1_COLOR_F) -> 
 }
 
 /// 建一个纯色画刷。画刷很轻，每次画时现建，不缓存。
-fn brush(
+pub(crate) fn brush(
     target: &ID2D1DCRenderTarget,
     fill: D2D1_COLOR_F,
 ) -> Result<windows::Win32::Graphics::Direct2D::ID2D1SolidColorBrush> {
@@ -680,7 +688,7 @@ fn brush(
 }
 
 /// `0xRRGGBB` 与不透明度换成 Direct2D 的颜色（直通 alpha，Direct2D 自己预乘）。
-fn color(rgb: u32, alpha: f32) -> D2D1_COLOR_F {
+pub(crate) fn color(rgb: u32, alpha: f32) -> D2D1_COLOR_F {
     let channel = |shift: u32| ((rgb >> shift) & 0xFF) as f32 / 255.0;
     D2D1_COLOR_F {
         r: channel(16),
@@ -691,7 +699,7 @@ fn color(rgb: u32, alpha: f32) -> D2D1_COLOR_F {
 }
 
 /// 矩形。
-fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
+pub(crate) fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
     D2D_RECT_F {
         left,
         top,
@@ -701,6 +709,6 @@ fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
 }
 
 /// 文字换成 UTF-16，不带结尾的 0（DirectWrite 按长度读）。
-fn wide_text(text: &str) -> Vec<u16> {
+pub(crate) fn wide_text(text: &str) -> Vec<u16> {
     text.encode_utf16().collect()
 }

@@ -91,6 +91,45 @@ pub trait CombatStrings: Sync {
     fn test_flash_help(&self) -> &'static str;
     /// 页尾的说明：游戏日志的设置与只读的承诺。
     fn footnote(&self) -> &'static str;
+    // 战斗统计
+    /// 「战斗统计」分组的标题。
+    fn stats_header(&self) -> &'static str;
+    /// 战斗统计的总开关。
+    fn stats_enable(&self) -> &'static str;
+    /// 战斗统计总开关的说明。
+    fn stats_enable_help(&self) -> &'static str;
+    /// 开关：显示 DPS。
+    fn stats_show_dps(&self) -> &'static str;
+    /// 开关：显示单发伤害。
+    fn stats_show_single_hit(&self) -> &'static str;
+    /// 开关：显示武器图标。
+    fn stats_show_weapon_icon(&self) -> &'static str;
+    /// 开关：显示受到与输出的远程维修。
+    fn stats_show_repairs(&self) -> &'static str;
+    /// 统计时长的标签。
+    fn stats_window(&self) -> &'static str;
+    /// 统计时长的说明。
+    fn stats_window_help(&self) -> &'static str;
+    /// 缩略图上统计文字的大小。
+    fn stats_font_size(&self) -> &'static str;
+    /// 「预览统计」按钮。
+    fn stats_preview(&self) -> &'static str;
+    /// 「预览统计」的说明。
+    fn stats_preview_help(&self) -> &'static str;
+    /// 战斗统计分组的注脚：数据来源与口径。
+    fn stats_footnote(&self) -> &'static str;
+    /// 缩略图上的标签：受到的 DPS（完整写法）。
+    fn stats_label_incoming_dps(&self) -> &'static str;
+    /// 缩略图上的标签：输出的 DPS（完整写法）。
+    fn stats_label_outgoing_dps(&self) -> &'static str;
+    /// 缩略图上的标签：受到的伤害（短写，越短越好）。
+    fn stats_label_incoming(&self) -> &'static str;
+    /// 缩略图上的标签：输出的伤害（短写，越短越好）。
+    fn stats_label_outgoing(&self) -> &'static str;
+    /// 缩略图上的标签：受到的远程维修（越短越好）。
+    fn stats_label_repair_in(&self) -> &'static str;
+    /// 缩略图上的标签：输出的远程维修（越短越好）。
+    fn stats_label_repair_out(&self) -> &'static str;
 }
 
 /// 「提醒」页的文字（en）。
@@ -214,6 +253,63 @@ impl CombatStrings for CombatStringsEn {
     fn footnote(&self) -> &'static str {
         "Alerts apply to every client, including the one in front. This feature only reads the game logs and never sends any input to the game."
     }
+    fn stats_header(&self) -> &'static str {
+        "Combat Stats"
+    }
+    fn stats_enable(&self) -> &'static str {
+        "Show combat stats on thumbnails"
+    }
+    fn stats_enable_help(&self) -> &'static str {
+        "Reads the game logs and shows each character's live numbers in the bottom-left corner"
+    }
+    fn stats_show_dps(&self) -> &'static str {
+        "Show DPS"
+    }
+    fn stats_show_single_hit(&self) -> &'static str {
+        "Show single-hit damage (α)"
+    }
+    fn stats_show_weapon_icon(&self) -> &'static str {
+        "Show weapon icon"
+    }
+    fn stats_show_repairs(&self) -> &'static str {
+        "Show remote repairs received and given"
+    }
+    fn stats_window(&self) -> &'static str {
+        "Averaging window"
+    }
+    fn stats_window_help(&self) -> &'static str {
+        "DPS and repairs are averaged over this period; raise it for slow-firing weapons"
+    }
+    fn stats_font_size(&self) -> &'static str {
+        "Text size"
+    }
+    fn stats_preview(&self) -> &'static str {
+        "Preview Stats"
+    }
+    fn stats_preview_help(&self) -> &'static str {
+        "Shows sample numbers on every thumbnail for 6 seconds, even when stats are off"
+    }
+    fn stats_footnote(&self) -> &'static str {
+        "Numbers come from the game logs. α is the largest hit within the averaging window, and the icon is that hit's weapon type. Remote repairs are shown per second; repairs are not recognized yet with Japanese, Korean and Spanish clients."
+    }
+    fn stats_label_incoming_dps(&self) -> &'static str {
+        "In DPS"
+    }
+    fn stats_label_outgoing_dps(&self) -> &'static str {
+        "Out DPS"
+    }
+    fn stats_label_incoming(&self) -> &'static str {
+        "In"
+    }
+    fn stats_label_outgoing(&self) -> &'static str {
+        "Out"
+    }
+    fn stats_label_repair_in(&self) -> &'static str {
+        "IN"
+    }
+    fn stats_label_repair_out(&self) -> &'static str {
+        "OUT"
+    }
 }
 
 /// 「提醒」页的文字（zh）。
@@ -333,6 +429,63 @@ impl CombatStrings for CombatStringsZh {
     }
     fn footnote(&self) -> &'static str {
         "提醒对全部客户端生效，包括当前在前台的客户端。本功能只读游戏日志，不向游戏发送任何输入。"
+    }
+    fn stats_header(&self) -> &'static str {
+        "战斗统计"
+    }
+    fn stats_enable(&self) -> &'static str {
+        "在缩略图上显示战斗统计"
+    }
+    fn stats_enable_help(&self) -> &'static str {
+        "读取游戏日志，在缩略图左下角显示每个角色的实时数据"
+    }
+    fn stats_show_dps(&self) -> &'static str {
+        "显示 DPS"
+    }
+    fn stats_show_single_hit(&self) -> &'static str {
+        "显示单发伤害（α）"
+    }
+    fn stats_show_weapon_icon(&self) -> &'static str {
+        "显示武器图标"
+    }
+    fn stats_show_repairs(&self) -> &'static str {
+        "显示受到与输出的远程维修"
+    }
+    fn stats_window(&self) -> &'static str {
+        "统计时长"
+    }
+    fn stats_window_help(&self) -> &'static str {
+        "DPS 与维修量按最近这段时间取平均；武器射速慢时调大"
+    }
+    fn stats_font_size(&self) -> &'static str {
+        "文字大小"
+    }
+    fn stats_preview(&self) -> &'static str {
+        "预览统计"
+    }
+    fn stats_preview_help(&self) -> &'static str {
+        "在全部缩略图上显示 6 秒示例数据，不需要先打开开关"
+    }
+    fn stats_footnote(&self) -> &'static str {
+        "数据来自游戏日志。α 是统计时长内最大的一次命中，图标是这次命中所用武器的类别。远程维修按每秒维修量显示，日文、韩文与西班牙文客户端的维修记录暂时认不出。"
+    }
+    fn stats_label_incoming_dps(&self) -> &'static str {
+        "承伤 DPS"
+    }
+    fn stats_label_outgoing_dps(&self) -> &'static str {
+        "输出 DPS"
+    }
+    fn stats_label_incoming(&self) -> &'static str {
+        "受"
+    }
+    fn stats_label_outgoing(&self) -> &'static str {
+        "出"
+    }
+    fn stats_label_repair_in(&self) -> &'static str {
+        "受修"
+    }
+    fn stats_label_repair_out(&self) -> &'static str {
+        "出修"
     }
 }
 
@@ -458,6 +611,63 @@ impl CombatStrings for CombatStringsRu {
     fn footnote(&self) -> &'static str {
         "Оповещения работают для всех клиентов, включая клиент на переднем плане. Эта функция только читает игровые журналы и ничего не отправляет в игру."
     }
+    fn stats_header(&self) -> &'static str {
+        "Статистика боя"
+    }
+    fn stats_enable(&self) -> &'static str {
+        "Показывать статистику боя на миниатюрах"
+    }
+    fn stats_enable_help(&self) -> &'static str {
+        "Читает игровые журналы и показывает текущие значения каждого персонажа в левом нижнем углу"
+    }
+    fn stats_show_dps(&self) -> &'static str {
+        "Показывать DPS"
+    }
+    fn stats_show_single_hit(&self) -> &'static str {
+        "Показывать урон одного попадания (α)"
+    }
+    fn stats_show_weapon_icon(&self) -> &'static str {
+        "Показывать значок оружия"
+    }
+    fn stats_show_repairs(&self) -> &'static str {
+        "Показывать полученный и оказанный дистанционный ремонт"
+    }
+    fn stats_window(&self) -> &'static str {
+        "Период усреднения"
+    }
+    fn stats_window_help(&self) -> &'static str {
+        "DPS и ремонт усредняются за этот период; увеличьте его для медленно стреляющего оружия"
+    }
+    fn stats_font_size(&self) -> &'static str {
+        "Размер текста"
+    }
+    fn stats_preview(&self) -> &'static str {
+        "Показать пример"
+    }
+    fn stats_preview_help(&self) -> &'static str {
+        "Показывает примерные значения на всех миниатюрах 6 секунд, даже если статистика выключена"
+    }
+    fn stats_footnote(&self) -> &'static str {
+        "Данные берутся из игровых журналов. α — самое сильное попадание за период, значок показывает тип его оружия. Дистанционный ремонт показан за секунду; для японского, корейского и испанского клиентов ремонт пока не распознаётся."
+    }
+    fn stats_label_incoming_dps(&self) -> &'static str {
+        "Вх. DPS"
+    }
+    fn stats_label_outgoing_dps(&self) -> &'static str {
+        "Исх. DPS"
+    }
+    fn stats_label_incoming(&self) -> &'static str {
+        "Вх."
+    }
+    fn stats_label_outgoing(&self) -> &'static str {
+        "Исх."
+    }
+    fn stats_label_repair_in(&self) -> &'static str {
+        "РЕМ вх."
+    }
+    fn stats_label_repair_out(&self) -> &'static str {
+        "РЕМ исх."
+    }
 }
 
 /// 「提醒」页的文字（ja）。
@@ -578,6 +788,63 @@ impl CombatStrings for CombatStringsJa {
     fn footnote(&self) -> &'static str {
         "アラートは前面にあるクライアントを含むすべてのクライアントに適用されます。この機能はゲームログを読むだけで、ゲームに入力を送ることはありません。"
     }
+    fn stats_header(&self) -> &'static str {
+        "戦闘統計"
+    }
+    fn stats_enable(&self) -> &'static str {
+        "サムネイルに戦闘統計を表示"
+    }
+    fn stats_enable_help(&self) -> &'static str {
+        "ゲームログを読み取り、各キャラクターの現在の数値をサムネイルの左下に表示します"
+    }
+    fn stats_show_dps(&self) -> &'static str {
+        "DPS を表示"
+    }
+    fn stats_show_single_hit(&self) -> &'static str {
+        "単発ダメージ（α）を表示"
+    }
+    fn stats_show_weapon_icon(&self) -> &'static str {
+        "武器アイコンを表示"
+    }
+    fn stats_show_repairs(&self) -> &'static str {
+        "受けた・与えたリモートリペアを表示"
+    }
+    fn stats_window(&self) -> &'static str {
+        "集計時間"
+    }
+    fn stats_window_help(&self) -> &'static str {
+        "DPS とリペア量はこの時間で平均します。発射間隔の長い武器では長めにしてください"
+    }
+    fn stats_font_size(&self) -> &'static str {
+        "文字サイズ"
+    }
+    fn stats_preview(&self) -> &'static str {
+        "統計をプレビュー"
+    }
+    fn stats_preview_help(&self) -> &'static str {
+        "機能がオフでも、すべてのサムネイルにサンプルの数値を 6 秒間表示します"
+    }
+    fn stats_footnote(&self) -> &'static str {
+        "数値はゲームログに基づきます。α は集計時間内で最大の一撃、アイコンはその一撃の武器の種類です。リモートリペアは毎秒の量で表示します。日本語・韓国語・スペイン語クライアントのリペアログにはまだ対応していません。"
+    }
+    fn stats_label_incoming_dps(&self) -> &'static str {
+        "被 DPS"
+    }
+    fn stats_label_outgoing_dps(&self) -> &'static str {
+        "与 DPS"
+    }
+    fn stats_label_incoming(&self) -> &'static str {
+        "被"
+    }
+    fn stats_label_outgoing(&self) -> &'static str {
+        "与"
+    }
+    fn stats_label_repair_in(&self) -> &'static str {
+        "受修"
+    }
+    fn stats_label_repair_out(&self) -> &'static str {
+        "与修"
+    }
 }
 
 /// 「提醒」页的文字（ko）。
@@ -697,6 +964,63 @@ impl CombatStrings for CombatStringsKo {
     }
     fn footnote(&self) -> &'static str {
         "알림은 앞에 있는 클라이언트를 포함한 모든 클라이언트에 적용됩니다. 이 기능은 게임 로그를 읽기만 하며 게임에 어떤 입력도 보내지 않습니다."
+    }
+    fn stats_header(&self) -> &'static str {
+        "전투 통계"
+    }
+    fn stats_enable(&self) -> &'static str {
+        "썸네일에 전투 통계 표시"
+    }
+    fn stats_enable_help(&self) -> &'static str {
+        "게임 로그를 읽어 각 캐릭터의 실시간 수치를 썸네일 왼쪽 아래에 표시합니다"
+    }
+    fn stats_show_dps(&self) -> &'static str {
+        "DPS 표시"
+    }
+    fn stats_show_single_hit(&self) -> &'static str {
+        "단일 피해량(α) 표시"
+    }
+    fn stats_show_weapon_icon(&self) -> &'static str {
+        "무기 아이콘 표시"
+    }
+    fn stats_show_repairs(&self) -> &'static str {
+        "받은 원격 수리와 준 원격 수리 표시"
+    }
+    fn stats_window(&self) -> &'static str {
+        "집계 시간"
+    }
+    fn stats_window_help(&self) -> &'static str {
+        "DPS와 수리량은 이 시간 동안의 평균입니다. 발사 속도가 느린 무기는 늘려 주십시오"
+    }
+    fn stats_font_size(&self) -> &'static str {
+        "글자 크기"
+    }
+    fn stats_preview(&self) -> &'static str {
+        "통계 미리 보기"
+    }
+    fn stats_preview_help(&self) -> &'static str {
+        "기능이 꺼져 있어도 모든 썸네일에 예시 수치를 6초 동안 표시합니다"
+    }
+    fn stats_footnote(&self) -> &'static str {
+        "수치는 게임 로그에서 가져옵니다. α는 집계 시간 안에서 가장 큰 한 발이고, 아이콘은 그 한 발의 무기 종류입니다. 원격 수리는 초당 수리량으로 표시하며, 일본어·한국어·스페인어 클라이언트의 수리 로그는 아직 지원하지 않습니다."
+    }
+    fn stats_label_incoming_dps(&self) -> &'static str {
+        "받는 DPS"
+    }
+    fn stats_label_outgoing_dps(&self) -> &'static str {
+        "주는 DPS"
+    }
+    fn stats_label_incoming(&self) -> &'static str {
+        "받음"
+    }
+    fn stats_label_outgoing(&self) -> &'static str {
+        "줌"
+    }
+    fn stats_label_repair_in(&self) -> &'static str {
+        "수리 받음"
+    }
+    fn stats_label_repair_out(&self) -> &'static str {
+        "수리 줌"
     }
 }
 
@@ -821,6 +1145,63 @@ impl CombatStrings for CombatStringsFr {
     fn footnote(&self) -> &'static str {
         "Les alertes s'appliquent à tous les clients, y compris celui au premier plan. Cette fonction lit uniquement les journaux de jeu et n'envoie jamais aucune entrée au jeu."
     }
+    fn stats_header(&self) -> &'static str {
+        "Statistiques de combat"
+    }
+    fn stats_enable(&self) -> &'static str {
+        "Afficher les statistiques de combat sur les vignettes"
+    }
+    fn stats_enable_help(&self) -> &'static str {
+        "Lit les journaux de jeu et affiche en bas à gauche les valeurs en direct de chaque personnage"
+    }
+    fn stats_show_dps(&self) -> &'static str {
+        "Afficher le DPS"
+    }
+    fn stats_show_single_hit(&self) -> &'static str {
+        "Afficher les dégâts par coup (α)"
+    }
+    fn stats_show_weapon_icon(&self) -> &'static str {
+        "Afficher l'icône de l'arme"
+    }
+    fn stats_show_repairs(&self) -> &'static str {
+        "Afficher les réparations à distance reçues et données"
+    }
+    fn stats_window(&self) -> &'static str {
+        "Période de calcul"
+    }
+    fn stats_window_help(&self) -> &'static str {
+        "Le DPS et les réparations sont moyennés sur cette période ; augmentez-la pour les armes lentes"
+    }
+    fn stats_font_size(&self) -> &'static str {
+        "Taille du texte"
+    }
+    fn stats_preview(&self) -> &'static str {
+        "Aperçu des statistiques"
+    }
+    fn stats_preview_help(&self) -> &'static str {
+        "Affiche des valeurs d'exemple sur toutes les vignettes pendant 6 secondes, même si l'option est désactivée"
+    }
+    fn stats_footnote(&self) -> &'static str {
+        "Les valeurs proviennent des journaux de jeu. α est le coup le plus fort de la période et l'icône indique le type d'arme de ce coup. Les réparations à distance sont affichées par seconde ; les réparations ne sont pas encore reconnues avec les clients japonais, coréens et espagnols."
+    }
+    fn stats_label_incoming_dps(&self) -> &'static str {
+        "DPS reçu"
+    }
+    fn stats_label_outgoing_dps(&self) -> &'static str {
+        "DPS infligé"
+    }
+    fn stats_label_incoming(&self) -> &'static str {
+        "Reçu"
+    }
+    fn stats_label_outgoing(&self) -> &'static str {
+        "Infligé"
+    }
+    fn stats_label_repair_in(&self) -> &'static str {
+        "RÉP +"
+    }
+    fn stats_label_repair_out(&self) -> &'static str {
+        "RÉP −"
+    }
 }
 
 /// 「提醒」页的文字（de）。
@@ -944,6 +1325,63 @@ impl CombatStrings for CombatStringsDe {
     fn footnote(&self) -> &'static str {
         "Warnungen gelten für alle Clients, auch für den im Vordergrund. Diese Funktion liest nur die Spielprotokolle und sendet nie Eingaben an das Spiel."
     }
+    fn stats_header(&self) -> &'static str {
+        "Kampfstatistik"
+    }
+    fn stats_enable(&self) -> &'static str {
+        "Kampfstatistik auf Miniaturen anzeigen"
+    }
+    fn stats_enable_help(&self) -> &'static str {
+        "Liest die Spielprotokolle und zeigt unten links die aktuellen Werte jedes Charakters"
+    }
+    fn stats_show_dps(&self) -> &'static str {
+        "DPS anzeigen"
+    }
+    fn stats_show_single_hit(&self) -> &'static str {
+        "Einzeltreffer anzeigen (α)"
+    }
+    fn stats_show_weapon_icon(&self) -> &'static str {
+        "Waffensymbol anzeigen"
+    }
+    fn stats_show_repairs(&self) -> &'static str {
+        "Erhaltene und geleistete Fernreparaturen anzeigen"
+    }
+    fn stats_window(&self) -> &'static str {
+        "Mittelungszeitraum"
+    }
+    fn stats_window_help(&self) -> &'static str {
+        "DPS und Reparaturen werden über diesen Zeitraum gemittelt; bei langsam feuernden Waffen erhöhen"
+    }
+    fn stats_font_size(&self) -> &'static str {
+        "Textgröße"
+    }
+    fn stats_preview(&self) -> &'static str {
+        "Statistik-Vorschau"
+    }
+    fn stats_preview_help(&self) -> &'static str {
+        "Zeigt 6 Sekunden lang Beispielwerte auf allen Miniaturen, auch wenn die Statistik aus ist"
+    }
+    fn stats_footnote(&self) -> &'static str {
+        "Die Werte stammen aus den Spielprotokollen. α ist der stärkste Treffer im Mittelungszeitraum, das Symbol zeigt dessen Waffenart. Fernreparaturen werden pro Sekunde angezeigt; bei japanischen, koreanischen und spanischen Clients werden Reparaturen noch nicht erkannt."
+    }
+    fn stats_label_incoming_dps(&self) -> &'static str {
+        "DPS erh."
+    }
+    fn stats_label_outgoing_dps(&self) -> &'static str {
+        "DPS ausg."
+    }
+    fn stats_label_incoming(&self) -> &'static str {
+        "Erh."
+    }
+    fn stats_label_outgoing(&self) -> &'static str {
+        "Ausg."
+    }
+    fn stats_label_repair_in(&self) -> &'static str {
+        "REP erh."
+    }
+    fn stats_label_repair_out(&self) -> &'static str {
+        "REP ausg."
+    }
 }
 
 /// 「提醒」页的文字（es）。
@@ -1066,6 +1504,63 @@ impl CombatStrings for CombatStringsEs {
     }
     fn footnote(&self) -> &'static str {
         "Las alertas se aplican a todos los clientes, incluido el que está en primer plano. Esta función solo lee los registros del juego y nunca envía ninguna entrada al juego."
+    }
+    fn stats_header(&self) -> &'static str {
+        "Estadísticas de combate"
+    }
+    fn stats_enable(&self) -> &'static str {
+        "Mostrar estadísticas de combate en las miniaturas"
+    }
+    fn stats_enable_help(&self) -> &'static str {
+        "Lee los registros del juego y muestra abajo a la izquierda los valores en vivo de cada personaje"
+    }
+    fn stats_show_dps(&self) -> &'static str {
+        "Mostrar DPS"
+    }
+    fn stats_show_single_hit(&self) -> &'static str {
+        "Mostrar daño por impacto (α)"
+    }
+    fn stats_show_weapon_icon(&self) -> &'static str {
+        "Mostrar icono del arma"
+    }
+    fn stats_show_repairs(&self) -> &'static str {
+        "Mostrar reparaciones remotas recibidas y dadas"
+    }
+    fn stats_window(&self) -> &'static str {
+        "Periodo de cálculo"
+    }
+    fn stats_window_help(&self) -> &'static str {
+        "El DPS y las reparaciones se promedian en este periodo; auméntalo para armas lentas"
+    }
+    fn stats_font_size(&self) -> &'static str {
+        "Tamaño del texto"
+    }
+    fn stats_preview(&self) -> &'static str {
+        "Vista previa"
+    }
+    fn stats_preview_help(&self) -> &'static str {
+        "Muestra valores de ejemplo en todas las miniaturas durante 6 segundos, aunque la opción esté desactivada"
+    }
+    fn stats_footnote(&self) -> &'static str {
+        "Los valores proceden de los registros del juego. α es el impacto más fuerte del periodo y el icono indica el tipo de arma de ese impacto. Las reparaciones remotas se muestran por segundo; con clientes en japonés, coreano y español aún no se reconocen las reparaciones."
+    }
+    fn stats_label_incoming_dps(&self) -> &'static str {
+        "DPS recibido"
+    }
+    fn stats_label_outgoing_dps(&self) -> &'static str {
+        "DPS infligido"
+    }
+    fn stats_label_incoming(&self) -> &'static str {
+        "Rec."
+    }
+    fn stats_label_outgoing(&self) -> &'static str {
+        "Inf."
+    }
+    fn stats_label_repair_in(&self) -> &'static str {
+        "REP +"
+    }
+    fn stats_label_repair_out(&self) -> &'static str {
+        "REP −"
     }
 }
 

@@ -48,4 +48,24 @@ struct CombatStringsES: CombatStrings {
     var testFlash: String { "Probar parpadeo" }
     var testFlashHelp: String { "Hace parpadear todas las miniaturas una vez, aunque la alerta esté desactivada." }
     var footnote: String { "El cliente de EVE debe estar configurado para guardar los mensajes del juego en archivos de registro. Esta función solo lee los registros del juego y nunca envía ninguna entrada al juego." }
+    // MARK: 战斗统计
+    var statsHeader: String { "Estadísticas de combate" }
+    var statsEnable: String { "Mostrar estadísticas de combate en las miniaturas" }
+    var statsEnableHelp: String { "Lee los registros del juego y muestra abajo a la izquierda los valores en vivo de cada personaje" }
+    var statsShowDPS: String { "Mostrar DPS" }
+    var statsShowSingleHit: String { "Mostrar daño por impacto (α)" }
+    var statsShowWeaponIcon: String { "Mostrar icono del arma" }
+    var statsShowRepairs: String { "Mostrar reparaciones remotas recibidas y dadas" }
+    var statsWindow: String { "Periodo de cálculo" }
+    var statsWindowHelp: String { "El DPS y las reparaciones se promedian en este periodo; auméntalo para armas lentas" }
+    var statsFontSize: String { "Tamaño del texto" }
+    var statsPreview: String { "Vista previa" }
+    var statsPreviewHelp: String { "Muestra valores de ejemplo en todas las miniaturas durante 6 segundos, aunque la opción esté desactivada" }
+    var statsFootnote: String { "Los valores proceden de los registros del juego. α es el impacto más fuerte del periodo y el icono indica el tipo de arma de ese impacto. Las reparaciones remotas se muestran por segundo; con clientes en japonés, coreano y español aún no se reconocen las reparaciones." }
+    var statsLabelIncomingDPS: String { "DPS recibido" }
+    var statsLabelOutgoingDPS: String { "DPS infligido" }
+    var statsLabelIncoming: String { "Rec." }
+    var statsLabelOutgoing: String { "Inf." }
+    var statsLabelRepairIn: String { "REP +" }
+    var statsLabelRepairOut: String { "REP −" }
 }

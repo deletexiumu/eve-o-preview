@@ -14,6 +14,8 @@ final class ThumbnailWindowManager {
     /// 面板的委托（协调器）。
     weak var delegate: ThumbnailPanelDelegate?
     private var controllers: [WindowID: ThumbnailPanelController] = [:]
+    /// 各窗口的战斗统计；不经过规划，由协调器单独更新。
+    private var combatStats: [WindowID: CombatStatsDisplay] = [:]
 
     /// 按呈现列表更新面板。
     ///
@@ -31,6 +33,8 @@ final class ThumbnailWindowManager {
             let existing = controllers[presentation.id]
             let controller = existing ?? ThumbnailPanelController(presentation: presentation, delegate: delegate)
             controllers[presentation.id] = controller
+            // 统计可能先于面板到达：新建的面板带上已有的统计。
+            if existing == nil { controller.contentView.setCombatStats(combatStats[presentation.id]) }
             let wasActive = existing?.presentation.isActive ?? false
             let wasZoomed = existing?.presentation.isZoomed ?? false
             controller.apply(presentation, isInteracting: interacting.contains(presentation.id))
@@ -41,6 +45,14 @@ final class ThumbnailWindowManager {
         // 活动的先上，放大的最后上，放大的面板总在最上面。
         for controller in raise.sorted(by: { !$0.presentation.isZoomed && $1.presentation.isZoomed }) {
             controller.bringToFront()
+        }
+    }
+
+    /// 换掉全部面板的战斗统计，不在表里的不再显示。内容没变的面板不重画。
+    func applyCombatStats(_ stats: [WindowID: CombatStatsDisplay]) {
+        combatStats = stats
+        for (id, controller) in controllers {
+            controller.contentView.setCombatStats(stats[id])
         }
     }
 

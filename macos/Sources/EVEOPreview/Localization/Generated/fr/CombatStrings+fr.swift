@@ -48,4 +48,24 @@ struct CombatStringsFR: CombatStrings {
     var testFlash: String { "Tester le clignotement" }
     var testFlashHelp: String { "Fait clignoter chaque vignette une fois, même si l'alerte est désactivée." }
     var footnote: String { "Le client EVE doit être réglé pour enregistrer les messages du jeu dans des fichiers journaux. Cette fonction lit uniquement les journaux de jeu et n'envoie jamais aucune entrée au jeu." }
+    // MARK: 战斗统计
+    var statsHeader: String { "Statistiques de combat" }
+    var statsEnable: String { "Afficher les statistiques de combat sur les vignettes" }
+    var statsEnableHelp: String { "Lit les journaux de jeu et affiche en bas à gauche les valeurs en direct de chaque personnage" }
+    var statsShowDPS: String { "Afficher le DPS" }
+    var statsShowSingleHit: String { "Afficher les dégâts par coup (α)" }
+    var statsShowWeaponIcon: String { "Afficher l'icône de l'arme" }
+    var statsShowRepairs: String { "Afficher les réparations à distance reçues et données" }
+    var statsWindow: String { "Période de calcul" }
+    var statsWindowHelp: String { "Le DPS et les réparations sont moyennés sur cette période ; augmentez-la pour les armes lentes" }
+    var statsFontSize: String { "Taille du texte" }
+    var statsPreview: String { "Aperçu des statistiques" }
+    var statsPreviewHelp: String { "Affiche des valeurs d'exemple sur toutes les vignettes pendant 6 secondes, même si l'option est désactivée" }
+    var statsFootnote: String { "Les valeurs proviennent des journaux de jeu. α est le coup le plus fort de la période et l'icône indique le type d'arme de ce coup. Les réparations à distance sont affichées par seconde ; les réparations ne sont pas encore reconnues avec les clients japonais, coréens et espagnols." }
+    var statsLabelIncomingDPS: String { "DPS reçu" }
+    var statsLabelOutgoingDPS: String { "DPS infligé" }
+    var statsLabelIncoming: String { "Reçu" }
+    var statsLabelOutgoing: String { "Infligé" }
+    var statsLabelRepairIn: String { "RÉP +" }
+    var statsLabelRepairOut: String { "RÉP −" }
 }

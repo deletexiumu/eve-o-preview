@@ -98,7 +98,7 @@ struct ConfigCodableTests {
         #expect(Set(object.keys) == ["id", "name", "thumbnail", "overlay", "behavior", "capture", "layouts",
                                      "loginPosition", "hiddenCharacters", "characterOrder", "highlightColors",
                                      "cycleGroups", "characterHotkeys", "hotkeys", "hotkeyDefaultScope", "combatAlert",
-                                     "intel", "translation"])
+                                     "combatStats", "intel", "translation"])
         let thumbnail = try #require(object["thumbnail"] as? [String: Any])
         #expect(Set(thumbnail.keys) == ["defaultSize", "minimumSize", "maximumSize", "opacity", "zoomEnabled",
                                         "zoomFactor", "zoomAnchor", "snapEnabled", "lockAspectRatio"])
@@ -108,6 +108,8 @@ struct ConfigCodableTests {
                 "borderEnabled", "borderColor", "borderThickness"])
         #expect(Set(try #require(object["combatAlert"] as? [String: Any]).keys)
             == ["enabled", "color", "durationSeconds", "style", "includeMisses", "minimumDamage"])
+        #expect(Set(try #require(object["combatStats"] as? [String: Any]).keys)
+            == ["enabled", "showDPS", "showSingleHit", "showWeaponIcon", "showRepairs", "windowSeconds", "fontSize"])
         #expect(object["hotkeyDefaultScope"] as? String == "global")
         #expect(Set(try #require(object["behavior"] as? [String: Any]).keys)
             == ["alwaysOnTop", "hideActiveClientThumbnail", "hideWhenEVENotFrontmost", "hideDelaySeconds", "lockLayout"])
@@ -164,6 +166,8 @@ extension ConfigCodableTests {
         #expect(profile.hotkeyDefaultScope == .global)
         #expect(profile.combatAlert == CombatAlertSettings())
         #expect(!profile.combatAlert.enabled)
+        #expect(profile.combatStats == CombatStatsSettings())
+        #expect(!profile.combatStats.enabled)
     }
 
     /// 新键的取值能读出来。

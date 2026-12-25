@@ -133,6 +133,15 @@
                 },
                 "showOriginal": true,
                 "targetLanguage": "ui"
+              },
+              "combatStats": {
+                "enabled": false,
+                "showDPS": true,
+                "showSingleHit": true,
+                "showWeaponIcon": true,
+                "showRepairs": false,
+                "windowSeconds": 10,
+                "fontSize": 11
               }
             }
           ],
@@ -504,6 +513,11 @@
             "highlightColors": {
               "B": "nope",
               "A": "#123456"
+            },
+            "combatStats": {
+              "enabled": true,
+              "windowSeconds": 1,
+              "fontSize": 99
             }
           }
         ],
@@ -541,6 +555,8 @@
           "profiles[0].combatAlert.durationSeconds",
           "profiles[0].combatAlert.minimumDamage",
           "profiles[0].combatAlert.color",
+          "profiles[0].combatStats.windowSeconds",
+          "profiles[0].combatStats.fontSize",
           "profiles[0].behavior.hideDelaySeconds",
           "profiles[0].capture.frameRate",
           "profiles[0].capture.titleBarCropHeight",
@@ -618,6 +634,11 @@
               "highlightColors": {
                 "A": "#123456",
                 "B": "<absent>"
+              },
+              "combatStats": {
+                "enabled": true,
+                "windowSeconds": 5,
+                "fontSize": 18
               }
             }
           ]

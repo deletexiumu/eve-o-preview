@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use eveo_core::combat_log::CombatLineKind::{IncomingDamage, IncomingMiss};
+use eveo_core::combat_log::sample::CombatDirection;
 use eveo_core::combat_log::{CombatLineKind, CombatLogEvent, CombatLogStatus};
 
 use super::worker::{PENDING_RESCAN_INTERVAL, RESCAN_INTERVAL, RETRY_INTERVAL, Worker};
@@ -56,8 +57,15 @@ fn append(path: &Path, text: &str) {
     file.write_all(text.as_bytes()).expect("写日志文件");
 }
 
-/// 走一步，返回这一步的消息。
+/// 走一步，返回这一步的消息。战斗统计的样本另有用例，这里去掉，只核对提醒事件与状态。
 fn step(worker: &mut Worker, now: f64) -> Vec<GameLogMessage> {
+    let mut out = step_all(worker, now);
+    out.retain(|message| !matches!(message, GameLogMessage::Samples(_)));
+    out
+}
+
+/// 走一步，返回这一步的全部消息。
+fn step_all(worker: &mut Worker, now: f64) -> Vec<GameLogMessage> {
     let mut out = Vec::new();
     worker.step(now, &mut out);
     out
@@ -255,4 +263,42 @@ fn tailer_thread_reports_status() {
     }
     assert_eq!(messages, [watching(&dir, 0)]);
     drop(tailer);
+}
+
+/// 一次读取同时产出合并后的提醒事件与逐行的统计样本；只有输出伤害时没有提醒事件，样本照样有。
+#[test]
+fn samples_reported_per_line_alongside_events() {
+    let dir = scratch("samples");
+    let log = dir.join("20261120_095141_1.txt");
+    fs::write(&log, header(Some("Aurora Vale"))).expect("写日志文件");
+    let mut worker = Worker::new(vec![dir.to_str().expect("UTF-8").to_owned()], f64::MAX);
+    step_all(&mut worker, NOON);
+    // 样本换成（方向，数字），便于比较。
+    let samples = |messages: &[GameLogMessage]| -> Vec<(CombatDirection, i64)> {
+        messages
+            .iter()
+            .filter_map(|m| match m {
+                GameLogMessage::Samples(batches) => Some(batches),
+                _ => None,
+            })
+            .flatten()
+            .inspect(|batch| assert_eq!(batch.character, "Aurora Vale"))
+            .flat_map(|batch| batch.samples.iter().map(|s| (s.direction, s.amount)))
+            .collect()
+    };
+    append(
+        &log,
+        &(hit("2026.11.20 12:35:00", 7) + &hit("2026.11.20 12:35:00", 9)),
+    );
+    let messages = step_all(&mut worker, NOON + 0.25);
+    assert_eq!(messages[0], events(&[IncomingDamage(9)]));
+    assert_eq!(
+        samples(&messages),
+        [(CombatDirection::Incoming, 7), (CombatDirection::Incoming, 9)]
+    );
+    let outgoing = hit("2026.11.20 12:35:01", 30).replace("ffcc0000", "ff00ffff");
+    append(&log, &outgoing);
+    let messages = step_all(&mut worker, NOON + 0.5);
+    assert_eq!(messages.len(), 1);
+    assert_eq!(samples(&messages), [(CombatDirection::Outgoing, 30)]);
 }

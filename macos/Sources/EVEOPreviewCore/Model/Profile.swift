@@ -44,6 +44,8 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
     public var hotkeyDefaultScope: HotkeyScope
     /// 战斗提醒的设置。第一轮反馈新增，默认关闭（反馈文档 3.1 节）。
     public var combatAlert: CombatAlertSettings
+    /// 战斗统计（缩略图上的 DPS 提示）的设置，默认关闭（docs/design-combat-stats.md）。
+    public var combatStats: CombatStatsSettings
     /// 预警的设置。默认关闭（docs/macos/design-intel-translate.md 3.1 节）。
     public var intel: IntelSettings
     /// 聊天翻译的设置。默认关闭（docs/macos/design-intel-translate.md 3.1 节）。
@@ -63,6 +65,7 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
                 hotkeys: GeneralHotkeys = GeneralHotkeys(),
                 hotkeyDefaultScope: HotkeyScope = .global,
                 combatAlert: CombatAlertSettings = CombatAlertSettings(),
+                combatStats: CombatStatsSettings = CombatStatsSettings(),
                 intel: IntelSettings = IntelSettings(),
                 translation: TranslationSettings = TranslationSettings()) {
         self.id = id
@@ -81,6 +84,7 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
         self.hotkeys = hotkeys
         self.hotkeyDefaultScope = hotkeyDefaultScope
         self.combatAlert = combatAlert
+        self.combatStats = combatStats
         self.intel = intel
         self.translation = translation
     }
@@ -117,6 +121,8 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
                                                    default: .global)
         combatAlert = try c.decodeIfPresent(CombatAlertSettings.self, forKey: .combatAlert)
             ?? CombatAlertSettings()
+        combatStats = try c.decodeIfPresent(CombatStatsSettings.self, forKey: .combatStats)
+            ?? CombatStatsSettings()
         intel = try c.decodeIfPresent(IntelSettings.self, forKey: .intel) ?? IntelSettings()
         translation = try c.decodeIfPresent(TranslationSettings.self, forKey: .translation) ?? TranslationSettings()
     }

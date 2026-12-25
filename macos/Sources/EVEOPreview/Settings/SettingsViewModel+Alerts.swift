@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 设置窗口视图模型的「提醒」页部分（反馈文档 7.11 节）：战斗提醒设置的绑定、日志目录的选择与复原、
-// 状态行的文字、「测试闪烁」与「打开系统设置」。设置的写入立即生效并安排保存（与其他页相同）。
+// 设置窗口视图模型的「提醒」页部分（反馈文档 7.11 节）：战斗提醒与战斗统计设置的绑定、日志目录的选择与复原、
+// 状态行的文字、「测试闪烁」「预览统计」与「打开系统设置」。设置的写入立即生效并安排保存（与其他页相同）。
 
 import AppKit
 import SwiftUI
@@ -11,6 +11,12 @@ extension SettingsViewModel {
     /// 当前配置方案的战斗提醒设置某个字段的绑定。
     func combatBinding<Value>(_ keyPath: WritableKeyPath<CombatAlertSettings, Value>) -> Binding<Value> {
         let base: WritableKeyPath<Profile, CombatAlertSettings> = \.combatAlert
+        return binding(base.appending(path: keyPath))
+    }
+
+    /// 当前配置方案的战斗统计设置某个字段的绑定。
+    func statsBinding<Value>(_ keyPath: WritableKeyPath<CombatStatsSettings, Value>) -> Binding<Value> {
+        let base: WritableKeyPath<Profile, CombatStatsSettings> = \.combatStats
         return binding(base.appending(path: keyPath))
     }
 
@@ -74,6 +80,11 @@ extension SettingsViewModel {
     /// 让全部缩略图闪烁一次（不要求功能已打开）。
     func testCombatAlert() {
         coordinator.testCombatAlert()
+    }
+
+    /// 让全部缩略图显示几秒示例统计（不要求功能已打开）。
+    func previewCombatStats() {
+        coordinator.previewCombatStats()
     }
 
     /// 打开系统设置的「文件与文件夹」页。

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 缩略图的内容视图（架构文档 7.3 节）。图层从下到上共 7 层：
-// 画面层（IOSurface）、占位层、标题层、跳过标记层、边框层、锁定特效层（LockEffectLayer）、
+// 缩略图的内容视图（架构文档 7.3 节）。图层从下到上共 8 层：
+// 画面层（IOSurface）、占位层、标题层、跳过标记层、战斗统计层（CombatStatsLayer）、边框层、锁定特效层（LockEffectLayer）、
 // 提醒层（AlertFlashLayer，反馈文档 7.8 节）。
 // 锁定特效层向内缩进外圈边框的宽度，不覆盖活动窗口高亮边框，两种效果清晰叠加。
 // 鼠标事件转给 ThumbnailInteraction；悬停用 activeAlways 的 NSTrackingArea，
@@ -36,6 +36,8 @@ final class ThumbnailContentView: NSView {
     private let skipLayer = CALayer()
     /// 跳过标记里的白色横杠。
     private let skipBar = CALayer()
+    /// 战斗统计层：左下角的 DPS 提示，画在外圈边框之内侧。
+    private let statsLayer = CombatStatsLayer()
     /// 边框层：只画边框，盖在画面之上，不缩小画面。高亮边框与中性边框共用这一层，同一时刻只画一种。
     private let borderLayer = CALayer()
     /// 锁定特效层：画在外圈边框之内侧，叠加显示锁定布局的角标与流光动画，不覆盖活动高亮边框。
@@ -45,14 +47,16 @@ final class ThumbnailContentView: NSView {
 
     /// 当前呈现。
     private var presentation: ThumbnailPresentation?
-    /// 当前外圈边框的内缩宽度（点），锁定特效层按此内缩以保留外圈高亮边框。
+    /// 当前的战斗统计；nil 表示不显示。不经过规划，由协调器单独更新。
+    private var combatStats: CombatStatsDisplay?
+    /// 当前外圈边框的内缩宽度（点），战斗统计层与锁定特效层按此内缩以保留外圈高亮边框。
     private var borderInset: CGFloat = 0
     /// 画面在 surface 里的范围，归一化，原点在左上角。
     private var surfaceRect = UnitRect.full
     /// 悬停用的跟踪区域；视图尺寸变化时重建。
     private var trackingArea: NSTrackingArea?
 
-    /// 建视图并建好 7 个图层。视图由 AppKit 托管图层（wantsLayer）。
+    /// 建视图并建好 8 个图层。视图由 AppKit 托管图层（wantsLayer）。
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
@@ -67,7 +71,7 @@ final class ThumbnailContentView: NSView {
 
     // MARK: - 图层
 
-    /// 建 7 个图层并关闭隐式动画（锁定特效层与提醒层的显示与动画由各自管理）。
+    /// 建 8 个图层并关闭隐式动画（战斗统计层、锁定特效层与提醒层的显示与动画由各自管理）。
     private func setUpLayers() {
         guard let root = layer else { return }
         root.backgroundColor = NSColor.black.cgColor
@@ -87,7 +91,8 @@ final class ThumbnailContentView: NSView {
         skipBar.backgroundColor = NSColor.white.cgColor
         skipLayer.addSublayer(skipBar)
         borderLayer.backgroundColor = nil
-        for sublayer in [imageLayer, placeholderLayer, titleLayer, skipLayer, borderLayer, lockLayer, alertLayer] {
+        for sublayer in [imageLayer, placeholderLayer, titleLayer, skipLayer, statsLayer, borderLayer, lockLayer,
+                         alertLayer] {
             root.addSublayer(sublayer)
         }
         // 图层属性默认带 0.25 秒的隐式动画；画面每帧更新、面板拖动时跟手，都不能有动画。
@@ -110,6 +115,7 @@ final class ThumbnailContentView: NSView {
         for text in [placeholderText, titleLayer] {
             text.contentsScale = scale
         }
+        statsLayer.updateContentsScale(scale)
         lockLayer.updateContentsScale(scale)
     }
 
@@ -124,6 +130,7 @@ final class ThumbnailContentView: NSView {
         let textHeight = placeholderText.fontSize * 2.6
         placeholderText.frame = CGRect(x: 8, y: (bounds.height - textHeight) / 2,
                                        width: max(0, bounds.width - 16), height: textHeight)
+        statsLayer.frame = bounds
         borderLayer.frame = bounds
         layoutLockLayer(in: bounds)
         alertLayer.frame = bounds
@@ -164,6 +171,8 @@ final class ThumbnailContentView: NSView {
             borderInset = inset
             layoutLockLayer(in: bounds)
         }
+        // 边框粗细或界面语言可能变了；内容没变时统计层自己不重画。
+        statsLayer.update(combatStats, borderInset: borderInset)
         let triggerEngage = LockEffectRules.shouldTriggerEngage(previousLocked: old?.isLocked,
                                                                 newLocked: newPresentation.isLocked)
         lockLayer.update(locked: newPresentation.isLocked, triggerEngage: triggerEngage)
@@ -175,6 +184,12 @@ final class ThumbnailContentView: NSView {
         if old?.title != newPresentation.title || old?.titleFontSize != newPresentation.titleFontSize {
             needsLayout = true
         }
+    }
+
+    /// 换战斗统计的内容；nil 表示不显示。
+    func setCombatStats(_ display: CombatStatsDisplay?) {
+        combatStats = display
+        statsLayer.update(display, borderInset: borderInset)
     }
 
     /// 设置边框层（反馈文档 4.1 节）。取值顺序：

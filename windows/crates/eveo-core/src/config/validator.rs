@@ -10,11 +10,12 @@ use crate::config::{CURRENT_SCHEMA_VERSION, new_id};
 use crate::geometry::ScreenSize;
 use crate::logging::LogLevel;
 use crate::model::{
-    AppConfig, COMBAT_ALERT_DURATION_RANGE, COMBAT_ALERT_MINIMUM_DAMAGE_RANGE, ChannelRef,
-    CombatAlertSettings, DEFAULT_LOGIN_POSITION, DEFAULT_PROFILE_NAME, INTEL_ALERT_JUMPS_RANGE,
-    INTEL_MAX_JUMPS_RANGE, INTEL_WINDOW_MINUTES_RANGE, IntelSettings, MAX_CHANNELS, MAX_REPLY_TARGETS,
-    OVERLAY_FONT_SIZE_RANGE, OVERLAY_OPACITY_RANGE, OverlayPanelSettings, OverlaySettings, Profile,
-    ThumbnailLayout, ThumbnailSettings, TranslationEndpointSettings, TranslationSettings,
+    AppConfig, COMBAT_ALERT_DURATION_RANGE, COMBAT_ALERT_MINIMUM_DAMAGE_RANGE, COMBAT_STATS_FONT_SIZE_RANGE,
+    COMBAT_STATS_WINDOW_RANGE, ChannelRef, CombatAlertSettings, CombatStatsSettings, DEFAULT_LOGIN_POSITION,
+    DEFAULT_PROFILE_NAME, INTEL_ALERT_JUMPS_RANGE, INTEL_MAX_JUMPS_RANGE, INTEL_WINDOW_MINUTES_RANGE,
+    IntelSettings, MAX_CHANNELS, MAX_REPLY_TARGETS, OVERLAY_FONT_SIZE_RANGE, OVERLAY_OPACITY_RANGE,
+    OverlayPanelSettings, OverlaySettings, Profile, ThumbnailLayout, ThumbnailSettings,
+    TranslationEndpointSettings, TranslationSettings,
 };
 use crate::support::{hex_color, text};
 use crate::translation::reply::target as reply_target;
@@ -190,6 +191,7 @@ fn normalize_settings(
     normalize_thumbnail(&mut profile.thumbnail, &format!("{path}.thumbnail"), fixer);
     normalize_overlay(&mut profile.overlay, &format!("{path}.overlay"), fixer);
     normalize_combat_alert(&mut profile.combat_alert, &format!("{path}.combatAlert"), fixer);
+    normalize_combat_stats(&mut profile.combat_stats, &format!("{path}.combatStats"), fixer);
     normalize_intel(&mut profile.intel, &format!("{path}.intel"), fixer);
     normalize_translation(&mut profile.translation, &format!("{path}.translation"), fixer);
 
@@ -381,6 +383,23 @@ fn normalize_combat_alert(a: &mut CombatAlertSettings, path: &str, fixer: &mut F
         &format!("{path}.minimumDamage"),
     );
     fixer.require_hex_color(&mut a.color, &d.color, &format!("{path}.color"));
+}
+
+/// 改正战斗统计设置：统计时长与文字大小。
+fn normalize_combat_stats(s: &mut CombatStatsSettings, path: &str, fixer: &mut FieldFixer) {
+    let d = CombatStatsSettings::default();
+    fixer.clamp_float(
+        &mut s.window_seconds,
+        COMBAT_STATS_WINDOW_RANGE,
+        d.window_seconds,
+        &format!("{path}.windowSeconds"),
+    );
+    fixer.clamp_float(
+        &mut s.font_size,
+        COMBAT_STATS_FONT_SIZE_RANGE,
+        d.font_size,
+        &format!("{path}.fontSize"),
+    );
 }
 
 // ---- 预警与翻译（docs/macos/design-intel-translate.md 3.2 节） ----

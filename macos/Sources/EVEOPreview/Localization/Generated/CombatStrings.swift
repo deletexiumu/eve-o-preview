@@ -82,6 +82,46 @@ protocol CombatStrings: Sendable {
     var testFlashHelp: String { get }
     /// 页尾的说明：游戏日志的设置与只读的承诺。
     var footnote: String { get }
+
+    // MARK: 战斗统计
+    /// 「战斗统计」分组的标题。
+    var statsHeader: String { get }
+    /// 战斗统计的总开关。
+    var statsEnable: String { get }
+    /// 战斗统计总开关的说明。
+    var statsEnableHelp: String { get }
+    /// 开关：显示 DPS。
+    var statsShowDPS: String { get }
+    /// 开关：显示单发伤害。
+    var statsShowSingleHit: String { get }
+    /// 开关：显示武器图标。
+    var statsShowWeaponIcon: String { get }
+    /// 开关：显示受到与输出的远程维修。
+    var statsShowRepairs: String { get }
+    /// 统计时长的标签。
+    var statsWindow: String { get }
+    /// 统计时长的说明。
+    var statsWindowHelp: String { get }
+    /// 缩略图上统计文字的大小。
+    var statsFontSize: String { get }
+    /// 「预览统计」按钮。
+    var statsPreview: String { get }
+    /// 「预览统计」的说明。
+    var statsPreviewHelp: String { get }
+    /// 战斗统计分组的注脚：数据来源与口径。
+    var statsFootnote: String { get }
+    /// 缩略图上的标签：受到的 DPS（完整写法）。
+    var statsLabelIncomingDPS: String { get }
+    /// 缩略图上的标签：输出的 DPS（完整写法）。
+    var statsLabelOutgoingDPS: String { get }
+    /// 缩略图上的标签：受到的伤害（短写，越短越好）。
+    var statsLabelIncoming: String { get }
+    /// 缩略图上的标签：输出的伤害（短写，越短越好）。
+    var statsLabelOutgoing: String { get }
+    /// 缩略图上的标签：受到的远程维修（越短越好）。
+    var statsLabelRepairIn: String { get }
+    /// 缩略图上的标签：输出的远程维修（越短越好）。
+    var statsLabelRepairOut: String { get }
 }
 
 extension L10n {

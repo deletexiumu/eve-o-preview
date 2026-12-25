@@ -16,6 +16,8 @@ publish.workspace = true
 [target.'cfg(windows)'.dependencies]
 eveo-core.workspace = true
 windows.workspace = true
+# Direct2D 的点与椭圆用 windows-numerics 的 Vector2，windows crate 不转导出。
+windows-numerics.workspace = true
 
 # 工作区禁止 unsafe；平台层要调 Win32，单独列出同样的检查，只把 unsafe 放开，并要求 unsafe 函数里也写 unsafe 块。
 [lints.rust]

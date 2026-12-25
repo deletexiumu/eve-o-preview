@@ -49,4 +49,24 @@ struct CombatStringsRU: CombatStrings {
     var testFlash: String { "Проверить мигание" }
     var testFlashHelp: String { "Все миниатюры мигнут один раз, даже если оповещение выключено." }
     var footnote: String { "В клиенте EVE должна быть включена запись игровых сообщений в файлы журналов. Эта функция только читает игровые журналы и ничего не отправляет в игру." }
+    // MARK: 战斗统计
+    var statsHeader: String { "Статистика боя" }
+    var statsEnable: String { "Показывать статистику боя на миниатюрах" }
+    var statsEnableHelp: String { "Читает игровые журналы и показывает текущие значения каждого персонажа в левом нижнем углу" }
+    var statsShowDPS: String { "Показывать DPS" }
+    var statsShowSingleHit: String { "Показывать урон одного попадания (α)" }
+    var statsShowWeaponIcon: String { "Показывать значок оружия" }
+    var statsShowRepairs: String { "Показывать полученный и оказанный дистанционный ремонт" }
+    var statsWindow: String { "Период усреднения" }
+    var statsWindowHelp: String { "DPS и ремонт усредняются за этот период; увеличьте его для медленно стреляющего оружия" }
+    var statsFontSize: String { "Размер текста" }
+    var statsPreview: String { "Показать пример" }
+    var statsPreviewHelp: String { "Показывает примерные значения на всех миниатюрах 6 секунд, даже если статистика выключена" }
+    var statsFootnote: String { "Данные берутся из игровых журналов. α — самое сильное попадание за период, значок показывает тип его оружия. Дистанционный ремонт показан за секунду; для японского, корейского и испанского клиентов ремонт пока не распознаётся." }
+    var statsLabelIncomingDPS: String { "Вх. DPS" }
+    var statsLabelOutgoingDPS: String { "Исх. DPS" }
+    var statsLabelIncoming: String { "Вх." }
+    var statsLabelOutgoing: String { "Исх." }
+    var statsLabelRepairIn: String { "РЕМ вх." }
+    var statsLabelRepairOut: String { "РЕМ исх." }
 }

@@ -105,6 +105,10 @@ pub(super) fn check(app: &Path, clients: &[EveClient], out: &Path, report: &mut 
     // 强制结束：正常退出走托盘菜单，探针没法点托盘；配置已在拖动后写盘，不依赖退出时的写盘。
     let _ = child.kill();
     let _ = child.wait();
+    // 战斗统计另起一个应用：在这次写出的配置上打开统计，再写假日志核对。
+    if let Some(config) = read_json(&config_path) {
+        super::combat_stats::check(app, &config, out, report);
+    }
 }
 
 /// 未悬停时整个缩略图半透明：中心像素应接近「客户端颜色 × 0.5 + 启动前同一点的像素 × 0.5」。
@@ -330,7 +334,7 @@ fn check_click_and_drag(
 }
 
 /// 按保存的布局找到某个角色的缩略图：布局的左上角就是缩略图窗口的左上角。
-fn frame_for(config: &Value, frames: &[ScreenRect], name: &str) -> Option<ScreenRect> {
+pub(super) fn frame_for(config: &Value, frames: &[ScreenRect], name: &str) -> Option<ScreenRect> {
     let (x, y) = layout(config, name)?;
     frames
         .iter()
@@ -339,7 +343,7 @@ fn frame_for(config: &Value, frames: &[ScreenRect], name: &str) -> Option<Screen
 }
 
 /// 把光标移到主屏右下角附近，离自动排位的缩略图（主屏左上角起）最远。
-fn park_cursor() {
+pub(super) fn park_cursor() {
     if let Some(main) = main_screen(&screens()) {
         let frame = main.frame;
         move_cursor((
@@ -359,7 +363,7 @@ fn launch(app: &Path, data: &Path) -> std::io::Result<Child> {
 }
 
 /// 应用进程的可见缩略图窗口的矩形。
-fn thumbnail_frames(pid: u32) -> Vec<ScreenRect> {
+pub(super) fn thumbnail_frames(pid: u32) -> Vec<ScreenRect> {
     window_frames(pid, THUMBNAIL_CLASS)
 }
 
@@ -385,12 +389,12 @@ fn layout(config: &Value, name: &str) -> Option<(f64, f64)> {
 }
 
 /// 读一个 JSON 文件；不存在或写到一半读不出时返回 `None`。
-fn read_json(path: &Path) -> Option<Value> {
+pub(super) fn read_json(path: &Path) -> Option<Value> {
     serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }
 
 /// 每 100 毫秒试一次，直到 `probe` 给出结果或超时。等待期间照常分发本线程的消息。
-fn wait_for<T>(timeout: Duration, mut probe: impl FnMut() -> Option<T>) -> Option<T> {
+pub(super) fn wait_for<T>(timeout: Duration, mut probe: impl FnMut() -> Option<T>) -> Option<T> {
     let deadline = Instant::now() + timeout;
     loop {
         if let Some(value) = probe() {

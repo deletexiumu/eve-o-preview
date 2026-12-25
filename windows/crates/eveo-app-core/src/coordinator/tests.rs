@@ -14,6 +14,8 @@ use super::Coordinator;
 mod combat;
 // 预警与翻译浮窗的规划、拖动与右键菜单。
 mod overlays;
+// 战斗统计：样本、刷新、预览，以及与战斗提醒共用日志跟踪。
+mod stats;
 use crate::event::{ContextMenuAction, Effect, Event, ForegroundOwner, SettingsPage, TrayAction};
 
 // MARK: 夹具

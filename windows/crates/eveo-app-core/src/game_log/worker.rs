@@ -18,6 +18,7 @@ use eveo_core::combat_log::directory::{
     Candidate, MAX_FOLLOWED_FILES, is_log_file_name, is_recent, select_followed, starts_at_end,
 };
 use eveo_core::combat_log::framer::LogTextEncoding;
+use eveo_core::combat_log::sample::{CombatSampleBatch, sample};
 use eveo_core::combat_log::{CombatLogEvent, CombatLogStatus, parser, rules};
 
 use super::GameLogMessage;
@@ -232,8 +233,10 @@ impl Worker {
     // MARK: 读取
 
     /// 读每个文件的新内容，按每次读取合并成事件；一步里的全部事件放进一条消息。
+    /// 战斗统计的样本不合并，逐行交出，另放一条消息。两者总是都产出，用不用由协调器按开关决定。
     fn read_all(&mut self, out: &mut Vec<GameLogMessage>) {
         let mut events: Vec<CombatLogEvent> = Vec::new();
+        let mut batches: Vec<CombatSampleBatch> = Vec::new();
         for file in self.files.values_mut() {
             loop {
                 let (lines, more) = file.read_new_lines();
@@ -243,6 +246,13 @@ impl Worker {
                     .map(|line| line.kind)
                     .collect();
                 events.extend(rules::events(&file.listener, &kinds));
+                let samples: Vec<_> = lines.iter().filter_map(|line| sample(line)).collect();
+                if !samples.is_empty() {
+                    batches.push(CombatSampleBatch {
+                        character: file.listener.clone(),
+                        samples,
+                    });
+                }
                 if !more {
                     break;
                 }
@@ -250,6 +260,9 @@ impl Worker {
         }
         if !events.is_empty() {
             out.push(GameLogMessage::Events(events));
+        }
+        if !batches.is_empty() {
+            out.push(GameLogMessage::Samples(batches));
         }
     }
 
