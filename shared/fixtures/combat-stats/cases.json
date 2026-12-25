@@ -76,6 +76,8 @@
     {"name": "关键词：中文立体炸弹", "weapon": "深渊大型EMP立体炸弹", "table": {}, "expect": "smartbomb"},
     {"name": "关键词：激光", "weapon": "超级脉冲激光器 II", "table": {}, "expect": "energy"},
     {"name": "关键词：英文混合炮", "weapon": "Neutron Blaster Cannon II", "table": {}, "expect": "hybrid"},
+    {"name": "关键词：中文混合炮也叫加农炮", "weapon": "重型中子疾速加农炮 II", "table": {}, "expect": "hybrid"},
+    {"name": "不换行空格当普通空格", "weapon": "Warrior II", "table": {"drone": ["Warrior\u00a0II"]}, "expect": "drone"},
     {"name": "关键词：中文自动加农炮", "weapon": "民用加特林自动加农炮", "table": {}, "expect": "projectile"},
     {"name": "关键词：中文火炮", "weapon": "1400mm侦查员火炮 I", "table": {}, "expect": "projectile"},
     {"name": "关键词：熵能解离器", "weapon": "Heavy Entropic Disintegrator II", "table": {}, "expect": "entropic"},

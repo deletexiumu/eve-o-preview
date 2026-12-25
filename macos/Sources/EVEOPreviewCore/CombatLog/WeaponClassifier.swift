@@ -54,16 +54,22 @@ public struct WeaponClassifier: Sendable, Equatable {
     }
 
     /// 关键词，按顺序比较，先中先得。顺序有讲究：
-    /// - 立体炸弹（smartbomb）要排在炸弹（bomb）前面；
-    /// - 中文的疝气炮、磁轨炮都可能叫「…加农炮」，混合炮要排在射弹炮前面。
+    /// - 立体炸弹（smartbomb）要排在炸弹（bomb）前面；法文、西班牙文的立体炸弹名里也含 bomb，一并列出；
+    /// - 中文的混合炮有「疾速加农炮」「阳极中子加农炮」等叫法，要排在射弹炮前面。
     private static let keywords: [(CombatGlyph, [String])] = [
-        (.smartbomb, ["smartbomb", "立体炸弹"]),
+        (.smartbomb, [
+            "smartbomb", "立体炸弹", "bombe de proximité", "bombe intelligente", "bomba inteligente",
+            "microbomb", "micro degenerative", "micro rudimentary",
+        ]),
         (.missile, ["missile", "rocket", "torpedo", "bomb", "导弹", "鱼雷", "火箭"]),
         (.energy, ["laser", "激光"]),
-        (.hybrid, ["blaster", "railgun", "磁轨", "疝气"]),
+        (.hybrid, [
+            "blaster", "railgun", "磁轨", "疝气", "疾速", "飞速",
+            "中子加农", "电子加农", "离子加农", "相位加农",
+        ]),
         (.projectile, ["autocannon", "artillery", "howitzer", "加农", "火炮", "榴弹"]),
-        (.entropic, ["disintegrator"]),
-        (.vorton, ["vorton"]),
+        (.entropic, ["disintegrator", "熵能"]),
+        (.vorton, ["vorton", "电弧弦"]),
     ]
 
     /// 按关键词归类；`name` 应是小写。没有匹配的关键词时返回 nil。
@@ -71,8 +77,9 @@ public struct WeaponClassifier: Sendable, Equatable {
         keywords.first { $0.1.contains { name.contains($0) } }?.0
     }
 
-    /// 比较用的写法：去掉首尾空白，转小写。
+    /// 比较用的写法：去掉首尾空白，转小写；不换行空格（SDE 的法文、西班牙文名里有）换成普通空格。
     private static func normalized(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            .replacingOccurrences(of: "\u{a0}", with: " ")
     }
 }

@@ -16,22 +16,48 @@ use super::glyphs::CombatGlyph;
 const CURRENT_FORMAT: u32 = 1;
 
 /// 关键词，按顺序比较，先中先得。顺序有讲究：
-/// - 立体炸弹（smartbomb）要排在炸弹（bomb）前面；
-/// - 中文的疝气炮、磁轨炮都可能叫「…加农炮」，混合炮要排在射弹炮前面。
+/// - 立体炸弹（smartbomb）要排在炸弹（bomb）前面；法文、西班牙文的立体炸弹名里也含 bomb，一并列出；
+/// - 中文的混合炮有「疾速加农炮」「阳极中子加农炮」等叫法，要排在射弹炮前面。
 const KEYWORDS: [(CombatGlyph, &[&str]); 7] = [
-    (CombatGlyph::Smartbomb, &["smartbomb", "立体炸弹"]),
+    (
+        CombatGlyph::Smartbomb,
+        &[
+            "smartbomb",
+            "立体炸弹",
+            "bombe de proximité",
+            "bombe intelligente",
+            "bomba inteligente",
+            "microbomb",
+            "micro degenerative",
+            "micro rudimentary",
+        ],
+    ),
     (
         CombatGlyph::Missile,
         &["missile", "rocket", "torpedo", "bomb", "导弹", "鱼雷", "火箭"],
     ),
     (CombatGlyph::Energy, &["laser", "激光"]),
-    (CombatGlyph::Hybrid, &["blaster", "railgun", "磁轨", "疝气"]),
+    (
+        CombatGlyph::Hybrid,
+        &[
+            "blaster",
+            "railgun",
+            "磁轨",
+            "疝气",
+            "疾速",
+            "飞速",
+            "中子加农",
+            "电子加农",
+            "离子加农",
+            "相位加农",
+        ],
+    ),
     (
         CombatGlyph::Projectile,
         &["autocannon", "artillery", "howitzer", "加农", "火炮", "榴弹"],
     ),
-    (CombatGlyph::Entropic, &["disintegrator"]),
-    (CombatGlyph::Vorton, &["vorton"]),
+    (CombatGlyph::Entropic, &["disintegrator", "熵能"]),
+    (CombatGlyph::Vorton, &["vorton", "电弧弦"]),
 ];
 
 /// 数据文件的结构。
@@ -101,7 +127,7 @@ pub fn by_keyword(name: &str) -> Option<CombatGlyph> {
         .map(|(glyph, _)| *glyph)
 }
 
-/// 比较用的写法：去掉首尾空白，转小写。
+/// 比较用的写法：去掉首尾空白，转小写；不换行空格（SDE 的法文、西班牙文名里有）换成普通空格。
 fn normalized(name: &str) -> String {
-    name.trim().to_lowercase()
+    name.trim().to_lowercase().replace('\u{a0}', " ")
 }
