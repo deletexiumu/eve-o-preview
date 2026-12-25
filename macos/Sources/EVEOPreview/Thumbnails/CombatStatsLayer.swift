@@ -135,11 +135,16 @@ final class CombatStatsLayer: CALayer {
         let available = bounds.width - 2 * margin
         guard !lines.isEmpty, available > 0 else { return }
         // 先按设置的字号量出完整标签与短标签两种排法的最宽一行，再由 Core 的规则决定怎么放。
-        let full = lines.map { row($0, short: false, size: fontSize).width }.max() ?? 0
-        let short = lines.map { row($0, short: true, size: fontSize).width }.max() ?? 0
+        let full = widestRow(short: false, size: fontSize)
+        let short = widestRow(short: true, size: fontSize)
         let fitted = CombatStatsPresenter.fit(full: Double(full), short: Double(short),
                                               available: Double(available), fontSize: Double(fontSize))
-        let size = CGFloat(fitted.fontSize)
+        var size = CGFloat(fitted.fontSize)
+        // 系统字体字号越小、字距相对越宽，等比算出的字号可能仍差一点：按实际宽度每次再减 0.5，直到放下或到下限。
+        let minimum = CGFloat(CombatStatsPresenter.minimumFontSize)
+        while size < fontSize, size > minimum, widestRow(short: true, size: size) > available {
+            size = max(size - 0.5, minimum)
+        }
         let height = size * Self.lineHeight
 
         context.saveGState()
@@ -151,6 +156,11 @@ final class CombatStatsLayer: CALayer {
             let origin = CGPoint(x: margin, y: margin + height * CGFloat(index))
             draw(row(line, short: fitted.usesShortLabels, size: size).pieces, at: origin, size: size, in: context)
         }
+    }
+
+    /// 按给定的标签与字号排版时，最宽一行的宽度。
+    private func widestRow(short: Bool, size: CGFloat) -> CGFloat {
+        lines.map { row($0, short: short, size: size).width }.max() ?? 0
     }
 
     /// 排一行：标签在最前，后面依次是各段。返回各段与总宽度。
