@@ -784,7 +784,13 @@ impl App {
             });
             // 调整角色顺序：拖动与右键菜单都换成 ClientEdit，与上面几项走同一条路。
             let weak = Rc::downgrade(runtime);
-            eveo_ui::reorder::connect(&window, move |edit| post(&weak, Input::ClientEdit(edit)));
+            eveo_ui::reorder::connect(
+                &window,
+                eveo_platform_win::mouse_hook::is_button_down,
+                move |edit| {
+                    post(&weak, Input::ClientEdit(edit));
+                },
+            );
             switching_page::connect(&window, runtime);
             profiles::connect(&window, runtime);
             general::connect(&window, runtime);

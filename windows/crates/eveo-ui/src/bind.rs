@@ -378,6 +378,11 @@ pub fn show_clients(ui: &SettingsWindow, profile: &Profile, clients: &[EveClient
             }
         })
         .collect();
+    // 拖动中换了配置方案（例如用托盘菜单）：手里的角色属于原来的方案，取消拖动，免得改到新方案上。
+    if model.get_profile_id() != profile.id.as_str() {
+        model.set_profile_id(profile.id.as_str().into());
+        model.set_dragging("".into());
+    }
     // 正在拖动时不动列表：换掉模型会销毁手里的卡片，拖动就断了。松手后的下一次刷新补上。
     if model.get_dragging().is_empty() {
         update_rows(&model, rows);

@@ -45,6 +45,8 @@ export component SettingsWindow inherits Window {
     // 切页时回到顶部：各页共用这一个滚动区，不重置的话新页会停在上一页滚到的位置（例如在长页滚到底再切过去，
     // 新页一打开就在下半截）。
     changed page => {
+        // 切走后手柄就没有了，收不到松开；拖动到此为止。
+        ClientsModel.dragging = "";
         content.viewport-y = 0;
         // 切到预警或翻译页时重新扫描日志目录，「从日志添加」列出的是此刻最近用过的频道。
         if page == 4 {
@@ -122,11 +124,20 @@ export component SettingsWindow inherits Window {
         }
         // 拖动角色靠近内容区的上下边缘时自动滚动，角色比一屏多时也能一次拖到位。
         // 落点按指针与列表的相对位置算，滚动后自动更新（见 clients.slint）。
+        // 同时看着鼠标键：拖动中切走窗口或弹出系统对话框时，松开的消息会丢，连续 10 次（约 160 毫秒）
+        // 发现没有键按着就取消拖动。不能一次就取消：正常松手时，松开的消息可能还排在队列里。
         Timer {
+            property <int> released-ticks;
             property <length> pointer: ClientsModel.pointer-y - content.absolute-position.y;
             interval: 16ms;
             running: ClientsModel.dragging != "";
             triggered => {
+                self.released-ticks = ClientsModel.button-held() ? 0 : self.released-ticks + 1;
+                if self.released-ticks >= 10 {
+                    self.released-ticks = 0;
+                    ClientsModel.dragging = "";
+                    return;
+                }
                 // 边缘 40px 以内开始滚动，每次 8px；不滚出内容的两端。
                 if self.pointer < 40px {
                     content.content-y = min(0px, content.content-y + 8px);

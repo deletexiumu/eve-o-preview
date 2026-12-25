@@ -40,6 +40,8 @@ export global ClientsModel {
     in property <string> hide-all-hotkeys;
     // 全部已知角色，按手动顺序；没有手动顺序时按名称排序。
     in-out property <[CharacterRow]> characters;
+    // 列表属于哪个配置方案，由 Rust 写入并核对：换了方案就取消拖动。
+    in property <string> profile-id;
     // 有手动顺序：角色标题右侧显示「恢复按名称排序」。
     in property <bool> custom-order;
     // 正在拖动的角色名；空串表示没有在拖动。
@@ -58,6 +60,8 @@ export global ClientsModel {
     callback color-edited(string, string);
     // 用户点了某个角色的「默认」：回到跟随全局颜色。
     callback color-reset(string);
+    // 鼠标键此刻是不是按着（直接问系统，不看窗口消息）。拖动中窗口失去鼠标时松开的消息可能收不到，据它结束拖动。
+    callback button-held() -> bool;
     // 指针落在哪条缝：指针到列表顶端的距离、相邻两行的间距、行数。规则在 Core，与 macOS 相同。
     pure callback insertion-slot(length, length, int) -> int;
     // 用户把角色拖到第几条缝松手（0 是第一行上方）。
@@ -78,6 +82,16 @@ component DragHandle inherits Rectangle {
     callback dragged(length);
     callback dropped();
     callback cancelled();
+    // 左键按在手柄上、还没收到松开。
+    property <bool> held;
+    // 拖动从外面被取消（松开的消息丢了、切页、换了配置方案），而触摸区还占着鼠标。
+    // 这时停用触摸区，它在下一个鼠标事件里放开鼠标，不会接着拖，也不会吞掉别处的点击。
+    property <bool> stale;
+    changed active => {
+        if !root.active && root.held {
+            root.stale = true;
+        }
+    }
     width: 20px;
     // 圆点画在正中，不随卡片拉高。
     for row in 3: Rectangle {
@@ -92,7 +106,7 @@ component DragHandle inherits Rectangle {
         }
     }
     touch := TouchArea {
-        enabled: root.enabled;
+        enabled: root.enabled && !root.stale;
         mouse-cursor: root.active ? MouseCursor.grabbing : MouseCursor.grab;
         // moved 只在按住时触发。移动不到 4px 不算拖动，单击手柄不会闪出落点线。
         moved => {
@@ -101,9 +115,15 @@ component DragHandle inherits Rectangle {
             }
         }
         pointer-event(event) => {
-            if event.kind == PointerEventKind.up && event.button == PointerEventButton.left {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.held = true;
+            } else if event.kind == PointerEventKind.up && event.button == PointerEventButton.left {
+                root.held = false;
                 root.dropped();
-            } else if event.kind == PointerEventKind.cancel {
+            } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                // 拖动中点了右键也算取消：任何一个键松开，触摸区都会放开鼠标，之后收不到左键的松开。
+                root.held = false;
+                root.stale = false;
                 root.cancelled();
             }
         }
@@ -351,8 +371,9 @@ export component ClientsPage inherits VerticalLayout {
                         drag-dropped => {
                             // 没有拖动过（只是点了一下手柄）时什么也不做。
                             if ClientsModel.dragging == row.name {
-                                ClientsModel.character-dropped(row.name, list.slot);
+                                // 先结束拖动再报告：应用在回调里就会刷新列表，拖动中的刷新会被跳过。
                                 ClientsModel.dragging = "";
+                                ClientsModel.character-dropped(row.name, list.slot);
                             }
                         }
                         drag-cancelled => { ClientsModel.dragging = ""; }
