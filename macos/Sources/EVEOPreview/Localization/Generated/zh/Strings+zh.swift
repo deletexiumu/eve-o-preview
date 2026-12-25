@@ -139,6 +139,8 @@ struct SettingsStringsZH: SettingsStrings {
     var machineTranslationNote: String { "部分译文由机器生成，欢迎指正。" }
     var showDockIcon: String { "在 Dock 中显示图标" }
     var showDockIconHelp: String { "关掉后只在菜单栏显示图标。" }
+    var imeFollow: String { "输入法候选框跟随输入位置" }
+    var imeFollowHelp: String { "在 EVE 里用输入法打字时，把候选框移到你在该客户端里最后一次单击的位置旁边。用键盘打开输入框时，位置不会更新。" }
     // MARK: 权限页
     var permissionsSubtitle: String { "两项权限都在「系统设置 > 隐私与安全性」里授予。" }
     var screenRecording: String { "屏幕录制" }

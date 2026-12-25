@@ -468,6 +468,12 @@ doc = "「通用」页：「在 Dock 中显示图标」开关（v1.1）。"
 [SettingsStrings.showDockIconHelp]
 doc = "开关下方的说明。"
 
+[SettingsStrings.imeFollow]
+doc = "「通用」页：输入法候选框跟随输入位置的开关。"
+
+[SettingsStrings.imeFollowHelp]
+doc = "开关下方的说明：候选框移到最后一次单击的位置旁边；用键盘打开输入框时位置不更新。"
+
 [SettingsStrings.launchAtLogin]
 doc = "Windows「通用」页：「登录 Windows 时启动」开关。"
 platforms = ["windows"]

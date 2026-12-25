@@ -28,6 +28,8 @@ export global GeneralModel {
     in-out property <bool> check-updates: true;
     // general.autoInstallUpdates。
     in-out property <bool> auto-install: true;
+    // general.imeFollow：输入法候选框跟随输入位置。
+    in-out property <bool> ime-follow: true;
     // general.logLevel 是 debug 时为真。
     in-out property <bool> verbose-log;
     // 日志文件夹的完整路径。
@@ -103,6 +105,19 @@ export component GeneralPage inherits VerticalLayout {
             checked <=> GeneralModel.launch-at-login;
             toggled => {
                 GeneralModel.launch-at-login-toggled(self.checked);
+            }
+        }
+    }
+
+    RowGap { }
+    // 输入法候选框跟随输入位置：只在 EVE 里打字时起作用（docs/design-ime-follow.md）。
+    SettingRow {
+        title: SettingsText.ime-follow;
+        description: SettingsText.ime-follow-help;
+        Switch {
+            checked <=> GeneralModel.ime-follow;
+            toggled => {
+                GeneralModel.edited();
             }
         }
     }

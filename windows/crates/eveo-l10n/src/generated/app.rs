@@ -291,6 +291,10 @@ pub trait SettingsStrings: Sync {
     fn show_dock_icon(&self) -> &'static str;
     /// 开关下方的说明。
     fn show_dock_icon_help(&self) -> &'static str;
+    /// 「通用」页：输入法候选框跟随输入位置的开关。
+    fn ime_follow(&self) -> &'static str;
+    /// 开关下方的说明：候选框移到最后一次单击的位置旁边；用键盘打开输入框时位置不更新。
+    fn ime_follow_help(&self) -> &'static str;
     /// Windows「通用」页：「登录 Windows 时启动」开关。
     fn launch_at_login(&self) -> &'static str;
     /// 开关下方的说明：开机启动时不打开设置窗口。
@@ -839,6 +843,12 @@ impl SettingsStrings for SettingsStringsEn {
     }
     fn show_dock_icon_help(&self) -> &'static str {
         "When off, EVE-O Preview shows only its menu bar icon."
+    }
+    fn ime_follow(&self) -> &'static str {
+        "Move the input method window next to where you type"
+    }
+    fn ime_follow_help(&self) -> &'static str {
+        "When you type in EVE with an input method (IME), the candidate window appears next to the spot you last clicked in that client. Opening a text box with the keyboard doesn't update the spot."
     }
     fn launch_at_login(&self) -> &'static str {
         "Start when I sign in to Windows"
@@ -1455,6 +1465,12 @@ impl SettingsStrings for SettingsStringsZh {
     fn show_dock_icon_help(&self) -> &'static str {
         "关掉后只在菜单栏显示图标。"
     }
+    fn ime_follow(&self) -> &'static str {
+        "输入法候选框跟随输入位置"
+    }
+    fn ime_follow_help(&self) -> &'static str {
+        "在 EVE 里用输入法打字时，把候选框移到你在该客户端里最后一次单击的位置旁边。用键盘打开输入框时，位置不会更新。"
+    }
     fn launch_at_login(&self) -> &'static str {
         "登录 Windows 时启动"
     }
@@ -2066,6 +2082,12 @@ impl SettingsStrings for SettingsStringsRu {
     }
     fn show_dock_icon_help(&self) -> &'static str {
         "Если выключено, EVE-O Preview показывает только значок в строке меню."
+    }
+    fn ime_follow(&self) -> &'static str {
+        "Показывать окно метода ввода рядом с местом ввода"
+    }
+    fn ime_follow_help(&self) -> &'static str {
+        "Когда вы печатаете в EVE с помощью метода ввода (IME), окно вариантов появляется рядом с местом последнего щелчка в этом клиенте. Если открыть поле ввода с клавиатуры, место не обновляется."
     }
     fn launch_at_login(&self) -> &'static str {
         "Запускать при входе в Windows"
@@ -2683,6 +2705,12 @@ impl SettingsStrings for SettingsStringsJa {
     fn show_dock_icon_help(&self) -> &'static str {
         "オフにすると、メニューバーのアイコンだけが表示されます。"
     }
+    fn ime_follow(&self) -> &'static str {
+        "入力候補ウィンドウを入力位置に合わせる"
+    }
+    fn ime_follow_help(&self) -> &'static str {
+        "EVE で IME を使って入力するとき、候補ウィンドウをそのクライアントで最後にクリックした場所の近くに表示します。キーボードで入力欄を開いた場合、位置は更新されません。"
+    }
     fn launch_at_login(&self) -> &'static str {
         "Windows へのサインイン時に起動"
     }
@@ -3295,6 +3323,12 @@ impl SettingsStrings for SettingsStringsKo {
     fn show_dock_icon_help(&self) -> &'static str {
         "끄면 메뉴 막대 아이콘만 표시됩니다."
     }
+    fn ime_follow(&self) -> &'static str {
+        "입력기 후보 창을 입력 위치로 이동"
+    }
+    fn ime_follow_help(&self) -> &'static str {
+        "EVE에서 입력기(IME)로 입력할 때 후보 창을 해당 클라이언트에서 마지막으로 클릭한 위치 옆에 표시합니다. 키보드로 입력란을 열면 위치가 갱신되지 않습니다."
+    }
     fn launch_at_login(&self) -> &'static str {
         "Windows에 로그인할 때 시작"
     }
@@ -3906,6 +3940,12 @@ impl SettingsStrings for SettingsStringsFr {
     }
     fn show_dock_icon_help(&self) -> &'static str {
         "Si cette option est désactivée, EVE-O Preview n'affiche que son icône dans la barre des menus."
+    }
+    fn ime_follow(&self) -> &'static str {
+        "Placer la fenêtre de la méthode de saisie près du texte"
+    }
+    fn ime_follow_help(&self) -> &'static str {
+        "Quand vous saisissez du texte dans EVE avec une méthode de saisie (IME), la fenêtre des candidats s'affiche près de votre dernier clic dans ce client. Ouvrir un champ au clavier ne met pas cette position à jour."
     }
     fn launch_at_login(&self) -> &'static str {
         "Démarrer à l'ouverture de session Windows"
@@ -4522,6 +4562,12 @@ impl SettingsStrings for SettingsStringsDe {
     fn show_dock_icon_help(&self) -> &'static str {
         "Wenn deaktiviert, erscheint EVE-O Preview nur in der Menüleiste."
     }
+    fn ime_follow(&self) -> &'static str {
+        "Fenster der Eingabemethode an der Eingabestelle anzeigen"
+    }
+    fn ime_follow_help(&self) -> &'static str {
+        "Wenn Sie in EVE mit einer Eingabemethode (IME) schreiben, erscheint das Vorschlagsfenster neben Ihrem letzten Klick in diesem Client. Wird ein Eingabefeld per Tastatur geöffnet, ändert sich die Stelle nicht."
+    }
     fn launch_at_login(&self) -> &'static str {
         "Beim Anmelden bei Windows starten"
     }
@@ -5136,6 +5182,12 @@ impl SettingsStrings for SettingsStringsEs {
     }
     fn show_dock_icon_help(&self) -> &'static str {
         "Si se desactiva, EVE-O Preview solo muestra su icono en la barra de menús."
+    }
+    fn ime_follow(&self) -> &'static str {
+        "Mostrar la ventana del método de entrada junto al texto"
+    }
+    fn ime_follow_help(&self) -> &'static str {
+        "Cuando escribes en EVE con un método de entrada (IME), la ventana de candidatos aparece junto al último lugar en el que hiciste clic en ese cliente. Si abres un campo con el teclado, la posición no se actualiza."
     }
     fn launch_at_login(&self) -> &'static str {
         "Iniciar al iniciar sesión en Windows"

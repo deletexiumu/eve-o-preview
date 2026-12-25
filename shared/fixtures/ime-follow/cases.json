@@ -1,0 +1,1568 @@
+{
+  "anchors": [
+    {
+      "name": "单击记下按下的位置",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 302,
+            "y": 803
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 300,
+            "y": 800
+          }
+        }
+      ]
+    },
+    {
+      "name": "没有单击过时没有锚点",
+      "steps": [
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": null
+        }
+      ]
+    },
+    {
+      "name": "没有配对的按下",
+      "steps": [
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": false
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": null
+        }
+      ]
+    },
+    {
+      "name": "移动正好等于阈值仍算单击",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 306,
+            "y": 794
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 300,
+            "y": 800
+          }
+        }
+      ]
+    },
+    {
+      "name": "横向超过阈值是拖动，原来的锚点保留",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "press",
+          "point": {
+            "x": 500,
+            "y": 400
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 506.5,
+            "y": 400
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": false
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 300,
+            "y": 800
+          }
+        }
+      ]
+    },
+    {
+      "name": "纵向超过阈值是拖动",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 500,
+            "y": 400
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 500,
+            "y": 393
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": false
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": null
+        }
+      ]
+    },
+    {
+      "name": "阈值随缩放放大",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 309,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1.5,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 300,
+            "y": 800
+          }
+        }
+      ]
+    },
+    {
+      "name": "按下在窗口外",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 99,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 101,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": false
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": null
+        }
+      ]
+    },
+    {
+      "name": "松开在窗口外：右边与下边不算在内",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 1699,
+            "y": 949
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 1700,
+            "y": 949
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": false
+        },
+        {
+          "op": "press",
+          "point": {
+            "x": 1699,
+            "y": 949
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 1699,
+            "y": 950
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": false
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": null
+        }
+      ]
+    },
+    {
+      "name": "左边与上边算在内",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 100,
+            "y": 50
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 100,
+            "y": 50
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 100,
+            "y": 50
+          }
+        }
+      ]
+    },
+    {
+      "name": "取消后松开不算",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "cancel"
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": false
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": null
+        }
+      ]
+    },
+    {
+      "name": "一次按下只用一次",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 400,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": false
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 300,
+            "y": 800
+          }
+        }
+      ]
+    },
+    {
+      "name": "窗口移动后锚点跟着走",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": -1900,
+            "y": 100,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": -1700,
+            "y": 850
+          }
+        }
+      ]
+    },
+    {
+      "name": "窗口尺寸差 1 仍有效",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1601,
+            "height": 899
+          },
+          "expected": {
+            "x": 300,
+            "y": 800
+          }
+        }
+      ]
+    },
+    {
+      "name": "窗口缩放后作废",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1602,
+            "height": 900
+          },
+          "expected": null
+        }
+      ]
+    },
+    {
+      "name": "没有自己的锚点时借用最近一次在同样大小的客户端里的",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 2,
+          "rect": {
+            "x": 2000,
+            "y": 0,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 2200,
+            "y": 750
+          }
+        }
+      ]
+    },
+    {
+      "name": "大小不同的客户端不借用",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 2,
+          "rect": {
+            "x": 2000,
+            "y": 0,
+            "width": 1280,
+            "height": 720
+          },
+          "expected": null
+        }
+      ]
+    },
+    {
+      "name": "自己的锚点优先于最近一次",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "press",
+          "point": {
+            "x": 2500,
+            "y": 600
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 2500,
+            "y": 600
+          },
+          "window": 2,
+          "rect": {
+            "x": 2000,
+            "y": 0,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "resolve",
+          "window": 2,
+          "rect": {
+            "x": 2000,
+            "y": 0,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 2500,
+            "y": 600
+          }
+        }
+      ]
+    },
+    {
+      "name": "自己的锚点因缩放作废时改用最近一次",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "press",
+          "point": {
+            "x": 2100,
+            "y": 600
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 2100,
+            "y": 600
+          },
+          "window": 2,
+          "rect": {
+            "x": 2000,
+            "y": 0,
+            "width": 1280,
+            "height": 720
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1280,
+            "height": 720
+          },
+          "expected": {
+            "x": 200,
+            "y": 650
+          }
+        }
+      ]
+    },
+    {
+      "name": "客户端下线后删掉它的锚点，最近一次保留",
+      "steps": [
+        {
+          "op": "press",
+          "point": {
+            "x": 300,
+            "y": 800
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 300,
+            "y": 800
+          },
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "press",
+          "point": {
+            "x": 400,
+            "y": 700
+          }
+        },
+        {
+          "op": "release",
+          "point": {
+            "x": 400,
+            "y": 700
+          },
+          "window": 2,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "scale": 1,
+          "expected": true
+        },
+        {
+          "op": "retain",
+          "windows": [
+            2
+          ]
+        },
+        {
+          "op": "resolve",
+          "window": 1,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 400,
+            "y": 700
+          }
+        },
+        {
+          "op": "resolve",
+          "window": 2,
+          "rect": {
+            "x": 100,
+            "y": 50,
+            "width": 1600,
+            "height": 900
+          },
+          "expected": {
+            "x": 400,
+            "y": 700
+          }
+        }
+      ]
+    }
+  ],
+  "placement": [
+    {
+      "name": "默认在锚点下方",
+      "anchor": {
+        "x": 500,
+        "y": 400
+      },
+      "size": {
+        "width": 510,
+        "height": 32
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1040
+      },
+      "scale": 1,
+      "expected": {
+        "x": 484,
+        "y": 426
+      }
+    },
+    {
+      "name": "左边夹住",
+      "anchor": {
+        "x": 10,
+        "y": 400
+      },
+      "size": {
+        "width": 510,
+        "height": 32
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1040
+      },
+      "scale": 1,
+      "expected": {
+        "x": 8,
+        "y": 426
+      }
+    },
+    {
+      "name": "右边夹住",
+      "anchor": {
+        "x": 1900,
+        "y": 400
+      },
+      "size": {
+        "width": 510,
+        "height": 32
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1040
+      },
+      "scale": 1,
+      "expected": {
+        "x": 1402,
+        "y": 426
+      }
+    },
+    {
+      "name": "底部正好放得下",
+      "anchor": {
+        "x": 500,
+        "y": 974
+      },
+      "size": {
+        "width": 510,
+        "height": 32
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1040
+      },
+      "scale": 1,
+      "expected": {
+        "x": 484,
+        "y": 1000
+      }
+    },
+    {
+      "name": "底部放不下翻到上方",
+      "anchor": {
+        "x": 500,
+        "y": 975
+      },
+      "size": {
+        "width": 510,
+        "height": 32
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1040
+      },
+      "scale": 1,
+      "expected": {
+        "x": 484,
+        "y": 905
+      }
+    },
+    {
+      "name": "翻到上方后仍夹在范围内",
+      "anchor": {
+        "x": 500,
+        "y": 300
+      },
+      "size": {
+        "width": 510,
+        "height": 280
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 320
+      },
+      "scale": 1,
+      "expected": {
+        "x": 484,
+        "y": 8
+      }
+    },
+    {
+      "name": "锚点在范围上方时夹到上边",
+      "anchor": {
+        "x": 500,
+        "y": -60
+      },
+      "size": {
+        "width": 510,
+        "height": 32
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1040
+      },
+      "scale": 1,
+      "expected": {
+        "x": 484,
+        "y": 8
+      }
+    },
+    {
+      "name": "副屏坐标为负",
+      "anchor": {
+        "x": -1650,
+        "y": 900
+      },
+      "size": {
+        "width": 510,
+        "height": 32
+      },
+      "area": {
+        "x": -1920,
+        "y": 25,
+        "width": 1920,
+        "height": 1055
+      },
+      "scale": 1,
+      "expected": {
+        "x": -1666,
+        "y": 926
+      }
+    },
+    {
+      "name": "缩放 1.5 时各距离放大",
+      "anchor": {
+        "x": 600,
+        "y": 600
+      },
+      "size": {
+        "width": 700,
+        "height": 90
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 2880,
+        "height": 1560
+      },
+      "scale": 1.5,
+      "expected": {
+        "x": 576,
+        "y": 639
+      }
+    },
+    {
+      "name": "候选框比范围还大时取左上",
+      "anchor": {
+        "x": 100,
+        "y": 100
+      },
+      "size": {
+        "width": 2000,
+        "height": 2000
+      },
+      "area": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1040
+      },
+      "scale": 1,
+      "expected": {
+        "x": 8,
+        "y": 8
+      }
+    }
+  ],
+  "area": [
+    {
+      "name": "窗口模式用工作区",
+      "anchor": {
+        "x": 500,
+        "y": 900
+      },
+      "window": {
+        "x": 100,
+        "y": 50,
+        "width": 1600,
+        "height": 900
+      },
+      "screens": [
+        {
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "visibleFrame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1040
+          },
+          "isMain": true,
+          "scale": 1
+        },
+        {
+          "frame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "visibleFrame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1400
+          },
+          "isMain": false,
+          "scale": 1
+        }
+      ],
+      "expected": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1040
+      }
+    },
+    {
+      "name": "盖满显示器用全部范围",
+      "anchor": {
+        "x": 500,
+        "y": 900
+      },
+      "window": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "screens": [
+        {
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "visibleFrame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1040
+          },
+          "isMain": true,
+          "scale": 1
+        },
+        {
+          "frame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "visibleFrame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1400
+          },
+          "isMain": false,
+          "scale": 1
+        }
+      ],
+      "expected": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "name": "差 1 以内也算盖满",
+      "anchor": {
+        "x": 500,
+        "y": 900
+      },
+      "window": {
+        "x": 1,
+        "y": 0,
+        "width": 1918,
+        "height": 1080
+      },
+      "screens": [
+        {
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "visibleFrame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1040
+          },
+          "isMain": true,
+          "scale": 1
+        },
+        {
+          "frame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "visibleFrame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1400
+          },
+          "isMain": false,
+          "scale": 1
+        }
+      ],
+      "expected": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "name": "超出显示器也算盖满",
+      "anchor": {
+        "x": 500,
+        "y": 900
+      },
+      "window": {
+        "x": -8,
+        "y": -8,
+        "width": 1936,
+        "height": 1096
+      },
+      "screens": [
+        {
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "visibleFrame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1040
+          },
+          "isMain": true,
+          "scale": 1
+        },
+        {
+          "frame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "visibleFrame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1400
+          },
+          "isMain": false,
+          "scale": 1
+        }
+      ],
+      "expected": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "name": "锚点在副屏",
+      "anchor": {
+        "x": 2000,
+        "y": 900
+      },
+      "window": {
+        "x": 1950,
+        "y": 50,
+        "width": 1600,
+        "height": 900
+      },
+      "screens": [
+        {
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "visibleFrame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1040
+          },
+          "isMain": true,
+          "scale": 1
+        },
+        {
+          "frame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "visibleFrame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1400
+          },
+          "isMain": false,
+          "scale": 1
+        }
+      ],
+      "expected": {
+        "x": 1920,
+        "y": 0,
+        "width": 2560,
+        "height": 1400
+      }
+    },
+    {
+      "name": "盖满的是另一块屏",
+      "anchor": {
+        "x": 2000,
+        "y": 900
+      },
+      "window": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "screens": [
+        {
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "visibleFrame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1040
+          },
+          "isMain": true,
+          "scale": 1
+        },
+        {
+          "frame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "visibleFrame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1400
+          },
+          "isMain": false,
+          "scale": 1
+        }
+      ],
+      "expected": {
+        "x": 1920,
+        "y": 0,
+        "width": 2560,
+        "height": 1400
+      }
+    },
+    {
+      "name": "锚点在所有显示器之外取最近的",
+      "anchor": {
+        "x": 5000,
+        "y": 2000
+      },
+      "window": {
+        "x": 4500,
+        "y": 1500,
+        "width": 800,
+        "height": 600
+      },
+      "screens": [
+        {
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080
+          },
+          "visibleFrame": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1040
+          },
+          "isMain": true,
+          "scale": 1
+        },
+        {
+          "frame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "visibleFrame": {
+            "x": 1920,
+            "y": 0,
+            "width": 2560,
+            "height": 1400
+          },
+          "isMain": false,
+          "scale": 1
+        }
+      ],
+      "expected": {
+        "x": 1920,
+        "y": 0,
+        "width": 2560,
+        "height": 1400
+      }
+    },
+    {
+      "name": "没有显示器",
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "window": {
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600
+      },
+      "screens": [],
+      "expected": null
+    }
+  ]
+}

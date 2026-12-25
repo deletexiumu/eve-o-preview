@@ -139,6 +139,8 @@ struct SettingsStringsRU: SettingsStrings {
     var machineTranslationNote: String { "Часть переводов выполнена машинным переводом. Будем рады исправлениям." }
     var showDockIcon: String { "Показывать значок в Dock" }
     var showDockIconHelp: String { "Если выключено, EVE-O Preview показывает только значок в строке меню." }
+    var imeFollow: String { "Показывать окно метода ввода рядом с местом ввода" }
+    var imeFollowHelp: String { "Когда вы печатаете в EVE с помощью метода ввода (IME), окно вариантов появляется рядом с местом последнего щелчка в этом клиенте. Если открыть поле ввода с клавиатуры, место не обновляется." }
     // MARK: 权限页
     var permissionsSubtitle: String { "Оба разрешения выдаются в разделе «Системные настройки» > «Конфиденциальность и безопасность»." }
     var screenRecording: String { "Запись экрана" }

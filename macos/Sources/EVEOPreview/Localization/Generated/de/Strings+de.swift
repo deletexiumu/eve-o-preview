@@ -139,6 +139,8 @@ struct SettingsStringsDE: SettingsStrings {
     var machineTranslationNote: String { "Einige Übersetzungen sind maschinell erstellt. Korrekturen sind willkommen." }
     var showDockIcon: String { "Symbol im Dock anzeigen" }
     var showDockIconHelp: String { "Wenn deaktiviert, erscheint EVE-O Preview nur in der Menüleiste." }
+    var imeFollow: String { "Fenster der Eingabemethode an der Eingabestelle anzeigen" }
+    var imeFollowHelp: String { "Wenn Sie in EVE mit einer Eingabemethode (IME) schreiben, erscheint das Vorschlagsfenster neben Ihrem letzten Klick in diesem Client. Wird ein Eingabefeld per Tastatur geöffnet, ändert sich die Stelle nicht." }
     // MARK: 权限页
     var permissionsSubtitle: String { "Beide Berechtigungen werden unter „Systemeinstellungen“ > „Datenschutz & Sicherheit“ erteilt." }
     var screenRecording: String { "Bildschirmaufnahme" }
