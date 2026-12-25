@@ -80,10 +80,12 @@ struct CharacterListSection: View {
                 .onDisappear { rowFrames[name] = nil }
                 // 第 index 条缝在这一行上方；最后一条缝在最后一行下方。
                 .overlay(alignment: .top) {
-                    if slot == index { insertionLine(name, geometry, above: true) }
+                    if slot == index { insertionLine(name, geometry, above: true, isOutermost: index == 0) }
                 }
                 .overlay(alignment: .bottom) {
-                    if slot == names.count, index == names.count - 1 { insertionLine(name, geometry, above: false) }
+                    if slot == names.count, index == names.count - 1 {
+                        insertionLine(name, geometry, above: false, isOutermost: true)
+                    }
                 }
                 .contentShape(Rectangle())
                 .contextMenu { moveMenu(name, index: index, count: names.count) }
@@ -105,13 +107,18 @@ struct CharacterListSection: View {
     }
 
     /// 落点线，画在两行之间的缝里。行的内容四周有表单加的留白，线要移到留白之外。
+    ///
+    /// `isOutermost` 表示最上或最下的缝，它贴着分组的边框，边框以外的部分会被裁掉，
+    /// 所以线不再骑在缝上，而是收进框内 1 点。
     private func insertionLine(_ name: String, _ geometry: (top: Double, pitch: Double)?,
-                               above: Bool) -> some View {
+                               above: Bool, isOutermost: Bool) -> some View {
         let margin = max(0, ((geometry?.pitch ?? 0) - (rowFrames[name]?.height ?? 0)) / 2)
+        // 线高 2 点：外移 margin + 1 时中线正好在缝上，外移 margin - 1 时整条线在框内。
+        let outward = isOutermost ? margin - 1 : margin + 1
         return Capsule()
             .fill(Color.accentColor)
             .frame(height: 2)
-            .offset(y: above ? -margin - 1 : margin + 1)
+            .offset(y: above ? -outward : outward)
             .allowsHitTesting(false)
     }
 
