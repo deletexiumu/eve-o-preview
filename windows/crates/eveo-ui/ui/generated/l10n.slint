@@ -93,6 +93,14 @@ export global SettingsText {
     in property <string> characters-header: "Characters";
     // 角色列表下方的说明：每行的颜色是该角色活动时的高亮颜色。
     in property <string> characters-footer: "Characters with Show thumbnail turned off stay hidden in later sessions too. A blank color uses the highlight color from Previews & Layout.";
+    // 角色列表下方的说明：怎样调整顺序，以及顺序用在哪里。
+    in property <string> character-order-hint: "Drag the handle on the left to change the order, or right-click a character to move it. Switching & Hotkeys lists characters in the same order.";
+    // 角色行右键菜单：移到列表最前。
+    in property <string> move-to-top: "Move to top";
+    // 角色行右键菜单：移到列表最后。
+    in property <string> move-to-bottom: "Move to bottom";
+    // 角色组标题右侧的按钮：清掉手动顺序，恢复按名称排序；只在调整过顺序时出现。
+    in property <string> sort-by-name: "Sort by name";
     // 还没有任何角色时的说明。
     in property <string> no-characters: "No characters yet. Start EVE and log in a character.";
     // 停在登录界面、还没有角色名的客户端的组标题。
@@ -573,9 +581,9 @@ export global HotkeyText {
     in property <string> add-member: "Add Member";
     // Windows：循环组卡片里成员列表的标题。
     in property <string> members-header: "Members (in cycle order)";
-    // Windows：成员上移一位的按钮。
+    // 上移一位：Windows 循环组成员的按钮，两端角色行的右键菜单。
     in property <string> move-up: "Move up";
-    // Windows：成员下移一位的按钮。
+    // 下移一位：Windows 循环组成员的按钮，两端角色行的右键菜单。
     in property <string> move-down: "Move down";
     // 新循环组的默认名称，参数是序号。
     pure callback new-group-name(index: int) -> string;

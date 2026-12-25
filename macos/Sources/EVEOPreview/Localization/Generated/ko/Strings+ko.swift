@@ -54,6 +54,11 @@ struct SettingsStringsKO: SettingsStrings {
     var hideAllHotkeyFooter: String { "보조 키와 일반 키(예: ⌃⌥⌘H) 또는 보조 키와 마우스 가운데·측면 버튼을 조합할 수 있습니다. 위의 모든 단축키에 여기서 고른 범위 하나가 적용됩니다." }
     var charactersHeader: String { "캐릭터" }
     var charactersFooter: String { "이 캐릭터가 활성 상태일 때 강조 표시 테두리에 쓰이는 색상입니다." }
+    var characterOrderHint: String { "왼쪽 손잡이를 끌거나 캐릭터 행을 오른쪽 클릭해 순서를 바꿀 수 있습니다. 「전환 및 단축키」에서도 같은 순서로 표시됩니다." }
+    var reorderHandleHelp: String { "끌어서 순서 변경" }
+    var moveToTop: String { "맨 위로" }
+    var moveToBottom: String { "맨 아래로" }
+    var sortByName: String { "이름순으로 되돌리기" }
     var noCharacters: String { "아직 캐릭터가 없습니다. EVE를 실행하고 캐릭터로 로그인하십시오." }
     var loginClientsHeader: String { "로그인 화면의 클라이언트" }
     var showThumbnail: String { "썸네일 보기" }

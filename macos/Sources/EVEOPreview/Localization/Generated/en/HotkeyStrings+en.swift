@@ -18,6 +18,8 @@ struct HotkeyStringsEN: HotkeyStrings {
     var backwardHotkeys: String { "Backward hotkeys" }
     var noMembers: String { "No members yet." }
     var addMember: String { "Add Member" }
+    var moveUp: String { "Move up" }
+    var moveDown: String { "Move down" }
     func newGroupName(_ index: Int) -> String { "Group \(index)" }
     // MARK: 切换与热键页：角色热键与通用热键
     var characterHotkeysHeader: String { "Character hotkeys" }

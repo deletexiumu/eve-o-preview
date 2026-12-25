@@ -45,6 +45,7 @@ pub struct Normalized {
 /// - 非法颜色改回默认颜色；按角色设置的非法颜色被删除。
 /// - 布局里非有限的坐标改为 0，非正或非有限的宽高改为 `None`；坐标与登录位置夹到 [`COORDINATE_LIMIT`]。
 /// - 循环组成员去掉重复项，保留第一次出现的位置。
+/// - 角色列表的手动顺序去掉空白与重复的名字，保留第一次出现的位置；不认识的名字保留。
 /// - 战斗提醒的持续时间、最小伤害夹到范围内，非法颜色改回默认值；空白的日志目录改成 `None`。
 /// - `general.logLevel` 不是 info 或 debug 时改成 info；`general.frameCap.fps` 夹到驱动接受的范围。
 /// - 预警与翻译：数值夹到范围内，频道去重与截断，空白的参考星系改成 `None`，不可用的浮窗 frame 改成 `None`，
@@ -257,6 +258,22 @@ fn normalize_settings(
             &format!("{path}.cycleGroups[{index}].members"),
             fixer,
         );
+    }
+    normalize_character_order(
+        &mut profile.character_order,
+        &format!("{path}.characterOrder"),
+        fixer,
+    );
+}
+
+/// 改正角色列表的手动顺序：去掉空白的名字与重复项，保留第一次出现的位置。
+/// 不认识的名字不删：校验时不知道谁在线，删掉会丢失离线角色的位置。
+fn normalize_character_order(order: &mut Vec<String>, path: &str, fixer: &mut FieldFixer) {
+    let mut seen: HashSet<String> = HashSet::new();
+    let before = order.len();
+    order.retain(|name| !text::trim_whitespace_and_newlines(name).is_empty() && seen.insert(name.clone()));
+    if order.len() != before {
+        fixer.record(path);
     }
 }
 

@@ -1,0 +1,566 @@
+{
+  "arranged": [
+    {
+      "name": "没有手动顺序：保持名称排序",
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    {
+      "name": "列出的在前，没列出的跟在后面保持名称排序",
+      "known": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "order": [
+        "D",
+        "B"
+      ],
+      "expected": [
+        "D",
+        "B",
+        "A",
+        "C"
+      ]
+    },
+    {
+      "name": "不认识的名字不显示",
+      "known": [
+        "A",
+        "B"
+      ],
+      "order": [
+        "B",
+        "Gone",
+        "A"
+      ],
+      "expected": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "name": "重复的名字只算第一次",
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [
+        "C",
+        "A",
+        "C"
+      ],
+      "expected": [
+        "C",
+        "A",
+        "B"
+      ]
+    },
+    {
+      "name": "区分大小写：只差大小写是两个角色",
+      "known": [
+        "Alt",
+        "alt"
+      ],
+      "order": [
+        "alt"
+      ],
+      "expected": [
+        "alt",
+        "Alt"
+      ]
+    },
+    {
+      "name": "没有已知角色",
+      "known": [],
+      "order": [
+        "A",
+        "B"
+      ],
+      "expected": []
+    }
+  ],
+  "moving": [
+    {
+      "name": "第一次移动写入完整的顺序",
+      "character": "C",
+      "before": "A",
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": [
+        "C",
+        "A",
+        "B"
+      ]
+    },
+    {
+      "name": "放到最后",
+      "character": "A",
+      "before": null,
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": [
+        "B",
+        "C",
+        "A"
+      ]
+    },
+    {
+      "name": "向下移到某个角色前面",
+      "character": "A",
+      "before": "C",
+      "known": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "order": [],
+      "expected": [
+        "B",
+        "A",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "name": "在已有的手动顺序上移动，新出现的角色也写入",
+      "character": "A",
+      "before": "C",
+      "known": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "order": [
+        "C",
+        "B",
+        "A"
+      ],
+      "expected": [
+        "A",
+        "C",
+        "B",
+        "D"
+      ]
+    },
+    {
+      "name": "不认识的名字保留相对位置",
+      "character": "C",
+      "before": "A",
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [
+        "A",
+        "Gone",
+        "B",
+        "C"
+      ],
+      "expected": [
+        "C",
+        "A",
+        "Gone",
+        "B"
+      ]
+    },
+    {
+      "name": "目标当前不认识但还在顺序里：仍按它的位置放",
+      "character": "C",
+      "before": "Gone",
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [
+        "A",
+        "Gone",
+        "B",
+        "C"
+      ],
+      "expected": [
+        "A",
+        "C",
+        "Gone",
+        "B"
+      ]
+    },
+    {
+      "name": "目标已经不存在：不变",
+      "character": "C",
+      "before": "Nobody",
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [
+        "B",
+        "A",
+        "C"
+      ],
+      "expected": [
+        "B",
+        "A",
+        "C"
+      ]
+    },
+    {
+      "name": "移到自己前面：不变，不会变成手动顺序",
+      "character": "B",
+      "before": "B",
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": []
+    },
+    {
+      "name": "被移动的角色刚好离线：仍记下它的位置",
+      "character": "X",
+      "before": "B",
+      "known": [
+        "A",
+        "B"
+      ],
+      "order": [],
+      "expected": [
+        "A",
+        "X",
+        "B"
+      ]
+    },
+    {
+      "name": "原顺序里的重复项一并去掉",
+      "character": "B",
+      "before": "A",
+      "known": [
+        "A",
+        "B"
+      ],
+      "order": [
+        "A",
+        "B",
+        "A"
+      ],
+      "expected": [
+        "B",
+        "A"
+      ]
+    }
+  ],
+  "stepping": [
+    {
+      "name": "上移一位",
+      "character": "C",
+      "offset": -1,
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": [
+        "A",
+        "C",
+        "B"
+      ]
+    },
+    {
+      "name": "下移一位",
+      "character": "A",
+      "offset": 1,
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": [
+        "B",
+        "A",
+        "C"
+      ]
+    },
+    {
+      "name": "下移到最后",
+      "character": "B",
+      "offset": 1,
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": [
+        "A",
+        "C",
+        "B"
+      ]
+    },
+    {
+      "name": "第一个再上移：不变",
+      "character": "A",
+      "offset": -1,
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": []
+    },
+    {
+      "name": "最后一个再下移：不变",
+      "character": "B",
+      "offset": 1,
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [
+        "C",
+        "A",
+        "B"
+      ],
+      "expected": [
+        "C",
+        "A",
+        "B"
+      ]
+    },
+    {
+      "name": "移到最前：偏移不小于列表长度",
+      "character": "C",
+      "offset": -3,
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": [
+        "C",
+        "A",
+        "B"
+      ]
+    },
+    {
+      "name": "移到最后：偏移不小于列表长度",
+      "character": "A",
+      "offset": 3,
+      "known": [
+        "A",
+        "B",
+        "C"
+      ],
+      "order": [],
+      "expected": [
+        "B",
+        "C",
+        "A"
+      ]
+    },
+    {
+      "name": "跳过不显示的名字：按看得见的位置移动",
+      "character": "A",
+      "offset": 1,
+      "known": [
+        "A",
+        "B"
+      ],
+      "order": [
+        "A",
+        "Gone",
+        "B"
+      ],
+      "expected": [
+        "Gone",
+        "B",
+        "A"
+      ]
+    },
+    {
+      "name": "角色不在列表里：不变",
+      "character": "X",
+      "offset": 1,
+      "known": [
+        "A",
+        "B"
+      ],
+      "order": [
+        "B",
+        "A"
+      ],
+      "expected": [
+        "B",
+        "A"
+      ]
+    }
+  ],
+  "insertionSlot": [
+    {
+      "name": "第一行上半：第一行上方",
+      "pointerY": 10,
+      "rowPitch": 60,
+      "count": 3,
+      "expected": 0
+    },
+    {
+      "name": "第一行中线：第二条缝",
+      "pointerY": 30,
+      "rowPitch": 60,
+      "count": 3,
+      "expected": 1
+    },
+    {
+      "name": "第二行上半",
+      "pointerY": 70,
+      "rowPitch": 60,
+      "count": 3,
+      "expected": 1
+    },
+    {
+      "name": "第二行下半",
+      "pointerY": 100,
+      "rowPitch": 60,
+      "count": 3,
+      "expected": 2
+    },
+    {
+      "name": "最后一行下半：最下方",
+      "pointerY": 170,
+      "rowPitch": 60,
+      "count": 3,
+      "expected": 3
+    },
+    {
+      "name": "拖出列表上方",
+      "pointerY": -500,
+      "rowPitch": 60,
+      "count": 3,
+      "expected": 0
+    },
+    {
+      "name": "拖出列表下方",
+      "pointerY": 5000,
+      "rowPitch": 60,
+      "count": 3,
+      "expected": 3
+    },
+    {
+      "name": "行高还没量出来",
+      "pointerY": 100,
+      "rowPitch": 0,
+      "count": 3,
+      "expected": 0
+    },
+    {
+      "name": "没有行",
+      "pointerY": 100,
+      "rowPitch": 60,
+      "count": 0,
+      "expected": 0
+    }
+  ],
+  "destination": [
+    {
+      "name": "放到第一行上方",
+      "slot": 0,
+      "character": "C",
+      "shown": [
+        "A",
+        "B",
+        "C"
+      ],
+      "expected": {
+        "before": "A"
+      }
+    },
+    {
+      "name": "放到中间",
+      "slot": 1,
+      "character": "C",
+      "shown": [
+        "A",
+        "B",
+        "C"
+      ],
+      "expected": {
+        "before": "B"
+      }
+    },
+    {
+      "name": "放到最后",
+      "slot": 3,
+      "character": "A",
+      "shown": [
+        "A",
+        "B",
+        "C"
+      ],
+      "expected": {
+        "before": null
+      }
+    },
+    {
+      "name": "自己上方的缝：没有移动",
+      "slot": 1,
+      "character": "B",
+      "shown": [
+        "A",
+        "B",
+        "C"
+      ],
+      "expected": null
+    },
+    {
+      "name": "自己下方的缝：没有移动",
+      "slot": 2,
+      "character": "B",
+      "shown": [
+        "A",
+        "B",
+        "C"
+      ],
+      "expected": null
+    },
+    {
+      "name": "被拖的角色不在列表里",
+      "slot": 0,
+      "character": "X",
+      "shown": [
+        "A",
+        "B",
+        "C"
+      ],
+      "expected": null
+    }
+  ]
+}

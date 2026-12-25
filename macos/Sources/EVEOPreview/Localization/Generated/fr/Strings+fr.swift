@@ -54,6 +54,11 @@ struct SettingsStringsFR: SettingsStrings {
     var hideAllHotkeyFooter: String { "Utilisez des touches de modification avec une touche (comme ⌃⌥⌘H), ou avec le bouton central ou un bouton latéral de la souris. Tous les raccourcis ci-dessus utilisent la portée unique choisie ici." }
     var charactersHeader: String { "Personnages" }
     var charactersFooter: String { "Cette couleur sert à la bordure de surbrillance quand le personnage est actif." }
+    var characterOrderHint: String { "Faites glisser la poignée à gauche pour changer l'ordre, ou faites un clic droit sur un personnage pour le déplacer. La page Raccourcis suit le même ordre." }
+    var reorderHandleHelp: String { "Faire glisser pour réordonner" }
+    var moveToTop: String { "Placer en premier" }
+    var moveToBottom: String { "Placer en dernier" }
+    var sortByName: String { "Trier par nom" }
     var noCharacters: String { "Aucun personnage pour l'instant. Lancez EVE et connectez un personnage." }
     var loginClientsHeader: String { "Clients sur l'écran de connexion" }
     var showThumbnail: String { "Afficher la vignette" }

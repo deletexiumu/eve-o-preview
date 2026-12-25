@@ -120,6 +120,21 @@ export component SettingsWindow inherits Window {
             Rectangle { }
             NavItem { icon: Icons.about; text: SettingsText.page-about; selected: page == 8; clicked => { page = 8; } }
         }
+        // 拖动角色靠近内容区的上下边缘时自动滚动，角色比一屏多时也能一次拖到位。
+        // 落点按指针与列表的相对位置算，滚动后自动更新（见 clients.slint）。
+        Timer {
+            property <length> pointer: ClientsModel.pointer-y - content.absolute-position.y;
+            interval: 16ms;
+            running: ClientsModel.dragging != "";
+            triggered => {
+                // 边缘 40px 以内开始滚动，每次 8px；不滚出内容的两端。
+                if self.pointer < 40px {
+                    content.content-y = min(0px, content.content-y + 8px);
+                } else if self.pointer > content.height - 40px {
+                    content.content-y = max(min(0px, content.height - content.content-height), content.content-y - 8px);
+                }
+            }
+        }
         // 右侧内容：可滚动；右边距比左边大一些，给滚动条留位置。
         content := ScrollView {
             // 内容区的边距与 Win11 设置相近。

@@ -185,6 +185,22 @@ doc = "角色列表的组标题。"
 [SettingsStrings.charactersFooter]
 doc = "角色列表下方的说明：每行的颜色是该角色活动时的高亮颜色。"
 
+[SettingsStrings.characterOrderHint]
+doc = "角色列表下方的说明：怎样调整顺序，以及顺序用在哪里。"
+
+[SettingsStrings.reorderHandleHelp]
+doc = "角色行左侧拖动手柄的悬停说明与旁白标签（macOS）。"
+platforms = ["macos"]
+
+[SettingsStrings.moveToTop]
+doc = "角色行右键菜单：移到列表最前。"
+
+[SettingsStrings.moveToBottom]
+doc = "角色行右键菜单：移到列表最后。"
+
+[SettingsStrings.sortByName]
+doc = "角色组标题右侧的按钮：清掉手动顺序，恢复按名称排序；只在调整过顺序时出现。"
+
 [SettingsStrings.noCharacters]
 doc = "还没有任何角色时的说明。"
 

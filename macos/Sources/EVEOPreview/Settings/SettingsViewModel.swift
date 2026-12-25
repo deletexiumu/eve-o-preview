@@ -177,8 +177,14 @@ final class SettingsViewModel {
         clients.filter { $0.characterName == nil }
     }
 
-    /// 全部已知角色：在线的，加上当前配置方案里出现过的，按名称排序。
+    /// 全部已知角色，按手动顺序排列；没有手动顺序时按名称排序。「客户端」页与「切换与热键」页都用它。
     var characterNames: [String] {
+        CharacterOrder.arranged(known: charactersByName, order: profile.characterOrder)
+    }
+
+    /// 全部已知角色：在线的，加上当前配置方案里出现过的，按名称排序。
+    /// 手动顺序里的名字不算「出现过」：没有别的设置又离线的角色不显示，只保留位置。
+    private var charactersByName: [String] {
         let p = profile
         var names = onlineCharacters
         names.formUnion(p.layouts.keys)
@@ -187,6 +193,27 @@ final class SettingsViewModel {
         names.formUnion(p.characterHotkeys.keys)
         names.formUnion(p.cycleGroups.flatMap(\.members))
         return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// 把角色拖到了别处。
+    func moveCharacter(_ name: String, to destination: CharacterOrder.Destination) {
+        let known = charactersByName
+        updateProfile {
+            $0.characterOrder = CharacterOrder.moving(name, to: destination, known: known, order: $0.characterOrder)
+        }
+    }
+
+    /// 在右键菜单里移动角色：offset 为负时向上，越过两端时停在最前或最后。
+    func stepCharacter(_ name: String, by offset: Int) {
+        let known = charactersByName
+        updateProfile {
+            $0.characterOrder = CharacterOrder.stepping(name, by: offset, known: known, order: $0.characterOrder)
+        }
+    }
+
+    /// 清掉手动顺序，恢复按名称排序。
+    func resetCharacterOrder() {
+        updateProfile { $0.characterOrder = [] }
     }
 
     /// 某个角色的「显示缩略图」开关（与隐藏名单相反）。

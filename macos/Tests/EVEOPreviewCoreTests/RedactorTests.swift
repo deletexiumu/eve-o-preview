@@ -226,9 +226,10 @@ struct CharacterNameCollectorTests {
                             highlightColors: ["Charlie": "#FF0000"],
                             cycleGroups: [CycleGroup(name: "G", members: ["Delta", "Alpha"])],
                             characterHotkeys: ["Echo": ["F1"]])
-        let second = Profile(name: "Other", hiddenCharacters: ["Foxtrot", " "])
+        let second = Profile(name: "Other", hiddenCharacters: ["Foxtrot", " "],
+                             characterOrder: ["Hotel", "Alpha"])
         let config = AppConfig(activeProfileID: first.id, profiles: [first, second])
         let names = CharacterNameCollector.names(config: config, online: ["Golf", "Alpha"])
-        #expect(names == ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf"])
+        #expect(names == ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"])
     }
 }

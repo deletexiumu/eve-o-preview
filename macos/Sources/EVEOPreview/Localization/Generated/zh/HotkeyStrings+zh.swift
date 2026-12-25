@@ -18,6 +18,8 @@ struct HotkeyStringsZH: HotkeyStrings {
     var backwardHotkeys: String { "后退热键" }
     var noMembers: String { "还没有成员。" }
     var addMember: String { "添加成员" }
+    var moveUp: String { "上移" }
+    var moveDown: String { "下移" }
     func newGroupName(_ index: Int) -> String { "循环组 \(index)" }
     // MARK: 切换与热键页：角色热键与通用热键
     var characterHotkeysHeader: String { "角色直达热键" }

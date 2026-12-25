@@ -39,6 +39,8 @@ public struct ConfigSummary: Sendable, Equatable, Codable {
         public var layoutCount: Int
         /// 隐藏的角色数。
         public var hiddenCharacterCount: Int
+        /// 手动顺序里的角色数；0 表示按名称排序。
+        public var characterOrderCount: Int
         /// 有自定高亮颜色的角色数。
         public var highlightColorCount: Int
         /// 有角色热键的角色数。
@@ -94,6 +96,7 @@ public struct ConfigSummary: Sendable, Equatable, Codable {
             capture: profile.capture, combatAlert: profile.combatAlert,
             hotkeyDefaultScope: profile.hotkeyDefaultScope,
             layoutCount: profile.layouts.count, hiddenCharacterCount: profile.hiddenCharacters.count,
+            characterOrderCount: profile.characterOrder.count,
             highlightColorCount: profile.highlightColors.count,
             characterHotkeyCount: profile.characterHotkeys.count, hotkeys: profile.hotkeys,
             cycleGroups: profile.cycleGroups.map {

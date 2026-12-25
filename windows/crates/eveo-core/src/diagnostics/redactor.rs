@@ -409,7 +409,7 @@ fn folded_string(text: &str) -> String {
 }
 
 /// 全部配置方案里出现过的角色名，加上在线客户端的角色名：去掉首尾空白、去掉空的、区分大小写地去重，按名字排序。
-/// 不区分大小写的合并由 [`Redactor`] 做。来源：每个配置方案的布局、隐藏名单、高亮颜色、角色热键的键与循环组成员。
+/// 不区分大小写的合并由 [`Redactor`] 做。来源：每个配置方案的布局、隐藏名单、手动顺序、高亮颜色、角色热键的键与循环组成员。
 pub fn character_names(config: &crate::model::AppConfig, online: &[String]) -> Vec<String> {
     let mut names: BTreeSet<String> = BTreeSet::new();
     let mut add = |name: &String| {
@@ -421,6 +421,8 @@ pub fn character_names(config: &crate::model::AppConfig, online: &[String]) -> V
     for profile in &config.profiles {
         profile.layouts.keys().for_each(&mut add);
         profile.hidden_characters.iter().for_each(&mut add);
+        // 手动顺序里可能有别处都没有的名字（离线且没有任何设置的角色），同样要替换。
+        profile.character_order.iter().for_each(&mut add);
         profile.highlight_colors.keys().for_each(&mut add);
         profile.character_hotkeys.keys().for_each(&mut add);
         profile

@@ -95,6 +95,16 @@ protocol SettingsStrings: Sendable {
     var charactersHeader: String { get }
     /// 角色列表下方的说明：每行的颜色是该角色活动时的高亮颜色。
     var charactersFooter: String { get }
+    /// 角色列表下方的说明：怎样调整顺序，以及顺序用在哪里。
+    var characterOrderHint: String { get }
+    /// 角色行左侧拖动手柄的悬停说明与旁白标签（macOS）。
+    var reorderHandleHelp: String { get }
+    /// 角色行右键菜单：移到列表最前。
+    var moveToTop: String { get }
+    /// 角色行右键菜单：移到列表最后。
+    var moveToBottom: String { get }
+    /// 角色组标题右侧的按钮：清掉手动顺序，恢复按名称排序；只在调整过顺序时出现。
+    var sortByName: String { get }
     /// 还没有任何角色时的说明。
     var noCharacters: String { get }
     /// 停在登录界面、还没有角色名的客户端的组标题。

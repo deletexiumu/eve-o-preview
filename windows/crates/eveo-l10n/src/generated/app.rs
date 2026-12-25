@@ -120,6 +120,14 @@ pub trait SettingsStrings: Sync {
     fn characters_header(&self) -> &'static str;
     /// 角色列表下方的说明：每行的颜色是该角色活动时的高亮颜色。
     fn characters_footer(&self) -> &'static str;
+    /// 角色列表下方的说明：怎样调整顺序，以及顺序用在哪里。
+    fn character_order_hint(&self) -> &'static str;
+    /// 角色行右键菜单：移到列表最前。
+    fn move_to_top(&self) -> &'static str;
+    /// 角色行右键菜单：移到列表最后。
+    fn move_to_bottom(&self) -> &'static str;
+    /// 角色组标题右侧的按钮：清掉手动顺序，恢复按名称排序；只在调整过顺序时出现。
+    fn sort_by_name(&self) -> &'static str;
     /// 还没有任何角色时的说明。
     fn no_characters(&self) -> &'static str;
     /// 停在登录界面、还没有角色名的客户端的组标题。
@@ -569,6 +577,18 @@ impl SettingsStrings for SettingsStringsEn {
     }
     fn characters_footer(&self) -> &'static str {
         "Characters with Show thumbnail turned off stay hidden in later sessions too. A blank color uses the highlight color from Previews & Layout."
+    }
+    fn character_order_hint(&self) -> &'static str {
+        "Drag the handle on the left to change the order, or right-click a character to move it. Switching & Hotkeys lists characters in the same order."
+    }
+    fn move_to_top(&self) -> &'static str {
+        "Move to top"
+    }
+    fn move_to_bottom(&self) -> &'static str {
+        "Move to bottom"
+    }
+    fn sort_by_name(&self) -> &'static str {
+        "Sort by name"
     }
     fn no_characters(&self) -> &'static str {
         "No characters yet. Start EVE and log in a character."
@@ -1173,6 +1193,18 @@ impl SettingsStrings for SettingsStringsZh {
     fn characters_footer(&self) -> &'static str {
         "关掉「显示缩略图」的角色记在配置里，以后上线也不显示；颜色留空时用「预览与布局」页的高亮颜色。"
     }
+    fn character_order_hint(&self) -> &'static str {
+        "拖动左侧的手柄调整顺序，或右键点角色行选择移动。「切换与热键」页按同样的顺序列出角色。"
+    }
+    fn move_to_top(&self) -> &'static str {
+        "移到最前"
+    }
+    fn move_to_bottom(&self) -> &'static str {
+        "移到最后"
+    }
+    fn sort_by_name(&self) -> &'static str {
+        "恢复按名称排序"
+    }
     fn no_characters(&self) -> &'static str {
         "还没有发现任何角色。启动 EVE 并选择角色后会出现在这里。"
     }
@@ -1772,6 +1804,18 @@ impl SettingsStrings for SettingsStringsRu {
     }
     fn characters_footer(&self) -> &'static str {
         "Персонажи с выключенной миниатюрой остаются скрытыми и в следующих сеансах. Пустой цвет — цвет подсветки со страницы «Миниатюры»."
+    }
+    fn character_order_hint(&self) -> &'static str {
+        "Перетащите строку за маркер слева или щёлкните её правой кнопкой, чтобы изменить порядок. На странице «Переключение» персонажи идут в том же порядке."
+    }
+    fn move_to_top(&self) -> &'static str {
+        "В начало"
+    }
+    fn move_to_bottom(&self) -> &'static str {
+        "В конец"
+    }
+    fn sort_by_name(&self) -> &'static str {
+        "По имени"
     }
     fn no_characters(&self) -> &'static str {
         "Персонажей пока нет. Запустите EVE и войдите персонажем."
@@ -2377,6 +2421,18 @@ impl SettingsStrings for SettingsStringsJa {
     fn characters_footer(&self) -> &'static str {
         "「サムネイルを表示」をオフにしたキャラクターは設定に記録され、次回以降も表示されません。色が空欄のときは「プレビューとレイアウト」のハイライト色を使います。"
     }
+    fn character_order_hint(&self) -> &'static str {
+        "左のハンドルをドラッグするか、キャラクターの行を右クリックして順番を変更できます。「切り替えとホットキー」でも同じ順番で表示されます。"
+    }
+    fn move_to_top(&self) -> &'static str {
+        "一番上へ"
+    }
+    fn move_to_bottom(&self) -> &'static str {
+        "一番下へ"
+    }
+    fn sort_by_name(&self) -> &'static str {
+        "名前順に戻す"
+    }
     fn no_characters(&self) -> &'static str {
         "キャラクターはまだありません。EVEを起動してキャラクターでログインしてください。"
     }
@@ -2977,6 +3033,18 @@ impl SettingsStrings for SettingsStringsKo {
     fn characters_footer(&self) -> &'static str {
         "「썸네일 보기」를 끈 캐릭터는 설정에 기록되어 다음에 접속해도 표시되지 않습니다. 색이 비어 있으면 「썸네일 및 레이아웃」의 강조 색을 씁니다."
     }
+    fn character_order_hint(&self) -> &'static str {
+        "왼쪽 손잡이를 끌거나 캐릭터 행을 오른쪽 클릭해 순서를 바꿀 수 있습니다. 「전환 및 단축키」에서도 같은 순서로 표시됩니다."
+    }
+    fn move_to_top(&self) -> &'static str {
+        "맨 위로"
+    }
+    fn move_to_bottom(&self) -> &'static str {
+        "맨 아래로"
+    }
+    fn sort_by_name(&self) -> &'static str {
+        "이름순으로 되돌리기"
+    }
     fn no_characters(&self) -> &'static str {
         "아직 캐릭터가 없습니다. EVE를 실행하고 캐릭터로 로그인하십시오."
     }
@@ -3576,6 +3644,18 @@ impl SettingsStrings for SettingsStringsFr {
     }
     fn characters_footer(&self) -> &'static str {
         "Les personnages dont la vignette est désactivée restent masqués aux sessions suivantes. Une couleur vide reprend la couleur de surbrillance de la page Vignettes."
+    }
+    fn character_order_hint(&self) -> &'static str {
+        "Faites glisser la poignée à gauche pour changer l'ordre, ou faites un clic droit sur un personnage pour le déplacer. La page Raccourcis suit le même ordre."
+    }
+    fn move_to_top(&self) -> &'static str {
+        "Placer en premier"
+    }
+    fn move_to_bottom(&self) -> &'static str {
+        "Placer en dernier"
+    }
+    fn sort_by_name(&self) -> &'static str {
+        "Trier par nom"
     }
     fn no_characters(&self) -> &'static str {
         "Aucun personnage pour l'instant. Lancez EVE et connectez un personnage."
@@ -4180,6 +4260,18 @@ impl SettingsStrings for SettingsStringsDe {
     fn characters_footer(&self) -> &'static str {
         "Charaktere mit ausgeschalteter Miniatur bleiben auch künftig ausgeblendet. Ohne eigene Farbe gilt die Hervorhebungsfarbe von der Seite „Miniaturen“."
     }
+    fn character_order_hint(&self) -> &'static str {
+        "Ziehen Sie den Griff links, um die Reihenfolge zu ändern, oder verschieben Sie einen Charakter per Rechtsklick. Die Seite „Umschalten“ verwendet dieselbe Reihenfolge."
+    }
+    fn move_to_top(&self) -> &'static str {
+        "Ganz nach oben"
+    }
+    fn move_to_bottom(&self) -> &'static str {
+        "Ganz nach unten"
+    }
+    fn sort_by_name(&self) -> &'static str {
+        "Nach Name sortieren"
+    }
     fn no_characters(&self) -> &'static str {
         "Noch keine Charaktere. EVE starten und mit einem Charakter einloggen."
     }
@@ -4782,6 +4874,18 @@ impl SettingsStrings for SettingsStringsEs {
     }
     fn characters_footer(&self) -> &'static str {
         "Los personajes con la miniatura desactivada siguen ocultos en las próximas sesiones. Un color vacío usa el color de resaltado de la página Miniaturas."
+    }
+    fn character_order_hint(&self) -> &'static str {
+        "Arrastra el tirador de la izquierda para cambiar el orden, o haz clic derecho en un personaje para moverlo. La página Cambio y atajos usa el mismo orden."
+    }
+    fn move_to_top(&self) -> &'static str {
+        "Mover al principio"
+    }
+    fn move_to_bottom(&self) -> &'static str {
+        "Mover al final"
+    }
+    fn sort_by_name(&self) -> &'static str {
+        "Ordenar por nombre"
     }
     fn no_characters(&self) -> &'static str {
         "Aún no hay personajes. Abre EVE e inicia sesión con un personaje."

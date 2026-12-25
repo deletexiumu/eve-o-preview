@@ -82,6 +82,7 @@ fn profile_summary(profile: &crate::model::Profile, config: &AppConfig) -> Value
         "hotkeyDefaultScope": to_value(&profile.hotkey_default_scope),
         "layoutCount": profile.layouts.len(),
         "hiddenCharacterCount": profile.hidden_characters.len(),
+        "characterOrderCount": profile.character_order.len(),
         "highlightColorCount": profile.highlight_colors.len(),
         "characterHotkeyCount": profile.character_hotkeys.len(),
         "hotkeys": to_value(&profile.hotkeys),

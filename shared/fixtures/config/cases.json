@@ -41,6 +41,7 @@
                 "titleBarCropHeight": 28
               },
               "characterHotkeys": {},
+              "characterOrder": [],
               "combatAlert": {
                 "color": "#FF3B30",
                 "durationSeconds": 3,
@@ -760,6 +761,61 @@
                     "A"
                   ]
                 }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "角色列表顺序：去掉空白与重复的名字，不认识的名字原样保留，区分大小写",
+      "input": {
+        "profiles": [
+          {
+            "id": "P1",
+            "name": "Main",
+            "characterOrder": [
+              "C",
+              "",
+              "A",
+              "  ",
+              "C",
+              "a",
+              "Gone"
+            ]
+          },
+          {
+            "id": "P2",
+            "name": "Alt",
+            "characterOrder": [
+              "B",
+              "A"
+            ]
+          }
+        ],
+        "activeProfileID": "P1"
+      },
+      "expected": {
+        "outcome": "ok",
+        "migratedFrom": null,
+        "clamped": [
+          "profiles[0].characterOrder"
+        ],
+        "match": "subset",
+        "config": {
+          "profiles": [
+            {
+              "characterOrder": [
+                "C",
+                "A",
+                "a",
+                "Gone"
+              ]
+            },
+            {
+              "characterOrder": [
+                "B",
+                "A"
               ]
             }
           ]

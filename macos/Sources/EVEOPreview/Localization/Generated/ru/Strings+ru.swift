@@ -54,6 +54,11 @@ struct SettingsStringsRU: SettingsStrings {
     var hideAllHotkeyFooter: String { "Используйте модификаторы с клавишей (например, ⌃⌥⌘H) или со средней либо боковой кнопкой мыши. Все сочетания выше действуют в одной области, выбранной здесь." }
     var charactersHeader: String { "Персонажи" }
     var charactersFooter: String { "Этим цветом рисуется рамка подсветки, когда персонаж активен." }
+    var characterOrderHint: String { "Перетащите строку за маркер слева или щёлкните её правой кнопкой, чтобы изменить порядок. На странице «Переключение» персонажи идут в том же порядке." }
+    var reorderHandleHelp: String { "Перетащите, чтобы изменить порядок" }
+    var moveToTop: String { "В начало" }
+    var moveToBottom: String { "В конец" }
+    var sortByName: String { "По имени" }
     var noCharacters: String { "Персонажей пока нет. Запустите EVE и войдите персонажем." }
     var loginClientsHeader: String { "Клиенты на экране входа" }
     var showThumbnail: String { "Показывать миниатюру" }

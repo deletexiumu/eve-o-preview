@@ -346,13 +346,15 @@ public struct Redactor: Sendable {
 public enum CharacterNameCollector {
     /// 全部配置方案里出现过的角色名，加上在线客户端的角色名，去重（区分大小写的去重；不区分大小写的合并由 `Redactor` 做）。
     ///
-    /// 来源：每个配置方案的 `layouts`、`hiddenCharacters`、`highlightColors`、`characterHotkeys` 的键与循环组成员。
+    /// 来源：每个配置方案的 `layouts`、`hiddenCharacters`、`characterOrder`、`highlightColors`、`characterHotkeys` 的键与循环组成员。
     /// 结果按名字排序，空白的名字被去掉。
     public static func names(config: AppConfig, online: [String]) -> [String] {
         var names = Set<String>()
         for profile in config.profiles {
             names.formUnion(profile.layouts.keys)
             names.formUnion(profile.hiddenCharacters)
+            // 手动顺序里可能有别处都没有的名字（离线且没有任何设置的角色），同样要替换。
+            names.formUnion(profile.characterOrder)
             names.formUnion(profile.highlightColors.keys)
             names.formUnion(profile.characterHotkeys.keys)
             for group in profile.cycleGroups {

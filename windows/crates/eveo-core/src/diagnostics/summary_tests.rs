@@ -28,6 +28,8 @@ fn config() -> AppConfig {
     // 第二个配置方案不是当前方案：它的名字不进摘要，角色名仍要收集。
     let mut other = Profile::make_new("p2", "Other");
     other.hidden_characters = vec!["Foxtrot".into(), " ".into()];
+    // 只在手动顺序里出现的名字（离线且没有别的设置）也要收集。
+    main.character_order = vec!["Hotel".into(), "Alpha".into()];
     let mut config = AppConfig {
         active_profile_id: "p1".into(),
         profiles: vec![main, other],
@@ -46,7 +48,7 @@ fn config_summary_has_no_names() {
     let summary = config_summary(&config(), None, &["valuesClamped".to_owned()]);
     let text = pretty_json(&summary);
     for secret in [
-        "Secret", "Alpha", "Bravo", "Charlie", "Delta", "echo", "Jita", "cookie", "example", "Other",
+        "Secret", "Alpha", "Bravo", "Charlie", "Delta", "echo", "Hotel", "Jita", "cookie", "example", "Other",
     ] {
         assert!(!text.contains(secret), "{secret} 出现在摘要里：{text}");
     }
@@ -57,6 +59,7 @@ fn config_summary_has_no_names() {
     let profile = &summary["activeProfile"];
     assert_eq!(profile["layoutCount"], 1);
     assert_eq!(profile["characterHotkeyCount"], 2);
+    assert_eq!(profile["characterOrderCount"], 2);
     // 角色热键按名字排序（不区分大小写）：Delta 在 echo 前。
     assert_eq!(profile["characterHotkeys"], json!([["F1"], ["F2"]]));
     assert_eq!(profile["cycleGroups"][0]["memberCount"], 2);
@@ -73,7 +76,9 @@ fn collects_character_names() {
     let names = character_names(&config(), &["Golf".to_owned(), "Alpha".to_owned()]);
     assert_eq!(
         names,
-        ["Alpha", "Bravo", "Charlie", "Delta", "Foxtrot", "Golf", "echo"]
+        [
+            "Alpha", "Bravo", "Charlie", "Delta", "Foxtrot", "Golf", "Hotel", "echo"
+        ]
     );
 }
 
