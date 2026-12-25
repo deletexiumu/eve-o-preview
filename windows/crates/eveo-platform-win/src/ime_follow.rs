@@ -313,6 +313,8 @@ struct Follower {
     was_down: bool,
     /// 这次按下时的指针；没有按着、或已判定为拖动时为 `None`。
     pressed: Option<Cursor>,
+    /// 主键没按着时最近一次读到的指针是否显示；还没读过时为 `None`。
+    idle_visible: Option<bool>,
     book: ImeAnchorBook,
     rearm: RearmSchedule,
     guard: MoveGuard,
@@ -333,6 +335,7 @@ impl Follower {
             poll_timer: None,
             was_down: false,
             pressed: None,
+            idle_visible: None,
             book: ImeAnchorBook::default(),
             rearm: RearmSchedule::default(),
             guard: MoveGuard::default(),
@@ -398,6 +401,7 @@ impl Follower {
         self.book.cancel();
         self.was_down = false;
         self.pressed = None;
+        self.idle_visible = None;
         match client {
             Some(window) => {
                 self.update_polling();
@@ -446,29 +450,44 @@ impl Follower {
             return;
         }
         let down = primary_button_down();
-        match (down, self.was_down, cursor()) {
-            // 按下。
+        let now = cursor();
+        match (down, self.was_down, now) {
+            // 按下。是否显示取按下之前那次读到的：游戏可能在按下的瞬间就藏起指针，这时读到的已经是隐藏的。
             (true, false, Some(at)) => {
+                let from = Cursor {
+                    point: at.point,
+                    visible: self.idle_visible.unwrap_or(at.visible),
+                };
                 self.book.press(at.point);
-                self.pressed = Some(at);
+                self.pressed = Some(from);
+                self.cancel_if_dragged(&at);
             }
             // 按着：发现是拖动就放弃这次按下。
-            (true, true, Some(at)) if self.pressed.is_some_and(|from| at.is_dragged_from(&from)) => {
-                self.book.cancel();
-                self.pressed = None;
-            }
-            // 松开。
+            (true, true, Some(at)) => self.cancel_if_dragged(&at),
+            // 松开。先再判断一次拖动，两次读取之间可能刚移开或藏起。
             (false, true, Some(at)) => {
+                self.cancel_if_dragged(&at);
                 self.pressed = None;
                 self.released(at.point);
             }
             // 没有变化，或取不到指针位置。
             _ => {}
         }
+        if !down {
+            self.idle_visible = now.map(|at| at.visible);
+        }
         self.was_down = down;
         let now = self.now();
         if let Some(window) = self.rearm.take_due(now) {
             self.show(hwnd(window));
+        }
+    }
+
+    /// 从这次按下到 `at` 已经是拖动时，放弃这次按下；之后松开不会被记成单击。
+    fn cancel_if_dragged(&mut self, at: &Cursor) {
+        if self.pressed.is_some_and(|from| at.is_dragged_from(&from)) {
+            self.book.cancel();
+            self.pressed = None;
         }
     }
 
