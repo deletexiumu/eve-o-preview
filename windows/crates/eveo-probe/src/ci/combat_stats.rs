@@ -207,6 +207,8 @@ fn config(base: &Value, round: &Round, logs: &Path) -> Value {
         });
         // 文字颜色按截图核对，不能让缩略图后面的内容透上来。
         profile["thumbnail"]["opacity"] = json!(1.0);
+        // 登录界面的缩略图默认在 (5, 40)，会与下面排开的重叠，谁在上面不固定；挪到右边去。
+        profile["loginPosition"] = json!({"x": 20 + round.size.0 + 40, "y": 20});
         for (index, (name, _, _)) in PILOTS.iter().enumerate() {
             // 竖着排，假客户端窗口也在主屏左上，缩略图总在最前，不会被挡住。
             let layout = &mut profile["layouts"][*name];
