@@ -95,8 +95,8 @@ struct ConfigCodableTests {
         profile.cycleGroups = [CycleGroup(name: "G")]
         let object = try jsonObject(profile)
         #expect(Set(object.keys) == ["id", "name", "thumbnail", "overlay", "behavior", "capture", "layouts",
-                                     "loginPosition", "hiddenCharacters", "highlightColors", "cycleGroups",
-                                     "characterHotkeys", "hotkeys", "hotkeyDefaultScope", "combatAlert",
+                                     "loginPosition", "hiddenCharacters", "characterOrder", "highlightColors",
+                                     "cycleGroups", "characterHotkeys", "hotkeys", "hotkeyDefaultScope", "combatAlert",
                                      "intel", "translation"])
         let thumbnail = try #require(object["thumbnail"] as? [String: Any])
         #expect(Set(thumbnail.keys) == ["defaultSize", "minimumSize", "maximumSize", "opacity", "zoomEnabled",
