@@ -143,7 +143,7 @@ machineTranslationNote = "一部の翻訳は機械翻訳です。修正のご指
 showDockIcon = "Dock にアイコンを表示"
 showDockIconHelp = "オフにすると、メニューバーのアイコンだけが表示されます。"
 imeFollow = "入力候補ウィンドウを入力位置に合わせる"
-imeFollowHelp = "EVE で IME を使って入力するとき、候補ウィンドウをそのクライアントで最後にクリックした場所の近くに表示します。キーボードで入力欄を開いた場合、位置は更新されません。"
+imeFollowHelp = { macos = "EVE で IME を使って入力するとき、候補ウィンドウをそのクライアントで最後にクリックした場所の近くに表示します。キーボードで入力欄を開いた場合、位置は更新されません。", windows = "EVE で IME を使って入力するとき、候補ウィンドウをそのクライアントで最後にクリックした場所の近くに表示します。キーボードで入力欄を開いた場合、位置は更新されません。Windows 版は現在、WeChat 入力（WeType）のみに対応しています。" }
 launchAtLogin = "Windows へのサインイン時に起動"
 launchAtLoginHelp = "起動時は通知領域にアイコンだけを表示し、設定ウインドウは開きません。"
 launchAtLoginDisabledBySystem = "タスク マネージャーの「スタートアップ アプリ」で無効になっています。オンにすると再び有効になります。"

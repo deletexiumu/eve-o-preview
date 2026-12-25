@@ -18,6 +18,7 @@ This repository started as a GitHub fork of EveOPlus/eve-o-preview and was moved
 EVE-O Preview for Windows 1.0 was released on 2026-11-24. It has the same features as the macOS app: live DWM thumbnails, switching and hotkeys (including mouse buttons), layout, visibility rules, combat alerts, the intel and chat translation overlays, profiles, signed updates and problem reports. Differences from the macOS app:
 
 - **Game frame rate** (from 1.1, off by default): the "Game frame rate" group on the General page caps every EVE client at the same frame rate (60 by default) through the graphics driver, which makes switching between clients smoother while multiboxing. It never touches the game clients. With NVIDIA it sets "Max Frame Rate" for exefile.exe, and with Intel a frame rate limit for exefile.exe; the AMD driver can only limit every game on the PC at once. Turning it off restores the previous driver setting. AMD and Intel support has not been tested on real hardware yet.
+- **Input method window** (from 1.8, on by default): works as described under Features, but only with WeChat Input (WeType) so far.
 - **Start when I sign in to Windows**, on the General page.
 - A notification-area icon in place of the menu bar icon: left-click opens Settings, right-click opens the menu.
 - API keys are stored in Windows Credential Manager instead of the macOS Keychain.
@@ -48,6 +49,7 @@ The rest of this document describes the macOS app.
 - Combat alerts (off by default): reads the game logs and flashes a character's thumbnail when that character is attacked.
 - Intel overlay (off by default): reads the chat logs of the intel channels you choose and shows, for the character in the EVE window in front, which systems hostiles are reported in, how many jumps away they are, how many there are and which ships (see [Intel overlay](#intel-overlay)).
 - Chat translation overlay (off by default): translates messages in other languages from the channels you choose into your language, using a model service you choose with your own API key; an input bar at the bottom translates what you write into the channel's language and copies it for you to paste (see [Chat translation](#chat-translation)).
+- Input method window (on by default): when you type in EVE with an input method (IME), its candidate window moves next to the spot you last clicked in that client, instead of the corner of the screen. Turn it off on the General page. Needs Accessibility.
 - Profiles: create, clone, rename, delete and switch.
 - Updates: checks GitHub for new releases and installs them from inside the app after verifying the download and its code signature (see [Updates](#updates)).
 - Problem reports: builds a redacted diagnostics zip and opens a prefilled GitHub issue; after an unexpected quit, the next launch offers to report it (see [Reporting a problem](#reporting-a-problem)).
@@ -96,7 +98,7 @@ The app uses the system permissions below, all granted in System Settings > Priv
 | Permission | Used for | Without it |
 | --- | --- | --- |
 | Screen Recording | Capturing client windows and reading window titles | Thumbnails show a placeholder; without Accessibility as well, titles cannot be read and clients show as `EVE (PID)` |
-| Accessibility | Restoring, raising and minimizing client windows, reading window titles, intercepting mouse hotkeys | Only the client process can be activated, so minimized windows cannot be restored; Minimize and Minimize All are disabled; mouse hotkeys do not work, keyboard hotkeys still do |
+| Accessibility | Restoring, raising and minimizing client windows, reading window titles, intercepting mouse hotkeys, moving the input method window | Only the client process can be activated, so minimized windows cannot be restored; Minimize and Minimize All are disabled; mouse hotkeys do not work, keyboard hotkeys still do |
 | Documents folder | Combat alerts read `~/Documents/EVE/logs/Gamelogs`; the intel and translation overlays read `~/Documents/EVE/logs/Chatlogs`, and the intel overlay also reads the game logs to find your location | Requested only when one of these features is turned on, or when you click "Refresh" in the "Add from Logs" menu; if denied, that feature's page shows the reason and other features are unaffected |
 | Local Network (macOS 15 and later) | Connecting to a translation service on another computer in your local network, such as Ollama | Asked only when the translation service runs on another computer in your local network, not for this Mac or for public services; click "Test" on the Translation page to bring up the prompt first. If denied, requests to that computer fail with a network error. Not shown on the Permissions page |
 

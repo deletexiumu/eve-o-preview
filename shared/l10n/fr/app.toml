@@ -157,7 +157,7 @@ machineTranslationNote = "Certaines traductions sont générées automatiquement
 showDockIcon = "Afficher l'icône dans le Dock"
 showDockIconHelp = "Si cette option est désactivée, EVE-O Preview n'affiche que son icône dans la barre des menus."
 imeFollow = "Placer la fenêtre de la méthode de saisie près du texte"
-imeFollowHelp = "Quand vous saisissez du texte dans EVE avec une méthode de saisie (IME), la fenêtre des candidats s'affiche près de votre dernier clic dans ce client. Ouvrir un champ au clavier ne met pas cette position à jour."
+imeFollowHelp = { macos = "Quand vous saisissez du texte dans EVE avec une méthode de saisie (IME), la fenêtre des candidats s'affiche près de votre dernier clic dans ce client. Ouvrir un champ au clavier ne met pas cette position à jour.", windows = "Quand vous saisissez du texte dans EVE avec une méthode de saisie (IME), la fenêtre des candidats s'affiche près de votre dernier clic dans ce client. Ouvrir un champ au clavier ne met pas cette position à jour. Sous Windows, seul WeChat Input (WeType) est pris en charge pour l'instant." }
 launchAtLogin = "Démarrer à l'ouverture de session Windows"
 launchAtLoginHelp = "EVE-O Preview démarre dans la zone de notification sans ouvrir les Réglages."
 launchAtLoginDisabledBySystem = "Désactivé dans le Gestionnaire des tâches, sous Applications de démarrage. Activer cette option le réactive."
