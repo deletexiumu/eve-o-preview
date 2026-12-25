@@ -6,7 +6,8 @@
 //
 // 本文件是状态、轮询与重算；缩略图与菜单的动作在 AppCoordinator+Actions.swift，
 // 热键在 AppCoordinator+Hotkeys.swift，界面语言在 AppCoordinator+Language.swift，
-// 战斗提醒在 AppCoordinator+CombatAlerts.swift，预警与翻译浮窗在 AppCoordinator+ChatOverlays.swift，防止 App Nap 的后台活动在 AppCoordinator+Activity.swift。第一轮反馈的接入点见反馈文档 9.1 节第 4 项，
+// 战斗提醒在 AppCoordinator+CombatAlerts.swift，预警与翻译浮窗在 AppCoordinator+ChatOverlays.swift，防止 App Nap 的后台活动在 AppCoordinator+Activity.swift，
+// 输入法候选框跟随在 AppCoordinator+ImeFollow.swift。第一轮反馈的接入点见反馈文档 9.1 节第 4 项，
 // 被调用的方法由各工作包在对应的扩展文件里实现，本文件只负责在固定的位置调用它们。
 // v1.1 的接入点见 v1.1 设计 4.4 节：运行环境、状态文件、推迟弹窗与菜单栏圆点在本文件；
 // 诊断与更新的配置响应在 AppCoordinator+Diagnostics.swift、AppCoordinator+Updates.swift。
@@ -156,6 +157,7 @@ final class AppCoordinator {
         updateBackgroundActivity()
         services.workspace.stop()
         services.combatLog.stop()
+        updateImeFollow()
         chat.stop()
         overlayManager.closeAll()
         windowManager.closeAll()
@@ -250,6 +252,8 @@ final class AppCoordinator {
         }
         // 轮询与前台通知两条路径都经过这里，所以只在这一处把前台推给热键注册器（反馈文档 6.7 节）。
         frontmostDidChange()
+        // 轮询与前台变化都经过这里；客户端与输入法进程的增减最多晚一个轮询周期生效。
+        updateImeFollow()
         // 推迟中的窗口（自动发现的新版本、崩溃提示）等前台不再是 EVE 客户端时显示（v1.1 设计 4.5 节）。
         presenter.frontmostDidChange(frontmost)
     }
@@ -281,6 +285,7 @@ final class AppCoordinator {
             pollNow()
         case .screensChanged:
             screens = services.workspace.screens()
+            updateImeFollow()
         case .didWake:
             // 架构文档 6.6 节：唤醒后重建正在运行的捕获会话。睡眠期间流可能已失效却不报错，
             // 而看门狗只在窗口在屏幕上时计时，单靠重算发现不了。重建后的规格由接下来的重算对账。
@@ -304,6 +309,7 @@ final class AppCoordinator {
         chatSettingsDidChange(old: old, new: new)
         diagnosticsSettingsDidChange(old: old, new: new)
         updateSettingsDidChange(old: old, new: new)
+        updateImeFollow()
         rebuildHotkeys()
         setNeedsReplan()
     }

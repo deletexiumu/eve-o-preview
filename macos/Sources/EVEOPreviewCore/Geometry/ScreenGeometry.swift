@@ -141,6 +141,13 @@ extension ScreenRect {
         point.x >= minX && point.x < maxX && point.y >= minY && point.y < maxY
     }
 
+    /// 点到矩形的距离；点在矩形内或边上时为 0。
+    public func distance(to point: ScreenPoint) -> Double {
+        let dx = max(minX - point.x, 0, point.x - maxX)
+        let dy = max(minY - point.y, 0, point.y - maxY)
+        return (dx * dx + dy * dy).squareRoot()
+    }
+
     /// 平移后的矩形，尺寸不变。
     public func offsetBy(dx: Double, dy: Double) -> ScreenRect {
         ScreenRect(x: x + dx, y: y + dy, width: width, height: height)
@@ -217,5 +224,11 @@ extension Array where Element == ScreenInfo {
     /// 包含该点的屏幕；点不在任何屏幕内时返回 nil。
     public func screen(containing point: ScreenPoint) -> ScreenInfo? {
         first { $0.frame.contains(point) }
+    }
+
+    /// 离该点最近的屏幕：包含它的屏幕优先，点在所有屏幕之外时取边缘离它最近的一块（距离相同取靠前的），
+    /// 空数组返回 nil。
+    public func nearest(to point: ScreenPoint) -> ScreenInfo? {
+        screen(containing: point) ?? self.min { $0.frame.distance(to: point) < $1.frame.distance(to: point) }
     }
 }
