@@ -36,9 +36,9 @@ pub trait HotkeyStrings: Sync {
     fn add_member(&self) -> &'static str;
     /// Windows：循环组卡片里成员列表的标题。
     fn members_header(&self) -> &'static str;
-    /// Windows：成员上移一位的按钮。
+    /// 上移一位：Windows 循环组成员的按钮，两端角色行的右键菜单。
     fn move_up(&self) -> &'static str;
-    /// Windows：成员下移一位的按钮。
+    /// 下移一位：Windows 循环组成员的按钮，两端角色行的右键菜单。
     fn move_down(&self) -> &'static str;
     /// 新循环组的默认名称，参数是序号。
     fn new_group_name(&self, index: i64) -> String;

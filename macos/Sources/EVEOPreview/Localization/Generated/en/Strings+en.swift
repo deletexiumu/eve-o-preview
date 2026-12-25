@@ -54,6 +54,11 @@ struct SettingsStringsEN: SettingsStrings {
     var hideAllHotkeyFooter: String { "Use a modifier combination with a key (such as ⌃⌥⌘H), or with the middle or a side mouse button. All hotkeys above use the one scope chosen here." }
     var charactersHeader: String { "Characters" }
     var charactersFooter: String { "The color is used for the highlight border when this character is active." }
+    var characterOrderHint: String { "Drag the handle on the left to change the order, or right-click a character to move it. Switching & Hotkeys lists characters in the same order." }
+    var reorderHandleHelp: String { "Drag to reorder" }
+    var moveToTop: String { "Move to top" }
+    var moveToBottom: String { "Move to bottom" }
+    var sortByName: String { "Sort by name" }
     var noCharacters: String { "No characters yet. Start EVE and log in a character." }
     var loginClientsHeader: String { "Clients at the login screen" }
     var showThumbnail: String { "Show thumbnail" }

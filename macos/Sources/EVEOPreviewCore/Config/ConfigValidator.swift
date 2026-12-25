@@ -25,6 +25,7 @@ public enum ConfigValidator {
     /// - 非法颜色改回默认颜色；按角色设置的非法颜色被删除。
     /// - 布局里非有限的坐标改为 0，非正或非有限的宽高改为 nil；坐标与登录位置夹到 `coordinateLimit`。
     /// - 循环组成员去掉重复项，保留第一次出现的位置（架构文档 5.4 节）。
+    /// - 角色列表的手动顺序去掉空白与重复的名字，保留第一次出现的位置；不认识的名字保留。
     /// - 战斗提醒的持续时间、最小伤害夹到范围内，非法颜色改回默认值；
     ///   `eveLogDirectory` 去掉首尾空白后是空串时改成 nil（反馈文档 3.2 节）。
     /// - `general.logLevel` 不是 info 或 debug 时改成 info（v1.1 设计 3.1 节）。
@@ -164,6 +165,20 @@ public enum ConfigValidator {
             groupIDs.insert(profile.cycleGroups[index].id)
             removeDuplicateMembers(&profile.cycleGroups[index].members,
                                    path: "\(path).cycleGroups[\(index)].members", fixer: &fixer)
+        }
+        normalizeCharacterOrder(&profile.characterOrder, path: "\(path).characterOrder", fixer: &fixer)
+    }
+
+    /// 改正角色列表的手动顺序：去掉空白的名字与重复项，保留第一次出现的位置。
+    /// 不认识的名字不删：校验时不知道谁在线，删掉会丢失离线角色的位置。
+    private static func normalizeCharacterOrder(_ order: inout [String], path: String, fixer: inout FieldFixer) {
+        var seen = Set<String>()
+        let kept = order.filter {
+            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && seen.insert($0).inserted
+        }
+        if kept.count != order.count {
+            order = kept
+            fixer.record(path)
         }
     }
 

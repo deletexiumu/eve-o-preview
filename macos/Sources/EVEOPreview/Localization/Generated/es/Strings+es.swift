@@ -54,6 +54,11 @@ struct SettingsStringsES: SettingsStrings {
     var hideAllHotkeyFooter: String { "Usa una combinación de teclas modificadoras con una tecla (como ⌃⌥⌘H) o con el botón central o un botón lateral del ratón. Todos los atajos de arriba usan el único ámbito elegido aquí." }
     var charactersHeader: String { "Personajes" }
     var charactersFooter: String { "El color se usa para el borde de resaltado cuando este personaje está activo." }
+    var characterOrderHint: String { "Arrastra el tirador de la izquierda para cambiar el orden, o haz clic derecho en un personaje para moverlo. La página Cambio y atajos usa el mismo orden." }
+    var reorderHandleHelp: String { "Arrastrar para reordenar" }
+    var moveToTop: String { "Mover al principio" }
+    var moveToBottom: String { "Mover al final" }
+    var sortByName: String { "Ordenar por nombre" }
     var noCharacters: String { "Aún no hay personajes. Abre EVE e inicia sesión con un personaje." }
     var loginClientsHeader: String { "Clientes en la pantalla de inicio de sesión" }
     var showThumbnail: String { "Mostrar miniatura" }

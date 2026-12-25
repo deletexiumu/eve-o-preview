@@ -36,6 +36,8 @@ config_struct! {
         req login_position: ScreenPoint = DEFAULT_LOGIN_POSITION, "loginPosition";
         /// 不显示缩略图的角色名。
         req hidden_characters: Vec<String> = Vec::new(), "hiddenCharacters";
+        /// 角色列表的手动顺序；空表示按名称排序。规则见 [`crate::model::character_order`]。
+        req character_order: Vec<String> = Vec::new(), "characterOrder";
         /// 按角色设置的高亮颜色，角色名 → `#RRGGBB`。
         req highlight_colors: BTreeMap<String, String> = BTreeMap::new(), "highlightColors";
         /// 循环组，按设置窗口里的顺序。

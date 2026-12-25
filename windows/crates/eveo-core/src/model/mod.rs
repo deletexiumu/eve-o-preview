@@ -4,6 +4,8 @@
 
 //! 数据模型。
 
+/// 角色列表的手动顺序。
+pub mod character_order;
 mod chat;
 mod client;
 mod combat;
@@ -12,6 +14,7 @@ mod cycle_group;
 mod language;
 mod profile;
 
+pub use character_order::CharacterDestination;
 pub use chat::{
     ChannelRef, INTEL_ALERT_JUMPS_RANGE, INTEL_MAX_JUMPS_RANGE, INTEL_WINDOW_MINUTES_RANGE, IntelSettings,
     MAX_CHANNELS, MAX_REPLY_TARGETS, OVERLAY_FONT_SIZE_RANGE, OVERLAY_OPACITY_RANGE, OverlayPanelSettings,

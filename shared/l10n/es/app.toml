@@ -59,6 +59,11 @@ hideAllHotkeyFooter = "Usa una combinación de teclas modificadoras con una tecl
 charactersHeader = "Personajes"
 charactersFooter = { macos = "El color se usa para el borde de resaltado cuando este personaje está activo.", windows = "Los personajes con la miniatura desactivada siguen ocultos en las próximas sesiones. Un color vacío usa el color de resaltado de la página Miniaturas." }
 # 「登录」写 iniciar sesión，与登录界面的叫法一致。
+characterOrderHint = "Arrastra el tirador de la izquierda para cambiar el orden, o haz clic derecho en un personaje para moverlo. La página Cambio y atajos usa el mismo orden."
+reorderHandleHelp = "Arrastrar para reordenar"
+moveToTop = "Mover al principio"
+moveToBottom = "Mover al final"
+sortByName = "Ordenar por nombre"
 noCharacters = "Aún no hay personajes. Abre EVE e inicia sesión con un personaje."
 loginClientsHeader = "Clientes en la pantalla de inicio de sesión"
 showThumbnail = "Mostrar miniatura"

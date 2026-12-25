@@ -21,7 +21,7 @@ use std::rc::Rc;
 
 use eveo_core::clients::title::display_title;
 use eveo_core::hotkeys::{HotkeyScope, HotkeySpec};
-use eveo_core::model::{EveClient, Profile, ZoomAnchor};
+use eveo_core::model::{CharacterDestination, EveClient, Profile, ZoomAnchor, character_order};
 use eveo_core::support::hex_color;
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -256,10 +256,27 @@ pub enum ClientEdit {
         /// 角色名。
         name: String,
     },
+    /// 把角色拖到了别处。
+    Move {
+        /// 角色名。
+        name: String,
+        /// 放到哪里。
+        destination: CharacterDestination,
+    },
+    /// 在右键菜单里移动角色。
+    Step {
+        /// 角色名。
+        name: String,
+        /// 移动几位，负数向上；移到两端时是列表的长度。
+        offset: i32,
+    },
+    /// 「恢复按名称排序」：清掉手动顺序。
+    ResetOrder,
 }
 
 /// 把一次改动作用到配置方案上。没有效果的改动（颜色还没输完、开关与现状相同）不改配置。
-pub fn apply_client_edit(profile: &mut Profile, edit: &ClientEdit) {
+/// `clients` 是当前在线的客户端：调整顺序时要写入全部已知角色，包括只是在线、还没有任何设置的。
+pub fn apply_client_edit(profile: &mut Profile, clients: &[EveClient], edit: &ClientEdit) {
     match edit {
         // 隐藏名单是配置的一部分，关掉后重启、换机器（同步配置文件）都保持隐藏。
         ClientEdit::Shown { name, shown } => {
@@ -281,12 +298,29 @@ pub fn apply_client_edit(profile: &mut Profile, edit: &ClientEdit) {
         ClientEdit::ResetColor { name } => {
             profile.highlight_colors.remove(name);
         }
+        ClientEdit::Move { name, destination } => {
+            let known = names_by_name(profile, clients);
+            profile.character_order =
+                character_order::moving(name, destination, &known, &profile.character_order);
+        }
+        ClientEdit::Step { name, offset } => {
+            let known = names_by_name(profile, clients);
+            profile.character_order =
+                character_order::stepping(name, *offset, &known, &profile.character_order);
+        }
+        ClientEdit::ResetOrder => profile.character_order.clear(),
     }
+}
+
+/// 全部已知角色，按手动顺序排列；没有手动顺序时按名称排序。「客户端」页与「切换与热键」页都用它。
+pub fn character_names(profile: &Profile, clients: &[EveClient]) -> Vec<String> {
+    character_order::arranged(&names_by_name(profile, clients), &profile.character_order)
 }
 
 /// 全部已知角色：在线的，加上配置方案里出现过的（布局、隐藏名单、颜色、直达热键、循环组），
 /// 按名称排序，不区分大小写；只差大小写的两个名字再按原样排，顺序稳定。
-pub fn character_names(profile: &Profile, clients: &[EveClient]) -> Vec<String> {
+/// 手动顺序里的名字不算「出现过」：没有别的设置又离线的角色不显示，只保留位置。
+fn names_by_name(profile: &Profile, clients: &[EveClient]) -> Vec<String> {
     let mut names: Vec<String> = clients
         .iter()
         .filter_map(|c| c.character_name().map(str::to_owned))
@@ -319,6 +353,7 @@ pub fn show_clients(ui: &SettingsWindow, profile: &Profile, clients: &[EveClient
         .unwrap_or_else(|| profile.overlay.highlight_color.clone());
     model.set_default_highlight(global.as_str().into());
 
+    model.set_custom_order(!profile.character_order.is_empty());
     // 角色卡片：每个已知角色一行，在线与否看当前的客户端列表。
     let online: Vec<&str> = clients.iter().filter_map(EveClient::character_name).collect();
     let rows: Vec<CharacterRow> = character_names(profile, clients)
@@ -343,7 +378,15 @@ pub fn show_clients(ui: &SettingsWindow, profile: &Profile, clients: &[EveClient
             }
         })
         .collect();
-    update_rows(&model, rows);
+    // 拖动中换了配置方案（例如用托盘菜单）：手里的角色属于原来的方案，取消拖动，免得改到新方案上。
+    if model.get_profile_id() != profile.id.as_str() {
+        model.set_profile_id(profile.id.as_str().into());
+        model.set_dragging("".into());
+    }
+    // 正在拖动时不动列表：换掉模型会销毁手里的卡片，拖动就断了。松手后的下一次刷新补上。
+    if model.get_dragging().is_empty() {
+        update_rows(&model, rows);
+    }
 
     // 登录界面与未知的客户端：只列标题，与缩略图上的标题一致。
     let logins: Vec<SharedString> = clients
@@ -359,24 +402,29 @@ pub fn show_clients(ui: &SettingsWindow, profile: &Profile, clients: &[EveClient
 }
 
 /// 更新角色列表。角色名的顺序没变时逐行比较、只改变了的行（卡片不重建，输入框不丢焦点）；
-/// 颜色文字只在配置里的值变了时改写，保留用户正在输入的文字。顺序变了（有新角色）时整份换掉。
-fn update_rows(model: &ClientsModel<'_>, rows: Vec<CharacterRow>) {
+/// 颜色文字只在配置里的值变了时改写，保留用户正在输入的文字。顺序变了（有新角色、调整了顺序）时整份换掉，
+/// 输到一半的颜色按角色名带过去。
+fn update_rows(model: &ClientsModel<'_>, mut rows: Vec<CharacterRow>) {
     let current = model.get_characters();
     // 只比角色名的顺序：在线状态、颜色、开关的变化都能逐行更新。
     let same_names =
         current.row_count() == rows.len() && current.iter().zip(&rows).all(|(old, new)| old.name == new.name);
+    // 配置里的颜色没变：保留输入框里的文字（可能正输到一半，或是小写的同一个颜色）。
+    for row in &mut rows {
+        if let Some(old) = current.iter().find(|old| old.name == row.name)
+            && old.applied == row.applied
+        {
+            row.color = old.color;
+        }
+    }
     // 模型一直是这里建的 VecModel；取不到（第一次显示时是 Slint 的空模型）就整份建一个。
     let vec = current.as_any().downcast_ref::<VecModel<CharacterRow>>();
     match vec {
         Some(vec) if same_names => {
-            for (index, mut row) in rows.into_iter().enumerate() {
+            for (index, row) in rows.into_iter().enumerate() {
                 let Some(old) = vec.row_data(index) else {
                     continue;
                 };
-                // 配置里的颜色没变：保留输入框里的文字（可能正输到一半，或是小写的同一个颜色）。
-                if old.applied == row.applied {
-                    row.color = old.color.clone();
-                }
                 // 整行相同就不写，避免无谓的重绘。
                 if old != row {
                     vec.set_row_data(index, row);
@@ -480,6 +528,7 @@ mod tests {
         assert_eq!(model.get_highlight_color(), "#aabbcc");
 
         clients_page(&ui);
+        crate::reorder::tests::check_drag(&ui);
         crate::switching::tests::check_page(&ui);
         crate::switching::tests::check_scope_radio_click(&ui);
         crate::profiles::tests::check_page(&ui);
@@ -531,6 +580,23 @@ mod tests {
         let names: Vec<SharedString> = model.get_characters().iter().map(|r| r.name).collect();
         assert_eq!(names, ["Alpha", "bravo", "Charlie", "Zed"]);
         assert_eq!(model.get_login_clients().row_count(), 0);
+        assert!(!model.get_custom_order());
+
+        // 调整顺序：列表换序，输到一半的颜色跟着角色走，不留在原来的位置上。
+        let mut bravo = model.get_characters().row_data(1).unwrap();
+        bravo.color = "#34".into();
+        model.get_characters().set_row_data(1, bravo);
+        let step = ClientEdit::Step {
+            name: "Zed".to_owned(),
+            offset: -4,
+        };
+        apply_client_edit(&mut profile, &more, &step);
+        show_clients(ui, &profile, &more, false);
+        let rows: Vec<CharacterRow> = model.get_characters().iter().collect();
+        let names: Vec<&str> = rows.iter().map(|r| r.name.as_str()).collect();
+        assert_eq!(names, ["Zed", "Alpha", "bravo", "Charlie"]);
+        assert_eq!(rows[2].color, "#34");
+        assert!(model.get_custom_order());
     }
 
     /// 在线的角色客户端。
@@ -563,10 +629,10 @@ mod tests {
             shown,
         };
         // 关两次也只记一次。
-        apply_client_edit(&mut profile, &shown("Aria", false));
-        apply_client_edit(&mut profile, &shown("Aria", false));
+        apply_client_edit(&mut profile, &[], &shown("Aria", false));
+        apply_client_edit(&mut profile, &[], &shown("Aria", false));
         assert_eq!(profile.hidden_characters, ["Aria"]);
-        apply_client_edit(&mut profile, &shown("Aria", true));
+        apply_client_edit(&mut profile, &[], &shown("Aria", true));
         assert!(profile.hidden_characters.is_empty());
 
         let color = |text: &str| ClientEdit::Color {
@@ -574,20 +640,41 @@ mod tests {
             text: text.to_owned(),
         };
         // 输到一半不写；完整的写成大写；清空回到跟随；「默认」同样回到跟随。
-        apply_client_edit(&mut profile, &color("#ab"));
+        apply_client_edit(&mut profile, &[], &color("#ab"));
         assert!(profile.highlight_colors.is_empty());
-        apply_client_edit(&mut profile, &color("#abcdef"));
+        apply_client_edit(&mut profile, &[], &color("#abcdef"));
         assert_eq!(profile.highlight_colors["Aria"], "#ABCDEF");
-        apply_client_edit(&mut profile, &color("  "));
+        apply_client_edit(&mut profile, &[], &color("  "));
         assert!(profile.highlight_colors.is_empty());
-        apply_client_edit(&mut profile, &color("#abcdef"));
+        apply_client_edit(&mut profile, &[], &color("#abcdef"));
         apply_client_edit(
             &mut profile,
+            &[],
             &ClientEdit::ResetColor {
                 name: "Aria".to_owned(),
             },
         );
         assert!(profile.highlight_colors.is_empty());
+    }
+
+    /// 调整顺序：移动写入全部已知角色（含只是在线的），恢复后回到按名称排序。
+    #[test]
+    fn order_edits_change_profile() {
+        let mut profile = Profile::make_new("p1", "Main");
+        profile.hidden_characters.push("Zed".to_owned());
+        let clients = [client(1, "Alpha"), client(2, "bravo")];
+        let edit = ClientEdit::Move {
+            name: "Zed".to_owned(),
+            destination: CharacterDestination::Before("bravo".to_owned()),
+        };
+        apply_client_edit(&mut profile, &clients, &edit);
+        assert_eq!(profile.character_order, ["Alpha", "Zed", "bravo"]);
+        // 离线且没有别的设置的角色不显示，但位置留着；新角色排在最后。
+        let names = character_names(&profile, &[client(3, "Aaa")]);
+        assert_eq!(names, ["Zed", "Aaa"]);
+        assert_eq!(character_names(&profile, &clients), ["Alpha", "Zed", "bravo"]);
+        apply_client_edit(&mut profile, &clients, &ClientEdit::ResetOrder);
+        assert_eq!(character_names(&profile, &clients), ["Alpha", "bravo", "Zed"]);
     }
 
     /// 角色名来自在线客户端与配置的各处，去重后不区分大小写排序；热键按界面写法显示作用范围。

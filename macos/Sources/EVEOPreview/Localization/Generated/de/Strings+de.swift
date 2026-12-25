@@ -54,6 +54,11 @@ struct SettingsStringsDE: SettingsStrings {
     var hideAllHotkeyFooter: String { "Möglich ist eine Kombination aus Sondertasten mit einer Taste (etwa ⌃⌥⌘H) oder mit der mittleren bzw. einer seitlichen Maustaste. Alle Hotkeys oben gelten in dem einen hier gewählten Bereich." }
     var charactersHeader: String { "Charaktere" }
     var charactersFooter: String { "Diese Farbe hat der Hervorhebungsrahmen, wenn der Charakter aktiv ist." }
+    var characterOrderHint: String { "Ziehen Sie den Griff links, um die Reihenfolge zu ändern, oder verschieben Sie einen Charakter per Rechtsklick. Die Seite „Umschalten“ verwendet dieselbe Reihenfolge." }
+    var reorderHandleHelp: String { "Zum Umsortieren ziehen" }
+    var moveToTop: String { "Ganz nach oben" }
+    var moveToBottom: String { "Ganz nach unten" }
+    var sortByName: String { "Nach Name sortieren" }
     var noCharacters: String { "Noch keine Charaktere. EVE starten und mit einem Charakter einloggen." }
     var loginClientsHeader: String { "Clients am Anmeldebildschirm" }
     var showThumbnail: String { "Miniatur anzeigen" }

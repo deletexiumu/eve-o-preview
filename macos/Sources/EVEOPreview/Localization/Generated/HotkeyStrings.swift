@@ -34,6 +34,10 @@ protocol HotkeyStrings: Sendable {
     var noMembers: String { get }
     /// 「添加成员」菜单。
     var addMember: String { get }
+    /// 上移一位：Windows 循环组成员的按钮，两端角色行的右键菜单。
+    var moveUp: String { get }
+    /// 下移一位：Windows 循环组成员的按钮，两端角色行的右键菜单。
+    var moveDown: String { get }
     /// 新循环组的默认名称，参数是序号。
     func newGroupName(_ index: Int) -> String
 

@@ -299,6 +299,7 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
     public var layouts: [String: ThumbnailLayout]    // 键：角色名
     public var loginPosition: ScreenPoint            // 改动。默认 (5, 40)；上游是 (5, 5)，macOS 顶部有菜单栏
     public var hiddenCharacters: [String]
+    public var characterOrder: [String]              // 新增。角色列表的手动顺序；空表示按名称排序，见代码后的说明
     public var highlightColors: [String: String]     // 角色名 → "#RRGGBB"
     public var cycleGroups: [CycleGroup]
     public var characterHotkeys: [String: [String]]  // 角色名 → 热键字符串
@@ -356,6 +357,7 @@ public struct GeneralHotkeys: Sendable, Equatable, Codable {
 
 热键在配置里存字符串（语法见 5.5 节），解析失败的字符串原样保留，在设置窗口里报告。
 第一轮反馈新增的键、默认值与范围列在反馈文档 3.1 节。新增的键都有默认值，`schemaVersion` 仍是 1。`AppLanguage`、`LanguagePreference`、`CombatAlertSettings`、`HotkeyScope` 的定义也在反馈文档。
+`characterOrder` 是设置窗口里角色列表的手动顺序（「客户端」页与「切换与热键」页共用），规则在 `Model/CharacterOrder.swift`，用例在 `shared/fixtures/character-order`：列出的角色排在前面，没列出的跟在后面、按名称排序；当前不认识的名字（离线且没有别的设置）不显示，但保留位置。校验只去掉空白与重复的名字。它不影响循环组成员的顺序与缩略图的位置。
 以字符串为原始值的新枚举键用 `LenientDecoding` 解码，遇到不认识的值取默认值，不让整个文件被当成损坏文件（反馈文档 3.2 节）。
 
 ```swift
@@ -996,7 +998,7 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 
 | 页 | 内容 |
 | --- | --- |
-| 客户端 | 在线客户端与配置里出现过的角色；每行有显示缩略图开关、高亮颜色；「全部隐藏」开关 |
+| 客户端 | 在线客户端与配置里出现过的角色；每行有显示缩略图开关、高亮颜色；拖动行首手柄或用右键菜单调整角色顺序，调整过后可「恢复按名称排序」；「全部隐藏」开关 |
 | 预览与布局 | 默认尺寸、最小与最大尺寸、「统一全部缩略图尺寸」按钮（清掉各角色的尺寸记录）、透明度、悬停放大（倍数、锚点）、标题（开关、字号、颜色）、边框（开关、颜色、粗细）、高亮（开关、颜色、粗细）、置顶、隐藏活动客户端、离开 EVE 时隐藏及延迟、吸附、锁定宽高比、锁定布局、帧率、标题栏裁剪高度、登录缩略图位置 |
 | 切换与热键 | 热键的默认作用范围；循环组列表（新建、改名、删除）；成员顺序（从在线角色添加、上下移动、删除）；前进与后退热键；每角色直达热键；通用热键（全部隐藏、全部最小化、登录客户端循环）；每条热键的作用范围；`HotkeyIssue` 与注册失败的提示 |
 | 提醒 | 战斗提醒的开关、状态、日志目录、闪烁的颜色、时长与样式、未命中是否提醒、最小伤害、「测试闪烁」按钮（反馈文档 7.11 节） |
@@ -1038,6 +1040,7 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 | `Model/ClientModels.swift` | 窗口与客户端模型 |
 | `Model/RuntimeModels.swift` | 会话状态、前台、权限、捕获规格与状态 |
 | `Model/AppConfig.swift` | `AppConfig`、`GeneralSettings`、默认值、解码 |
+| `Model/CharacterOrder.swift` | 角色列表手动顺序的计算（1.7.0 新增） |
 | `Model/Profile.swift` | `Profile` 及各设置结构、默认值、解码 |
 | `Model/CycleGroup.swift` | `CycleGroup`、`GeneralHotkeys` |
 | `Contracts/PlatformContracts.swift` | 6.1 节的 Core 协议 |

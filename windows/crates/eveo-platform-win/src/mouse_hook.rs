@@ -20,7 +20,7 @@ use eveo_core::hotkeys::{HotkeyModifiers, MouseButtonEventKind, MouseHotkeyDecis
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+    GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LBUTTON, VK_LWIN, VK_MENU, VK_RBUTTON, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, HC_ACTION, HHOOK, KillTimer, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE, PeekMessageW,
@@ -251,6 +251,16 @@ fn decide(context: &HookContext, kind: MouseButtonEventKind, button: u8) -> bool
             true
         }
     }
+}
+
+/// 鼠标左键或右键此刻是不是按着。
+///
+/// 设置窗口拖动角色时用它发现丢了的松开消息。左右键交换（左手习惯）后系统报告的仍是物理按键，
+/// 所以两个键都看，不去分辨哪一个是主键。
+pub fn is_button_down() -> bool {
+    // SAFETY: 只读按键状态；最高位为 1 表示按着。
+    let down = |key: VIRTUAL_KEY| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0;
+    down(VK_LBUTTON) || down(VK_RBUTTON)
 }
 
 /// 此刻按着的修饰键。

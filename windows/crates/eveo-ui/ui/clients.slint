@@ -7,11 +7,14 @@
 // 数据放在全局 ClientsModel 里，由 Rust 的 bind.rs 按协调器的状态填入。角色列表的颜色与开关双向绑定到列表的行，
 // 用户改动后经回调通知 Rust（带角色名，不带下标：列表可能在两次轮询之间重排）。
 // 「全部隐藏」的快捷键在这里只显示，修改放在「切换与热键」页，两处是同一份配置。
+//
+// 角色的顺序可以手动调整：拖动卡片左侧的手柄（强调色横线示意落点，靠近上下边缘时页面自动滚动），或右键点卡片选择移动。
+// 拖动期间 Rust 不刷新列表（见 bind.rs 的 show_clients），卡片不会在手里被重建或换位。
 
 import { Button, LineEdit, Switch } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Footnote, PageHeader, RowGap, SectionHeader, SettingRow } from "components.slint";
-import { SettingsText } from "generated/l10n.slint";
+import { HotkeyText, SettingsText } from "generated/l10n.slint";
 
 // 一个角色的行。
 export struct CharacterRow {
@@ -35,8 +38,16 @@ export global ClientsModel {
     in-out property <bool> hide-all;
     // 「全部隐藏」快捷键的界面写法，多条用顿号隔开；没有时为空串。
     in property <string> hide-all-hotkeys;
-    // 全部已知角色，按名称排序。
+    // 全部已知角色，按手动顺序；没有手动顺序时按名称排序。
     in-out property <[CharacterRow]> characters;
+    // 列表属于哪个配置方案，由 Rust 写入并核对：换了方案就取消拖动。
+    in property <string> profile-id;
+    // 有手动顺序：角色标题右侧显示「恢复按名称排序」。
+    in property <bool> custom-order;
+    // 正在拖动的角色名；空串表示没有在拖动。
+    in-out property <string> dragging;
+    // 拖动时指针的纵坐标，从窗口顶端算起。设置窗口据它判断要不要自动滚动。
+    in-out property <length> pointer-y;
     // 在线的登录与未知客户端的标题（`EVE`、`EVE (<pid>)`）。
     in property <[string]> login-clients;
     // 跟随时显示的全局高亮颜色，作为颜色输入框的提示文字。
@@ -49,9 +60,77 @@ export global ClientsModel {
     callback color-edited(string, string);
     // 用户点了某个角色的「默认」：回到跟随全局颜色。
     callback color-reset(string);
+    // 鼠标键此刻是不是按着（直接问系统，不看窗口消息）。拖动中窗口失去鼠标时松开的消息可能收不到，据它结束拖动。
+    callback button-held() -> bool;
+    // 指针落在哪条缝：指针到列表顶端的距离、相邻两行的间距、行数。规则在 Core，与 macOS 相同。
+    pure callback insertion-slot(length, length, int) -> int;
+    // 用户把角色拖到第几条缝松手（0 是第一行上方）。
+    callback character-dropped(string, int);
+    // 用户在右键菜单里移动角色（负数向上）；移到最前或最后时传列表的长度。
+    callback character-stepped(string, int);
+    // 用户点了「恢复按名称排序」。
+    callback order-reset();
 }
 
-// 角色卡片。列从左到右：在线状态、角色名、颜色（样本、输入框、「默认」按钮）、「显示缩略图」与开关。
+// 拖动手柄：两列三行的圆点。按住拖动时把指针在窗口里的纵坐标交给页面，由页面算落点。
+component DragHandle inherits Rectangle {
+    // 能否拖动；只有一个角色时没有顺序可调。
+    in property <bool> enabled: true;
+    // 是否正在拖动这一行。
+    in property <bool> active;
+    // 指针移动（窗口里的纵坐标）、松手、拖动被系统打断。
+    callback dragged(length);
+    callback dropped();
+    callback cancelled();
+    // 左键按在手柄上、还没收到松开。
+    property <bool> held;
+    // 拖动从外面被取消（松开的消息丢了、切页、换了配置方案），而触摸区还占着鼠标。
+    // 这时停用触摸区，它在下一个鼠标事件里放开鼠标，不会接着拖，也不会吞掉别处的点击。
+    property <bool> stale;
+    changed active => {
+        if !root.active && root.held {
+            root.stale = true;
+        }
+    }
+    width: 20px;
+    // 圆点画在正中，不随卡片拉高。
+    for row in 3: Rectangle {
+        for column in 2: Rectangle {
+            x: (parent.width - 7px) / 2 + column * 5px;
+            y: (parent.height - 12px) / 2 + row * 5px;
+            width: 2px;
+            height: 2px;
+            border-radius: 1px;
+            background: Theme.text-secondary;
+            opacity: !root.enabled ? 0.25 : (touch.has-hover || root.active) ? 1 : 0.6;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled && !root.stale;
+        mouse-cursor: root.active ? MouseCursor.grabbing : MouseCursor.grab;
+        // moved 只在按住时触发。移动不到 4px 不算拖动，单击手柄不会闪出落点线。
+        moved => {
+            if root.active || abs(self.mouse-y - self.pressed-y) >= 4px {
+                root.dragged(self.absolute-position.y + self.mouse-y);
+            }
+        }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.held = true;
+            } else if event.kind == PointerEventKind.up && event.button == PointerEventButton.left {
+                root.held = false;
+                root.dropped();
+            } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                // 拖动中点了右键也算取消：任何一个键松开，触摸区都会放开鼠标，之后收不到左键的松开。
+                root.held = false;
+                root.stale = false;
+                root.cancelled();
+            }
+        }
+    }
+}
+
+// 角色卡片。列从左到右：拖动手柄、在线状态、角色名、颜色（样本、输入框、「默认」按钮）、「显示缩略图」与开关。
 // 角色名占满剩余宽度，其余各列宽度固定，所以各行的颜色块与开关上下对齐。
 component CharacterCard inherits Rectangle {
     // 角色名。
@@ -64,15 +143,30 @@ component CharacterCard inherits Rectangle {
     in property <color> swatch;
     // 显示缩略图，与列表的行双向绑定。
     in-out property <bool> shown;
+    // 能否拖动，以及是否正在被拖动。
+    in property <bool> movable;
+    in property <bool> dragged;
+    // 手柄的动作，见 DragHandle。
+    callback drag-moved(length);
+    callback drag-dropped();
+    callback drag-cancelled();
     min-height: 56px;
     background: Theme.card;
     border-radius: 6px;
     border-width: 1px;
-    border-color: Theme.card-border;
+    // 被拖的卡片留在原处，描上强调色；落点由页面上的横线示意。
+    border-color: dragged ? Theme.accent : Theme.card-border;
     HorizontalLayout {
-        padding-left: 18px;
+        padding-left: 6px;
         padding-right: 18px;
         spacing: 12px;
+        DragHandle {
+            enabled: root.movable;
+            active: root.dragged;
+            dragged(y) => { root.drag-moved(y); }
+            dropped => { root.drag-dropped(); }
+            cancelled => { root.drag-cancelled(); }
+        }
         // 在线状态：绿点在线，灰点离线；点的大小与 macOS 相同。
         VerticalLayout {
             alignment: center;
@@ -204,20 +298,99 @@ export component ClientsPage inherits VerticalLayout {
         }
     }
 
-    SectionHeader { text: SettingsText.characters-header; }
+    // 组标题；调整过顺序时右侧出现「恢复按名称排序」。
+    HorizontalLayout {
+        SectionHeader {
+            text: SettingsText.characters-header;
+            horizontal-stretch: 1;
+        }
+        if ClientsModel.custom-order: VerticalLayout {
+            alignment: end;
+            // 按钮比标题高，上面留出空，不贴着前一张卡片。
+            padding-top: 10px;
+            padding-bottom: 6px;
+            Button {
+                text: SettingsText.sort-by-name;
+                clicked => {
+                    ClientsModel.order-reset();
+                }
+            }
+        }
+    }
     if ClientsModel.characters.length == 0: NoteCard {
         text: SettingsText.no-characters;
     }
-    for row in ClientsModel.characters: VerticalLayout {
-        // 卡片之间 4px 的缝，与设置行相同。
-        padding-bottom: 4px;
-        CharacterCard {
-            name: row.name;
-            online: row.online;
-            hex <=> row.color;
-            swatch: row.swatch;
-            shown <=> row.shown;
+    list := Rectangle {
+        // 每行同高，行距就是总高除以行数。
+        property <int> count: ClientsModel.characters.length;
+        property <length> pitch: self.height / max(1, count);
+        // 落点：第几条缝。指针移动或页面滚动时都会重算。
+        property <int> slot: ClientsModel.insertion-slot(ClientsModel.pointer-y - self.absolute-position.y, pitch, count);
+        VerticalLayout {
+            for row[index] in ClientsModel.characters: ContextMenuArea {
+                // 右键菜单：不用拖动也能调整顺序，跨过很多行时也更省事。
+                Menu {
+                    MenuItem {
+                        title: HotkeyText.move-up;
+                        enabled: index > 0;
+                        activated => { ClientsModel.character-stepped(row.name, -1); }
+                    }
+                    MenuItem {
+                        title: HotkeyText.move-down;
+                        enabled: index < list.count - 1;
+                        activated => { ClientsModel.character-stepped(row.name, 1); }
+                    }
+                    MenuSeparator { }
+                    MenuItem {
+                        title: SettingsText.move-to-top;
+                        enabled: index > 0;
+                        activated => { ClientsModel.character-stepped(row.name, -list.count); }
+                    }
+                    MenuItem {
+                        title: SettingsText.move-to-bottom;
+                        enabled: index < list.count - 1;
+                        activated => { ClientsModel.character-stepped(row.name, list.count); }
+                    }
+                }
+                VerticalLayout {
+                    // 卡片之间 4px 的缝，与设置行相同。
+                    padding-bottom: 4px;
+                    CharacterCard {
+                        name: row.name;
+                        online: row.online;
+                        hex <=> row.color;
+                        swatch: row.swatch;
+                        shown <=> row.shown;
+                        movable: list.count > 1;
+                        dragged: ClientsModel.dragging == row.name;
+                        drag-moved(y) => {
+                            // 先写位置再标记拖动，落点线第一次出现就在正确的地方。
+                            ClientsModel.pointer-y = y;
+                            ClientsModel.dragging = row.name;
+                        }
+                        drag-dropped => {
+                            // 没有拖动过（只是点了一下手柄）时什么也不做。
+                            if ClientsModel.dragging == row.name {
+                                // 先结束拖动再报告：应用在回调里就会刷新列表，拖动中的刷新会被跳过。
+                                ClientsModel.dragging = "";
+                                ClientsModel.character-dropped(row.name, list.slot);
+                            }
+                        }
+                        drag-cancelled => { ClientsModel.dragging = ""; }
+                    }
+                }
+            }
         }
+        // 落点线，画在两张卡片之间的缝里；第一条缝在列表顶端。
+        if ClientsModel.dragging != "": Rectangle {
+            y: max(0px, list.slot * list.pitch - 3px);
+            height: 2px;
+            border-radius: 1px;
+            background: Theme.accent;
+        }
+    }
+    Footnote {
+        text: SettingsText.character-order-hint;
     }
     Footnote {
         text: SettingsText.characters-footer;

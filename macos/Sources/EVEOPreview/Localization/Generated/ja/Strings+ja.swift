@@ -54,6 +54,11 @@ struct SettingsStringsJA: SettingsStrings {
     var hideAllHotkeyFooter: String { "修飾キーと通常のキー（例：⌃⌥⌘H）、または修飾キーとマウスの中ボタン・サイドボタンの組み合わせを使えます。上のすべてのショートカットに、ここで選んだ 1 つの範囲が適用されます。" }
     var charactersHeader: String { "キャラクター" }
     var charactersFooter: String { "このキャラクターがアクティブなときのハイライト枠線の色です。" }
+    var characterOrderHint: String { "左のハンドルをドラッグするか、キャラクターの行を右クリックして順番を変更できます。「切り替えとホットキー」でも同じ順番で表示されます。" }
+    var reorderHandleHelp: String { "ドラッグして並べ替え" }
+    var moveToTop: String { "一番上へ" }
+    var moveToBottom: String { "一番下へ" }
+    var sortByName: String { "名前順に戻す" }
     var noCharacters: String { "キャラクターはまだありません。EVEを起動してキャラクターでログインしてください。" }
     var loginClientsHeader: String { "ログイン画面のクライアント" }
     var showThumbnail: String { "サムネイルを表示" }

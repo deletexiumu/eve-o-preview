@@ -54,24 +54,6 @@ impl CombatAlertWindow {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// 未到期时延长且不缩短，开始时刻不变；到期后从现在重新开始。
-    #[test]
-    fn combat_alert_extension() {
-        let first = CombatAlertWindow::extended(None, 10.0, 3.0);
-        assert_eq!((first.started_at, first.until), (10.0, 13.0));
-        let longer = CombatAlertWindow::extended(Some(first), 12.0, 3.0);
-        assert_eq!((longer.started_at, longer.until), (10.0, 15.0));
-        let shorter = CombatAlertWindow::extended(Some(longer), 12.5, 1.0);
-        assert_eq!(shorter.until, 15.0);
-        let restarted = CombatAlertWindow::extended(Some(longer), 20.0, 3.0);
-        assert_eq!((restarted.started_at, restarted.until), (20.0, 23.0));
-    }
-}
-
 /// 不持久化的会话状态，由协调器持有。时间都是单调时钟的秒数。
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SessionState {
@@ -242,4 +224,22 @@ pub struct ThumbnailPlan {
     pub layouts_to_persist: BTreeMap<String, ThumbnailLayout>,
     /// 下一次需要重算的时刻，取隐藏延迟到期与最早的战斗提醒到期中较早的一个；`None` 表示不需要定时重算。
     pub next_wake_at: Option<f64>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 未到期时延长且不缩短，开始时刻不变；到期后从现在重新开始。
+    #[test]
+    fn combat_alert_extension() {
+        let first = CombatAlertWindow::extended(None, 10.0, 3.0);
+        assert_eq!((first.started_at, first.until), (10.0, 13.0));
+        let longer = CombatAlertWindow::extended(Some(first), 12.0, 3.0);
+        assert_eq!((longer.started_at, longer.until), (10.0, 15.0));
+        let shorter = CombatAlertWindow::extended(Some(longer), 12.5, 1.0);
+        assert_eq!(shorter.until, 15.0);
+        let restarted = CombatAlertWindow::extended(Some(longer), 20.0, 3.0);
+        assert_eq!((restarted.started_at, restarted.until), (20.0, 23.0));
+    }
 }

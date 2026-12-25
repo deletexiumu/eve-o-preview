@@ -30,6 +30,8 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
     public var loginPosition: ScreenPoint
     /// 不显示缩略图的角色名。
     public var hiddenCharacters: [String]
+    /// 角色列表的手动顺序；空表示按名称排序。规则见 `CharacterOrder`。
+    public var characterOrder: [String]
     /// 按角色设置的高亮颜色，角色名 → `#RRGGBB`。
     public var highlightColors: [String: String]
     /// 循环组，按设置窗口里的顺序。
@@ -55,7 +57,8 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
                 capture: CaptureSettings = CaptureSettings(),
                 layouts: [String: ThumbnailLayout] = [:],
                 loginPosition: ScreenPoint = Profile.defaultLoginPosition,
-                hiddenCharacters: [String] = [], highlightColors: [String: String] = [:],
+                hiddenCharacters: [String] = [], characterOrder: [String] = [],
+                highlightColors: [String: String] = [:],
                 cycleGroups: [CycleGroup] = [], characterHotkeys: [String: [String]] = [:],
                 hotkeys: GeneralHotkeys = GeneralHotkeys(),
                 hotkeyDefaultScope: HotkeyScope = .global,
@@ -71,6 +74,7 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
         self.layouts = layouts
         self.loginPosition = loginPosition
         self.hiddenCharacters = hiddenCharacters
+        self.characterOrder = characterOrder
         self.highlightColors = highlightColors
         self.cycleGroups = cycleGroups
         self.characterHotkeys = characterHotkeys
@@ -103,6 +107,7 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
         loginPosition = try c.decodeIfPresent(ScreenPoint.self, forKey: .loginPosition)
             ?? Profile.defaultLoginPosition
         hiddenCharacters = try c.decodeIfPresent([String].self, forKey: .hiddenCharacters) ?? []
+        characterOrder = try c.decodeIfPresent([String].self, forKey: .characterOrder) ?? []
         highlightColors = try c.decodeIfPresent([String: String].self, forKey: .highlightColors) ?? [:]
         cycleGroups = try c.decodeIfPresent([CycleGroup].self, forKey: .cycleGroups) ?? []
         characterHotkeys = try c.decodeIfPresent([String: [String]].self, forKey: .characterHotkeys) ?? [:]

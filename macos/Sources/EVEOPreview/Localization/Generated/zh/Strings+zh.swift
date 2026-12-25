@@ -54,6 +54,11 @@ struct SettingsStringsZH: SettingsStrings {
     var hideAllHotkeyFooter: String { "可以是修饰键加普通键（如 ⌃⌥⌘H），也可以是修饰键加鼠标中键或侧键。上面的全部快捷键统一按这里选的一种范围生效。" }
     var charactersHeader: String { "角色" }
     var charactersFooter: String { "颜色是该角色作为活动客户端时的高亮边框颜色；「默认」表示使用全局高亮颜色。" }
+    var characterOrderHint: String { "拖动左侧的手柄调整顺序，或右键点角色行选择移动。「切换与热键」页按同样的顺序列出角色。" }
+    var reorderHandleHelp: String { "拖动以调整顺序" }
+    var moveToTop: String { "移到最前" }
+    var moveToBottom: String { "移到最后" }
+    var sortByName: String { "恢复按名称排序" }
     var noCharacters: String { "还没有发现任何角色。启动 EVE 并选择角色后会出现在这里。" }
     var loginClientsHeader: String { "登录界面的客户端" }
     var showThumbnail: String { "显示缩略图" }

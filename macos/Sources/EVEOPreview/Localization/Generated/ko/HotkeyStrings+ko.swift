@@ -18,6 +18,8 @@ struct HotkeyStringsKO: HotkeyStrings {
     var backwardHotkeys: String { "뒤로 단축키" }
     var noMembers: String { "아직 멤버가 없습니다." }
     var addMember: String { "멤버 추가" }
+    var moveUp: String { "위로" }
+    var moveDown: String { "아래로" }
     func newGroupName(_ index: Int) -> String { "그룹 \(index)" }
     // MARK: 切换与热键页：角色热键与通用热键
     var characterHotkeysHeader: String { "캐릭터 단축키" }

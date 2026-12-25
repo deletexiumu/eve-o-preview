@@ -57,6 +57,10 @@ macro_rules! fill {
     text.set_hide_all_hotkey_footer(settings.hide_all_hotkey_footer().into());
     text.set_characters_header(settings.characters_header().into());
     text.set_characters_footer(settings.characters_footer().into());
+    text.set_character_order_hint(settings.character_order_hint().into());
+    text.set_move_to_top(settings.move_to_top().into());
+    text.set_move_to_bottom(settings.move_to_bottom().into());
+    text.set_sort_by_name(settings.sort_by_name().into());
     text.set_no_characters(settings.no_characters().into());
     text.set_login_clients_header(settings.login_clients_header().into());
     text.set_show_thumbnail(settings.show_thumbnail().into());

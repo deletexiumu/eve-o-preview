@@ -782,6 +782,15 @@ impl App {
                 let name = name.to_string();
                 post(&weak, Input::ClientEdit(bind::ClientEdit::ResetColor { name }));
             });
+            // 调整角色顺序：拖动与右键菜单都换成 ClientEdit，与上面几项走同一条路。
+            let weak = Rc::downgrade(runtime);
+            eveo_ui::reorder::connect(
+                &window,
+                eveo_platform_win::mouse_hook::is_button_down,
+                move |edit| {
+                    post(&weak, Input::ClientEdit(edit));
+                },
+            );
             switching_page::connect(&window, runtime);
             profiles::connect(&window, runtime);
             general::connect(&window, runtime);
@@ -795,6 +804,8 @@ impl App {
         let Some(window) = &self.settings else {
             return;
         };
+        // 上次拖动角色时窗口被关掉的话，拖动状态可能还留着；清掉，否则角色列表不再刷新。
+        window.global::<eveo_ui::ClientsModel>().set_dragging("".into());
         self.show_settings_pages(window);
         // 托盘的「设置」、左键与首次启动（都是 General）打开「预览与布局」：最常改的设置在那一页，
         // 「通用」页的几项很少动，从导航进入。
@@ -877,7 +888,7 @@ impl App {
         let Some(profile) = config.active_profile_mut() else {
             return;
         };
-        bind::apply_client_edit(profile, edit);
+        bind::apply_client_edit(profile, self.coordinator.registry().clients(), edit);
         // 没有变化（颜色输到一半、开关与现状相同）就不打扰协调器。
         if &config != self.coordinator.config() {
             self.send(Event::ConfigEdited(config), runtime);

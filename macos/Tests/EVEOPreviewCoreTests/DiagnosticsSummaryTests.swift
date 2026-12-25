@@ -48,6 +48,7 @@ struct DiagnosticsSummaryTests {
         let profile = summary.activeProfile
         #expect(profile.layoutCount == 2)
         #expect(profile.hiddenCharacterCount == 1)
+        #expect(profile.characterOrderCount == 0)
         #expect(profile.highlightColorCount == 1)
         #expect(profile.characterHotkeyCount == 2)
         #expect(profile.cycleGroups.map(\.memberCount) == [3, 0])
