@@ -13,12 +13,13 @@ jobs:
       matrix:
         # 每个输入法一台机器，互不等待
         include:
-          - { id: ja, tag: ja-JP, list: ja-JP, choco: "" }
-          - { id: ko, tag: ko-KR, list: ko-KR, choco: "" }
-          - { id: cn, tag: zh-CN, list: zh-Hans-CN, choco: "" }
-          - { id: tw, tag: zh-TW, list: zh-Hant-TW, choco: "" }
-          - { id: google, tag: "", list: ja-JP, choco: googlejapaneseinput }
-          - { id: rime, tag: "", list: zh-Hans-CN, choco: rime }
+          - { id: microsoft, find: "", want: "microsoft", list: ja-JP }
+          - { id: google, find: "Google.JapaneseIME", want: "google", list: ja-JP }
+          - { id: weasel, find: "Rime.Weasel", want: "小狼毫,weasel,rime", list: zh-Hans-CN }
+          - { id: sogou, find: "Sogou.SogouInput", want: "搜狗,sogou", list: zh-Hans-CN }
+          - { id: wetype, find: "Tencent.WeType", want: "微信,wetype,wechat", list: zh-Hans-CN }
+          - { id: qq, find: "Tencent.QQPinyin", want: "qq", list: zh-Hans-CN }
+          - { id: baidu, find: "Baidu.BaiduIME", want: "百度,baidu", list: zh-Hans-CN }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,12 +30,16 @@ jobs:
       - name: install
         shell: powershell
         continue-on-error: true
-        timeout-minutes: 35
+        timeout-minutes: 10
         run: |
           (Get-CimInstance Win32_OperatingSystem).Caption
-          Get-Service wuauserv,TabletInputService,TextInputManagementService -ErrorAction SilentlyContinue | Format-Table Name,Status,StartType
-          if ('${{ matrix.tag }}') { Get-Date; Add-WindowsCapability -Online -Name 'Language.Basic~~~${{ matrix.tag }}~0.0.1.0'; Get-Date }
-          if ('${{ matrix.choco }}') { choco install '${{ matrix.choco }}' -y --no-progress }
+          if ('${{ matrix.find }}') {
+            $id = '${{ matrix.find }}'
+            winget source update --disable-interactivity | Out-Null
+            foreach ($q in $id, $id.Split('.')[1]) { winget search $q --accept-source-agreements --disable-interactivity -s winget }
+            winget install --id $id -e --silent -s winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+            Start-Sleep 8
+          }
           $list = New-WinUserLanguageList en-US; $list.Add('${{ matrix.list }}')
           Set-WinUserLanguageList $list -Force
           Get-WinUserLanguageList | Format-List LanguageTag,InputMethodTips
@@ -42,7 +47,7 @@ jobs:
       - name: run
         working-directory: experiments/ime
         timeout-minutes: 12
-        run: ./target/debug/imeexp.exe *>&1 | Tee-Object -FilePath log.txt
+        run: ./target/debug/imeexp.exe '${{ matrix.want }}' *>&1 | Tee-Object -FilePath log.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -50,3 +55,4 @@ jobs:
           path: |
             experiments/ime/log.txt
             experiments/ime/out/
+            experiments/ime/target/debug/imeexp.exe

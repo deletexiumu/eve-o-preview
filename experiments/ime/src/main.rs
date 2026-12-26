@@ -18,7 +18,7 @@ use windows::Win32::UI::TextServices::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::*;
 
-const ACT: u32 = WM_APP + 1; // wParam = 配置序号
+const ACT: u32 = WM_APP + 1; // 激活命令行里指定的输入法
 const OPEN: u32 = WM_APP + 2; // 打开输入法、设为本族语模式
 const DUMP: u32 = WM_APP + 3; // 打印输入法上下文里的位置
 const CLASS: PCWSTR = w!("trinityWindow");
@@ -43,13 +43,15 @@ fn describe(p: &TF_INPUTPROCESSORPROFILE) -> String {
         x.GetLanguageProfileDescription(&p.clsid, p.langid, &p.guidProfile).map(|b| b.to_string()).unwrap_or_default()
     }
 }
-fn activate(i: usize) {
+fn key_of(p: &TF_INPUTPROCESSORPROFILE) -> String { format!("{:x}:{:?}:{:?}", p.langid, p.clsid, p.guidProfile) }
+fn activate() {
     unsafe {
-        let p = profiles()[i];
+        let want = std::env::args().nth(2).unwrap_or_default();
+        let Some(p) = profiles().into_iter().find(|p| key_of(p) == want) else { println!("[game] no profile {want}"); return };
         let mgr: ITfInputProcessorProfileMgr = CoCreateInstance(&CLSID_TF_InputProcessorProfiles, None, CLSCTX_INPROC_SERVER).unwrap();
         let r = mgr.ActivateProfile(TF_PROFILETYPE_INPUTPROCESSOR, p.langid, &p.clsid, &p.guidProfile, HKL::default(),
             TF_IPPMF_FORPROCESS | TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE | TF_IPPMF_ENABLEPROFILE);
-        println!("[game] activate {i} {:?} hkl={:?}", r, GetKeyboardLayout(0));
+        println!("[game] activate {want} {:?} hkl={:?}", r, GetKeyboardLayout(0));
     }
 }
 extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -66,7 +68,7 @@ extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             WM_IME_NOTIFY => println!("[game] NOTIFY {:x} {:x}", w.0, l.0),
             WM_CHAR => println!("[game] CHAR {:?}", char::from_u32(w.0 as u32)),
-            ACT => { activate(w.0); return LRESULT(1); }
+            ACT => { activate(); return LRESULT(1); }
             OPEN => { let c = ImmGetContext(h); let a = ImmSetOpenStatus(c, true);
                 let f = if l.0 == 0x11 { IME_CMODE_NATIVE | IME_CMODE_FULLSHAPE | IME_CMODE_ROMAN } else { IME_CMODE_NATIVE };
                 let b = ImmSetConversionStatus(c, f, IME_SMODE_PHRASEPREDICT);
@@ -145,7 +147,7 @@ fn send(h: HWND, m: u32, w: usize, l: isize) -> (isize, usize) {
     unsafe { let mut r = 0usize; let ok = SendMessageTimeoutW(h, m, WPARAM(w), LPARAM(l), SMTO_ABORTIFHUNG, 3000, Some(&mut r)); (ok.0, r) }
 }
 fn place(ime: HWND, x: i32, y: i32) {
-    let c = COMPOSITIONFORM { dwStyle: CFS_POINT | CFS_FORCE_POSITION, ptCurrentPos: POINT { x, y }, rcArea: RECT::default() };
+    println!("  place {x},{y}"); let c = COMPOSITIONFORM { dwStyle: CFS_POINT | CFS_FORCE_POSITION, ptCurrentPos: POINT { x, y }, rcArea: RECT::default() };
     let r1 = send(ime, WM_IME_CONTROL, 0x0C, &c as *const _ as isize);
     let k = CANDIDATEFORM { dwIndex: 0, dwStyle: CFS_EXCLUDE, ptCurrentPos: POINT { x, y }, rcArea: RECT { left: x, top: y - 10, right: x + 200, bottom: y + 20 } };
     let r2 = send(ime, WM_IME_CONTROL, 0x08, &k as *const _ as isize);
@@ -157,35 +159,41 @@ fn drive() {
         std::fs::create_dir_all("out").unwrap();
         let ps = profiles();
         for (i, p) in ps.iter().enumerate() { println!("profile {i} lang={:x} {:?} {} flags={:x}", p.langid, p.clsid, describe(p), p.dwFlags); }
+        let filter: Vec<String> = std::env::args().nth(1).unwrap_or_default().split(',').filter(|x| !x.is_empty()).map(|x| x.to_lowercase()).collect();
         for (i, p) in ps.iter().enumerate() {
             let name = describe(p); let lang = p.langid & 0x3ff;
             if ![4, 0x11, 0x12].contains(&lang) { continue; }
-            // 每种输入法、每种做法都用新进程，互不影响
-            for mode in ["none", "context", "both", "control"] {
-                println!("=== {i} {name} mode={mode}");
-                let mut child = Command::new(std::env::current_exe().unwrap()).arg("game").spawn().unwrap();
-                sleep(Duration::from_millis(1500));
+            if !filter.is_empty() && !filter.iter().any(|f| name.to_lowercase().contains(f)) { continue; }
+            let n: String = name.chars().filter(|c| c.is_alphanumeric()).collect();
+            for mode in ["context", "both"] {
+                println!("=== {i} {name} {:x} mode={mode}", p.langid);
+                let mut child = Command::new(std::env::current_exe().unwrap()).args(["game", &key_of(p)]).spawn().unwrap();
+                sleep(Duration::from_millis(1200));
                 let Ok(h) = FindWindowW(CLASS, None) else { println!("no window"); continue };
                 let _ = SetForegroundWindow(h); sleep(Duration::from_millis(300));
-                send(h, ACT, i, 0); sleep(Duration::from_millis(1200));
-                send(h, OPEN, 0, lang as isize); sleep(Duration::from_millis(500));
+                send(h, ACT, 0, 0); sleep(Duration::from_millis(1200));
+                send(h, OPEN, 0, lang as isize); sleep(Duration::from_millis(400));
                 let ime = ImmGetDefaultIMEWnd(h);
-                println!("  fg={} ime={ime:?}", GetForegroundWindow() == h);
-                if mode == "context" || mode == "both" { println!("  ctx {:?}", send(ime, WM_IME_SETCONTEXT, 1, 0x0F)); }
-                if mode == "control" || mode == "both" { place(ime, 400, 200); }
-                send(h, DUMP, 0, 0);
+                let mut o = POINT::default(); let _ = ClientToScreen(h, &mut o);
+                println!("  fg={} ime={ime:?} client origin {},{}", GetForegroundWindow() == h, o.x, o.y);
+                if GetForegroundWindow() != h { println!("  not foreground, skip"); let _ = child.kill(); continue; }
+                println!("  ctx {:?}", send(ime, WM_IME_SETCONTEXT, 1, 0x0F));
+                if mode == "both" { place(ime, 400, 200); }
                 let a = snap();
-                // 中文 nihao；日文 nihongo 再按两次空格；韩文 gksrmf 再按汉字键；注音按 su3cl3
                 let keys: &[u8] = match (lang, p.langid) { (0x11, _) => b"NIHONGO", (0x12, _) => b"GKS", (_, 0x404) => b"SU3CL3", _ => b"NIHAO" };
-                for k in keys { key(*k as u16, false); sleep(Duration::from_millis(60)); }
-                sleep(Duration::from_millis(900));
-                let b = snap(); diff("typed", &a, &b);
+                // 每个键之后都看一次：候选窗有没有回到角落
+                let mut last = a.clone();
+                for k in keys { key(*k as u16, false); for _ in 0..12 { sleep(Duration::from_millis(12)); let n = snap(); diff("key", &last, &n); last = n; } }
                 match lang { 0x11 => { key(VK_SPACE.0, false); sleep(Duration::from_millis(400)); key(VK_SPACE.0, false); } 0x12 => key(VK_HANJA.0, true), _ if p.langid == 0x404 => key(VK_DOWN.0, true), _ => {} }
-                sleep(Duration::from_millis(1000));
-                let c = snap(); diff("cand", &b, &c); send(h, DUMP, 0, 0);
-                let n: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-                shot(&format!("{i}-{n}-{:x}-{mode}", p.langid));
-                if mode == "both" { place(ime, 150, 350); sleep(Duration::from_millis(700)); diff("moved", &c, &snap()); shot(&format!("{i}-{n}-{:x}-moved", p.langid)); }
+                sleep(Duration::from_millis(900));
+                let c = snap(); diff("cand", &last, &c); send(h, DUMP, 0, 0);
+                shot(&format!("{n}-{:x}-{mode}", p.langid));
+                if mode == "both" {
+                    place(ime, 150, 350); sleep(Duration::from_millis(500)); let d = snap(); diff("moved", &c, &d);
+                    // 靠近屏幕底部：看输入法会不会自己翻到上方
+                    let sh = GetSystemMetrics(SM_CYSCREEN);
+                    place(ime, 200, sh - o.y - 40); sleep(Duration::from_millis(500)); diff("bottom", &d, &snap()); shot(&format!("{n}-{:x}-bottom", p.langid));
+                }
                 key(VK_ESCAPE.0, false); key(VK_ESCAPE.0, false);
                 let _ = child.kill(); let _ = child.wait(); sleep(Duration::from_millis(300));
             }
