@@ -157,7 +157,7 @@ fn stuck_sampler_is_replaced() {
     monitor.set_visible(true, 0.0);
     sample(&mut monitor, &context(), 0.0);
     monitor.start(&context(), 0.0);
-    // 第二次读数发出后没有回来：没到期限时照常等。
+    // 对比在等「不限」生效后的样本。第二次读数发出后没有回来：没到期限时照常等。
     assert!(!monitor.tick(&context(), 1.0));
     assert!(!monitor.tick(&context(), 10.0));
     assert_eq!(monitor.limit_override(), Some(false));
@@ -166,5 +166,6 @@ fn stuck_sampler_is_replaced() {
     assert_eq!(monitor.abort_reason(), Some(AbortReason::NotApplied));
     sample(&mut monitor, &context(), 13.0);
     assert_eq!(created.load(Ordering::SeqCst), 2);
+    // 放开第一个线程，让它发现通道已关闭后结束。
     drop(release);
 }

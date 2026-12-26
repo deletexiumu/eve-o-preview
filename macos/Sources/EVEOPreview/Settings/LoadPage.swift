@@ -17,10 +17,6 @@ struct LoadPage: View {
 
     var body: some View {
         Form {
-            // 页头单独一组，下面三组的标题才是同一种样式。
-            Section {} header: {
-                PageHeader(title: L10n.load.pageTitle, subtitle: L10n.load.pageSubtitle)
-            }
             limitSection
             liveSection
             compareSection
@@ -32,7 +28,7 @@ struct LoadPage: View {
 
     /// 开关、后台帧率、刷新率与状态。对比进行中时整组不能改，否则前后测的不是同一个设置。
     private var limitSection: some View {
-        Section(L10n.load.limitHeader) {
+        Section {
             Toggle(isOn: model.framePacingBinding(\.enabled)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.load.paceToggle)
@@ -55,6 +51,12 @@ struct LoadPage: View {
                     Image(systemName: statusSymbol).foregroundStyle(controller.status == .failed ? .orange : .secondary)
                 }
                 .font(.callout)
+            }
+        } header: {
+            // 页头与分组标题放进同一个竖排：写成两个并列的视图或空的分组时，标题会变成小号灰字贴在副标题下面。
+            VStack(alignment: .leading, spacing: 20) {
+                PageHeader(title: L10n.load.pageTitle, subtitle: L10n.load.pageSubtitle)
+                Text(L10n.load.limitHeader)
             }
         }
         .disabled(controller.comparison != nil)

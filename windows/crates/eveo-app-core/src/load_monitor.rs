@@ -145,6 +145,7 @@ impl LoadMonitor {
             return;
         }
         // 上次看这一页时的数据已经过时，从头开始；上次对比的结果留着。
+        // 读数的基线也要重建，否则第一个点会是离开期间的平均值。
         self.meter = LoadMeter::default();
         self.history = LoadHistory::default();
         self.samples.clear();
@@ -186,6 +187,7 @@ impl LoadMonitor {
         if self.worker.is_none() || self.comparison.is_some() || context.clients.is_empty() {
             return;
         }
+        // 上次的结果与中止原因都清掉，页面上只留这一次的。
         self.outcome = None;
         self.abort = None;
         self.comparison = Some(LoadComparison::new(now, context.clients.clone(), context.active));

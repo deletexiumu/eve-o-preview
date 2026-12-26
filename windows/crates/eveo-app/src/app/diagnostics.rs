@@ -151,6 +151,15 @@ fn spawn_scan(previous: SessionMarker, logs_dir: PathBuf) -> Option<Receiver<Opt
     Some(receiver)
 }
 
+/// 打开设置窗口时固定显示的页：环境变量 `EVEO_DEBUG_SETTINGS_PAGE` 给出 settings.slint 里的页号。
+/// 只在调试版里有效，CI 的探针靠它直接看某一页，不必按像素去点导航。
+pub(super) fn debug_settings_page() -> Option<i32> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    std::env::var("EVEO_DEBUG_SETTINGS_PAGE").ok()?.parse().ok()
+}
+
 impl App {
     /// 调试版的测试入口：EVEO_DEBUG_PANIC_AFTER 给的秒数到了就 panic（见文件头）。
     pub(super) fn debug_panic_check(&self) {

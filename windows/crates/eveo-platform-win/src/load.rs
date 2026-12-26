@@ -48,6 +48,7 @@ impl LoadSampler {
         if pids.is_empty() {
             return BTreeMap::new();
         }
+        // GPU 的计数器一次给出全部进程，先读一遍再按进程取。
         let gpu = self.gpu_seconds(pids);
         pids.iter()
             .filter_map(|&pid| {
@@ -189,6 +190,7 @@ impl GpuQuery {
         if status != ERROR_SUCCESS.0 {
             return None;
         }
+        // 一个进程在每个 GPU 引擎上各有一条，双显卡的机器上每块显卡也各有一组，全部相加。
         let mut seconds = BTreeMap::new();
         for item in buffer.iter().take(count as usize) {
             // 实例刚消失时这一条无效，跳过。

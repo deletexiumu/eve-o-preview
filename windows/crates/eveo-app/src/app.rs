@@ -831,7 +831,7 @@ impl App {
         self.show_settings_pages(window);
         // 托盘的「设置」、左键与首次启动（都是 General）打开「预览与布局」：最常改的设置在那一页，
         // 「通用」页的几项很少动，从导航进入。
-        window.set_page(match page {
+        window.set_page(diagnostics::debug_settings_page().unwrap_or(match page {
             SettingsPage::Clients => 0,
             SettingsPage::Previews | SettingsPage::General => 1,
             SettingsPage::Switching => 2,
@@ -839,7 +839,7 @@ impl App {
             SettingsPage::Translation => 5,
             SettingsPage::Profiles => 6,
             SettingsPage::About => 8,
-        });
+        }));
         // 第一次显示前放到主屏可用区域的正中：缩略图总在最前，多半排在屏幕左上，
         // 放在系统默认的左上位置会被它们挡住导航（真机测试发现）。之后保留用户拖到的位置。
         if !window.window().is_visible() && !self.settings_placed {

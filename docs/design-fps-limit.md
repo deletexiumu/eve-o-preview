@@ -121,4 +121,5 @@ settleBefore(3 s) → before(10 s) → settleAfter(3～15 s) → after(10 s) →
 
 - Core：3.2 节的状态机与平均值（共用用例）；4.1 节的规则；4.2 节的校准收敛、静止画面与测不到的情形；配置的读写与夹取。
 - macOS 探针 `EVEOProbe pace`：`pace test` 对自己起的子进程限速，核对 CPU 占比、放行与租期；`pace hold` 对指定进程限速，用来核对探针被强制结束或挂起后子进程仍在运行（D7）；`pace load` 打印真实客户端的占用。
+- Windows 探针 `eveo-probe ci` 的 `load_page`：在 CI 上启动真正的应用与假客户端，打开这一页，截图核对曲线画了出来。
 - 真机：三开时测 CPU、GPU、实际帧数；热键、点缩略图、Cmd+Tab 切换的响应；声音正常；强制结束应用后客户端恢复；刷新率还原。

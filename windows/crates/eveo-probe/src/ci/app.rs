@@ -108,6 +108,7 @@ pub(super) fn check(app: &Path, clients: &[EveClient], out: &Path, report: &mut 
     // 战斗统计另起一个应用：在这次写出的配置上打开统计，再写假日志核对。
     if let Some(config) = read_json(&config_path) {
         super::combat_stats::check(app, &config, out, report);
+        super::load_page::check(app, &config, out, report);
     }
 }
 
