@@ -151,7 +151,7 @@ fn place(ime: HWND, x: i32, y: i32, what: u32) {
     let near_bottom = unsafe { let mut o = POINT::default(); let _ = ClientToScreen(FindWindowW(CLASS, None).unwrap(), &mut o); y + o.y + 98 > GetSystemMetrics(SM_CYSCREEN) - 48 - 8 };
     let cy = if near_bottom { y - 153 } else { y + 10 };
     let c = COMPOSITIONFORM { dwStyle: CFS_POINT | CFS_FORCE_POSITION, ptCurrentPos: POINT { x: x - 16, y: cy }, rcArea: RECT::default() };
-    let k = CANDIDATEFORM { dwIndex: 0, dwStyle: CFS_EXCLUDE, ptCurrentPos: POINT { x: x - 16, y: y + 26 }, rcArea: RECT { left: x - 16, top: y - 65, right: x + 184, bottom: y + 26 } };
+    let k = CANDIDATEFORM { dwIndex: 0, dwStyle: CFS_EXCLUDE, ptCurrentPos: POINT { x: x - 16, y: if near_bottom { cy } else { y + 26 } }, rcArea: RECT { left: x - 16, top: y - 65, right: x + 184, bottom: y + 26 } };
     let r1 = if what & 1 != 0 { send(ime, WM_IME_CONTROL, 0x0C, &c as *const _ as isize) } else { (0, 0) };
     let r2 = if what & 2 != 0 { send(ime, WM_IME_CONTROL, 0x08, &k as *const _ as isize) } else { (0, 0) };
     // 读回：跨进程的 GET 能不能用
@@ -171,7 +171,7 @@ fn drive() {
             if ![4, 0x11, 0x12].contains(&lang) { continue; }
             if !filter.is_empty() && !filter.iter().any(|f| name.to_lowercase().contains(f)) { continue; }
             let n: String = name.chars().filter(|c| c.is_alphanumeric()).collect();
-            for mode in ["both", "bottom"] {
+            for mode in ["bottom"] {
                 println!("=== {i} {name} {:x} mode={mode}", p.langid);
                 let mut child = Command::new(std::env::current_exe().unwrap()).args(["game", &key_of(p)]).spawn().unwrap();
                 sleep(Duration::from_millis(1200));
