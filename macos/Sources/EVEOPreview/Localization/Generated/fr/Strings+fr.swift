@@ -73,6 +73,8 @@ struct SettingsStringsFR: SettingsStrings {
     func unifySizesHelpActive(_ name: String) -> String { "Toutes les vignettes prennent la taille de celle du client actif \(name) (en surbrillance) ou la taille par défaut ci-dessus ; leur position ne change pas" }
     var unifySizesToActive: String { "Comme le client actif" }
     var unifySizesToDefault: String { "Taille par défaut" }
+    var syncResize: String { "Redimensionner toutes les vignettes ensemble" }
+    var syncResizeHelp: String { "Quand vous redimensionnez une vignette par son bord, les autres prennent la même taille ; leur position ne change pas" }
     var appearanceHeader: String { "Apparence" }
     var opacity: String { "Opacité" }
     var showTitle: String { "Afficher le nom du personnage" }

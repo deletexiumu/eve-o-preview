@@ -62,6 +62,8 @@ protocol ThumbnailPanelDelegate: AnyObject {
     func dragContext(for id: WindowID) -> ThumbnailDragContext?
     /// 拖动开始（移动超过阈值之后）。
     func dragBegan(_ id: WindowID)
+    /// 拖动中，参数是刚设给面板的 frame（已吸附与约束）。「同步缩放」用它让其他缩略图跟上。
+    func dragMoved(_ id: WindowID, frame: ScreenRect)
     /// 拖动结束，参数是面板最终的 frame。
     func dragEnded(_ id: WindowID, frame: ScreenRect)
 }
@@ -232,6 +234,7 @@ final class ThumbnailInteraction {
             : resizedFrame(drag.context, edges: drag.edges, dx: dx, dy: dy, bypassSnap: bypassSnap)
         phase = .dragging(button: button, start: start, drag: drag)
         setLiveFrame?(drag.current)
+        delegate?.dragMoved(id, frame: drag.current)
     }
 
     /// 移动：起点 frame 平移后吸附；按住 Shift 或关闭吸附时不吸附。

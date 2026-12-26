@@ -73,6 +73,8 @@ struct SettingsStringsEN: SettingsStrings {
     func unifySizesHelpActive(_ name: String) -> String { "Give every thumbnail the size of the active client \(name) (the highlighted one), or the default size above; positions stay the same" }
     var unifySizesToActive: String { "Match active client" }
     var unifySizesToDefault: String { "Use default size" }
+    var syncResize: String { "Resize all thumbnails together" }
+    var syncResizeHelp: String { "When you drag an edge to resize one thumbnail, the others change to the same size; positions stay the same" }
     var appearanceHeader: String { "Appearance" }
     var opacity: String { "Opacity" }
     var showTitle: String { "Show character name" }

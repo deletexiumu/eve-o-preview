@@ -21,6 +21,7 @@ use std::rc::Rc;
 
 use eveo_core::clients::title::display_title;
 use eveo_core::hotkeys::{HotkeyScope, HotkeySpec};
+use eveo_core::layout::size_sync;
 use eveo_core::model::{CharacterDestination, EveClient, Profile, ZoomAnchor, character_order};
 use eveo_core::support::hex_color;
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -75,6 +76,7 @@ pub fn show_previews(ui: &SettingsWindow, profile: &Profile) {
     model.set_hide_delay(behavior.hide_delay_seconds as f32);
     model.set_snap_enabled(thumbnail.snap_enabled);
     model.set_lock_aspect(thumbnail.lock_aspect_ratio);
+    model.set_sync_resize(thumbnail.sync_resize);
     model.set_lock_layout(behavior.lock_layout);
 }
 
@@ -98,6 +100,7 @@ pub fn read_previews(ui: &SettingsWindow, profile: &mut Profile) {
     }
     thumbnail.snap_enabled = model.get_snap_enabled();
     thumbnail.lock_aspect_ratio = model.get_lock_aspect();
+    thumbnail.sync_resize = model.get_sync_resize();
 
     // 叠层：字号与粗细从整数换回配置的类型；颜色只在输入完整时才写回。
     let overlay = &mut profile.overlay;
@@ -148,10 +151,7 @@ pub fn unify_sizes(profile: &mut Profile, target: &UnifyTarget) {
         },
     };
     // 只改尺寸，不删条目：条目里还记着位置与所在显示器。
-    for layout in profile.layouts.values_mut() {
-        layout.width = width;
-        layout.height = height;
-    }
+    size_sync::set_all_sizes(profile, width, height);
 }
 
 /// 设「预览与布局」页上的活动角色名：「按活动客户端」按钮与说明文字据它变化。
@@ -472,6 +472,7 @@ mod tests {
         profile.thumbnail.zoom_anchor = ZoomAnchor::Se;
         profile.thumbnail.snap_enabled = false;
         profile.thumbnail.lock_aspect_ratio = true;
+        profile.thumbnail.sync_resize = true;
         profile.overlay.show_title = false;
         profile.overlay.title_font_size = 14.0;
         profile.overlay.title_color = "#112233".to_owned();

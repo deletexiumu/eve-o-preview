@@ -4,17 +4,15 @@
 // 缩略图的点击、最小化、悬停、拖动与右键菜单，托盘菜单的全局动作，以及给手势与菜单用的查询。
 
 use eveo_core::geometry::{ScreenPoint, ScreenRect, ScreenSize, size_scale_at};
-use eveo_core::layout::SnapTargets;
 use eveo_core::layout::resolver::LOGIN_CASCADE_OFFSET;
+use eveo_core::layout::{SnapTargets, size_sync};
 use eveo_core::model::{EveClient, ThumbnailLayout, WindowId};
 
 use super::Coordinator;
+use super::sync_resize::store_layout;
 use crate::event::{
     ContextMenuAction, ContextMenuModel, DragContext, Effect, SettingsPage, TrayAction, TrayModel,
 };
-
-/// 尺寸与默认尺寸相差不到这么多点时视为默认尺寸，存成 `None`，以后改默认尺寸时这个缩略图跟着变。
-const DEFAULT_SIZE_TOLERANCE: f64 = 0.5;
 
 impl Coordinator {
     // MARK: 切换与最小化
@@ -68,9 +66,9 @@ impl Coordinator {
     /// 拖动中的像素尺寸没变，但不能因此把它存成更小的逻辑尺寸；落下后按新屏幕换算，看起来一样大。
     /// 改了尺寸时按落点所在屏幕的 `size_scale` 换回逻辑尺寸再保存。
     pub(super) fn drag_ended(&mut self, id: WindowId, frame: ScreenRect) {
-        // 先取拖动前的基准 frame：要靠它判断这次是移动还是缩放。
-        let start = self.base_frame(id);
-        self.session.interacting_windows.remove(&id);
+        // 先和拖动前的基准 frame 比较：要靠它判断这次是移动还是缩放。
+        let resized = self.is_resized(id, frame);
+        let was_interacting = self.session.interacting_windows.remove(&id);
         self.needs_replan = true;
         let Some(client) = self.registry.client_with_id(id) else {
             return;
@@ -78,36 +76,22 @@ impl Coordinator {
         // 先复制角色名，后面的 update_profile 要可变借用 self。
         match client.character_name().map(str::to_owned) {
             Some(name) => {
-                let resized = start.is_none_or(|s| {
-                    (s.width - frame.width).abs() >= DEFAULT_SIZE_TOLERANCE
-                        || (s.height - frame.height).abs() >= DEFAULT_SIZE_TOLERANCE
-                });
-                let (width, height) = if resized {
-                    // 换回逻辑尺寸，存两位小数：150% 屏上的 577 像素是 384.666…，配置文件里写 384.67。
-                    let factor = size_scale_at(&self.screens, frame.center());
-                    let logical = |v: f64| (v / factor * 100.0).round() / 100.0;
-                    let (width, height) = (logical(frame.width), logical(frame.height));
-                    // 尺寸是默认值时存 None，以后改默认尺寸时这个缩略图跟着变。
-                    let default = self.profile().thumbnail.default_size;
-                    let is_default = (width - default.width).abs() < DEFAULT_SIZE_TOLERANCE
-                        && (height - default.height).abs() < DEFAULT_SIZE_TOLERANCE;
-                    (!is_default).then_some((width, height)).unzip()
+                let layout = if resized {
+                    self.resized_layout(frame)
                 } else {
                     // 只移动：沿用原来记录的宽高（没有记录就是默认尺寸）。
-                    self.profile()
-                        .layouts
-                        .get(&name)
-                        .map_or((None, None), |l| (l.width, l.height))
+                    let saved = self.profile().layouts.get(&name);
+                    ThumbnailLayout {
+                        x: frame.x,
+                        y: frame.y,
+                        width: saved.and_then(|l| l.width),
+                        height: saved.and_then(|l| l.height),
+                    }
                 };
-                let layout = ThumbnailLayout {
-                    x: frame.x,
-                    y: frame.y,
-                    width,
-                    height,
-                };
-                self.update_profile(|profile| {
-                    profile.layouts.insert(name, layout);
-                });
+                // 打开了同步缩放时，改了尺寸才带上其他角色；只移动不影响它们的大小。
+                // 拖动中途换过配置方案的（已不在交互中）也不带。
+                let sync = was_interacting && resized && self.profile().thumbnail.sync_resize;
+                self.update_profile(|profile| store_layout(profile, name, layout, sync));
             }
             None => {
                 // 登录客户端共用一个层叠起点，第 n 个（按 PID 排）向右下偏移 n 个 LOGIN_CASCADE_OFFSET。
@@ -168,7 +152,7 @@ impl Coordinator {
     }
 
     /// 上一次规划里该缩略图的基准 frame（去掉悬停放大）。没有规划过时返回 `None`。
-    fn base_frame(&self, id: WindowId) -> Option<ScreenRect> {
+    pub(super) fn base_frame(&self, id: WindowId) -> Option<ScreenRect> {
         let presentation = self.last_plan.presentations.iter().find(|p| p.id == id)?;
         let settings = &self.profile().thumbnail;
         let displayed = presentation.frame;
@@ -227,9 +211,11 @@ impl Coordinator {
                     profile.hidden_characters.push(name);
                 }
             }),
-            // 只清宽高，位置不动。
+            // 只清宽高，位置不动。打开了同步缩放时全部缩略图一起恢复，大小保持一致。
             (ContextMenuAction::ResetSize, Some(name)) => self.update_profile(|profile| {
-                if let Some(layout) = profile.layouts.get_mut(&name) {
+                if profile.thumbnail.sync_resize {
+                    size_sync::set_all_sizes(profile, None, None);
+                } else if let Some(layout) = profile.layouts.get_mut(&name) {
                     layout.width = None;
                     layout.height = None;
                 }

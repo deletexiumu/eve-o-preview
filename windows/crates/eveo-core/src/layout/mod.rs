@@ -8,6 +8,7 @@
 
 pub mod edge_grip;
 pub mod resolver;
+pub mod size_sync;
 pub mod snap;
 
 use crate::geometry::{ScreenRect, ScreenSize, UnitRect};

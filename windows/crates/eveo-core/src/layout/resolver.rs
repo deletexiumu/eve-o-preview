@@ -39,6 +39,8 @@ pub struct ResolvedLayout {
 /// 4. 尺寸按所在屏幕的 `size_scale` 换算：有记录的按记录位置处的屏幕，自动排位按主屏，登录客户端按层叠位置处的屏幕。
 /// 5. 结果都经过 [`clamp_to_screens`]（至少露出 32）。
 ///
+/// `new_size` 是新窗口沿用的尺寸（[`super::size_sync::new_window_size`]），代替第 2、3 条里的默认尺寸；
+/// `None` 时仍用默认尺寸。有记录的角色不受它影响。
 /// `login_index` 是该客户端在登录与未知客户端里按 PID 升序的序号，从 0 起；角色客户端忽略它。
 pub fn frame(
     client: &EveClient,
@@ -46,9 +48,11 @@ pub fn frame(
     profile: &Profile,
     screens: &[ScreenInfo],
     occupied: &[ScreenRect],
+    new_size: Option<ScreenSize>,
 ) -> ResolvedLayout {
     let settings = &profile.thumbnail;
     let default_size = clamp_size(settings.default_size, settings, None);
+    let new_size = new_size.map_or(default_size, |size| clamp_size(size, settings, None));
     let raw = match &client.identity {
         ClientIdentity::Character(name) => match profile.layouts.get(name) {
             Some(layout) => {
@@ -66,7 +70,7 @@ pub fn frame(
                 }
             }
             None => ResolvedLayout {
-                frame: auto_place(default_size, screens, occupied),
+                frame: auto_place(new_size, screens, occupied),
                 is_auto_placed: true,
             },
         },
@@ -76,7 +80,7 @@ pub fn frame(
                 profile.login_position.x + offset,
                 profile.login_position.y + offset,
             );
-            let size = scaled(default_size, size_scale_at(screens, origin));
+            let size = scaled(new_size, size_scale_at(screens, origin));
             ResolvedLayout {
                 frame: ScreenRect::from_origin_size(origin, size),
                 is_auto_placed: false,

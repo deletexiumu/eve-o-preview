@@ -12,15 +12,15 @@ use super::{
     FrontmostContext, PlannerInput, ThumbnailAlert, ThumbnailPlaceholder, ThumbnailPlan,
     ThumbnailPresentation, ThumbnailStatus, effective_frontmost, visibility,
 };
-use crate::geometry::ScreenRect;
-use crate::layout::{self, resolver};
-use crate::model::{EveClient, Pid, ThumbnailLayout, WindowId};
+use crate::geometry::{ScreenInfo, ScreenRect};
+use crate::layout::{self, resolver, size_sync};
+use crate::model::{EveClient, Pid, Profile, ThumbnailLayout, WindowId};
 
 /// 由状态算出全部缩略图的呈现。纯函数，同样的输入总是得到同样的输出（自动排位只依赖输入顺序）。
 ///
 /// - 布局：先给有记录的角色与登录客户端定位，再按客户端顺序给没有记录的角色自动排位，
 ///   使自动排位避开全部已知缩略图；每个自动排位的 frame 立即加入已占用的范围。
-/// - `layouts_to_persist` 只含自动排位的角色（宽高为 `None`，表示用默认尺寸）；
+/// - `layouts_to_persist` 只含自动排位的角色（沿用了别的窗口的尺寸时带宽高，否则宽高为 `None`，表示用默认尺寸）；
 ///   被拉回屏幕的有记录布局不写回，避免拔掉显示器后覆盖保存的位置。
 pub fn plan(input: &PlannerInput<'_>) -> ThumbnailPlan {
     // 回复翻译的编辑窗口在前台时，按最后活动的客户端仍在前台规划（docs/design-reply-translation.md 第 8 节）；
@@ -30,7 +30,7 @@ pub fn plan(input: &PlannerInput<'_>) -> ThumbnailPlan {
         ..*input
     };
     let input = &adjusted;
-    let layout = resolve_layouts(input);
+    let layout = resolve_layouts(input.clients, input.profile, input.screens);
     let mut result = ThumbnailPlan {
         layouts_to_persist: layout.to_persist,
         next_wake_at: next_wake_at(input),
@@ -41,7 +41,7 @@ pub fn plan(input: &PlannerInput<'_>) -> ThumbnailPlan {
             .frames
             .get(&client.id)
             .copied()
-            .unwrap_or_else(|| resolver::frame(client, 0, input.profile, input.screens, &[]).frame);
+            .unwrap_or_else(|| resolver::frame(client, 0, input.profile, input.screens, &[], None).frame);
         let presentation = present(client, base, input);
         if presentation.is_visible {
             result.thumbnails.push(client.id);
@@ -49,6 +49,16 @@ pub fn plan(input: &PlannerInput<'_>) -> ThumbnailPlan {
         result.presentations.push(presentation);
     }
     result
+}
+
+/// 每个客户端的基准 frame（不含悬停放大），与 [`plan`] 用的是同一套规则。
+/// 「同步缩放」拖动中用改过尺寸的配置方案调它，得到其他缩略图松手后会在的位置与大小。
+pub fn base_frames(
+    clients: &[EveClient],
+    profile: &Profile,
+    screens: &[ScreenInfo],
+) -> HashMap<WindowId, ScreenRect> {
+    resolve_layouts(clients, profile, screens).frames
 }
 
 /// 下一次定时重算的时刻：隐藏期限与最早的提醒到期时刻中较小的一个。
@@ -71,25 +81,27 @@ struct LayoutPass {
 }
 
 /// 两遍定位：第一遍是有记录的角色与登录客户端，第二遍是需要自动排位的角色。
-fn resolve_layouts(input: &PlannerInput<'_>) -> LayoutPass {
+/// 没有记录的角色与登录客户端沿用当前窗口已调好的尺寸（[`size_sync::new_window_size`]）。
+fn resolve_layouts(clients: &[EveClient], profile: &Profile, screens: &[ScreenInfo]) -> LayoutPass {
     let mut pass = LayoutPass::default();
     let mut occupied: Vec<ScreenRect> = Vec::new();
-    let login_index = login_indices(input.clients);
+    let login_index = login_indices(clients);
+    let new_size = size_sync::new_window_size(clients, profile);
     let mut pending: Vec<&EveClient> = Vec::new();
-    for client in input.clients {
+    for client in clients {
         if let Some(name) = client.character_name()
-            && !input.profile.layouts.contains_key(name)
+            && !profile.layouts.contains_key(name)
         {
             pending.push(client);
             continue;
         }
         let index = login_index.get(&client.id).copied().unwrap_or(0);
-        let resolved = resolver::frame(client, index, input.profile, input.screens, &occupied);
+        let resolved = resolver::frame(client, index, profile, screens, &occupied, new_size);
         pass.frames.insert(client.id, resolved.frame);
         occupied.push(resolved.frame);
     }
     for client in pending {
-        let resolved = resolver::frame(client, 0, input.profile, input.screens, &occupied);
+        let resolved = resolver::frame(client, 0, profile, screens, &occupied, new_size);
         pass.frames.insert(client.id, resolved.frame);
         occupied.push(resolved.frame);
         // 同名的多个客户端只持久化第一个的位置。
@@ -99,8 +111,8 @@ fn resolve_layouts(input: &PlannerInput<'_>) -> LayoutPass {
             pass.to_persist.entry(name.to_owned()).or_insert(ThumbnailLayout {
                 x: resolved.frame.x,
                 y: resolved.frame.y,
-                width: None,
-                height: None,
+                width: new_size.map(|s| s.width),
+                height: new_size.map(|s| s.height),
             });
         }
     }

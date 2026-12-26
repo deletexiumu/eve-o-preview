@@ -73,6 +73,8 @@ struct SettingsStringsES: SettingsStrings {
     func unifySizesHelpActive(_ name: String) -> String { "Todas las miniaturas toman el tamaño de la del cliente activo \(name) (resaltada) o el tamaño predeterminado de arriba; la posición no cambia" }
     var unifySizesToActive: String { "Igual que el activo" }
     var unifySizesToDefault: String { "Tamaño predeterminado" }
+    var syncResize: String { "Redimensionar todas las miniaturas a la vez" }
+    var syncResizeHelp: String { "Al arrastrar un borde para redimensionar una miniatura, las demás toman el mismo tamaño; la posición no cambia" }
     var appearanceHeader: String { "Aspecto" }
     var opacity: String { "Opacidad" }
     var showTitle: String { "Mostrar nombre del personaje" }

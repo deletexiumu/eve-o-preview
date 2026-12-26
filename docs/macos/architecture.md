@@ -319,6 +319,7 @@ public struct ThumbnailSettings: Sendable, Equatable, Codable {
     public var zoomAnchor: ZoomAnchor       // nw
     public var snapEnabled: Bool            // true
     public var lockAspectRatio: Bool        // false
+    public var syncResize: Bool             // false；同步缩放，见 7.3 节（1.11 新增）
 }
 public enum ZoomAnchor: String, Sendable, Codable, CaseIterable { case nw, n, ne, w, center, e, sw, s, se }
 public struct OverlaySettings: Sendable, Equatable, Codable {
@@ -492,8 +493,9 @@ public enum CycleEngine {
 `LayoutResolver.frame` 的规则：
 
 1. 角色在 `profile.layouts` 里有记录：用记录的位置；宽高为 `nil` 时用 `defaultSize`；尺寸经 `clampSize`；`isAutoPlaced = false`。
-2. 角色没有记录：在主屏 `visibleFrame` 内从左上角起向下排，边距 16 点，间距 8 点。排满换下一列，跳过与 `occupied` 相交的格子，`isAutoPlaced = true`。规划器把自动分配的位置放进 `layoutsToPersist`，以后位置固定。
+2. 角色没有记录：在主屏 `visibleFrame` 内从左上角起向下排，边距 16 点，间距 8 点。排满换下一列，跳过与 `occupied` 相交的格子，`isAutoPlaced = true`。规划器把自动分配的位置放进 `layoutsToPersist`，以后位置固定。沿用了别的窗口的尺寸时宽高一起存下。
 3. 登录或未知的客户端：`loginPosition` 加 `(24 × loginIndex, 24 × loginIndex)`，尺寸用 `defaultSize`，不持久化。`loginIndex` 是该客户端在这类客户端里按 PID 升序的序号。
+   第 2、3 条里的新窗口优先沿用当前窗口已调好的尺寸（`Profile.newThumbnailSize(clients:)`，1.11 新增）：在线角色有布局记录时只看它们，否则看全部记录；取单独调过的尺寸里最多的一种，一样多时取角色名靠前的；都没调过时才用 `defaultSize`。
 4. 结果都经过 `clampToScreens(_, screens, minimumVisible: 32)`：缩略图在任何屏幕上的可见部分不足 32 点时，把它移回最近的屏幕内。显示器拔掉后缩略图不会留在屏幕外。
 
 `SnapEngine` 的规则：
@@ -957,7 +959,7 @@ v1.1 起启动顺序加入日志初始化、会话标记、状态文件与更新
 | `pollTick()` | 轮询定时器；取候选窗口，经 `ClientWindowSelector` 和 `ClientRegistry.update` 得到差异 |
 | `handle(_: WorkspaceEvent)` | `WorkspaceObserver` |
 | `configDidChange()` | `ConfigController`；配置方案或热键变了就重建 `HotkeyPlan` 并 `replaceAll` |
-| `thumbnailClicked`、`thumbnailMinimizeRequested`、`hoverChanged`、`dragBegan`、`dragEnded(frame:)` | 缩略图面板 |
+| `thumbnailClicked`、`thumbnailMinimizeRequested`、`hoverChanged`、`dragBegan`、`dragMoved(frame:)`、`dragEnded(frame:)` | 缩略图面板 |
 | `hotkeyFired(id:)` | `HotkeyRegistrar` |
 | `captureStateChanged`、`frameArrived` | `CaptureService`；`frameArrived` 直接转给对应面板，不触发重算 |
 | `combatEventsArrived(_:)` | `CombatLogMonitor`；按规则写 `session.combatAlerts`（反馈文档 7.7 节） |
@@ -968,7 +970,7 @@ v1.1 起启动顺序加入日志初始化、会话标记、状态文件与更新
 | `languageSettingDidChange(old:new:)` | `general.language` 变化后切换界面语言（反馈文档 5.4 节） |
 
 协调器在前台从客户端或本应用变成其他应用的那一刻，把 `session.lastEVEContextAt` 设为当前时刻（在 `refreshFrontmost()` 里检测这次转变），隐藏延迟从那一刻算起。前台仍是客户端或本应用时也持续更新它。2026-11-20 按审查意见改为在转变时记录，原做法会让实际延迟缩短最多一个轮询周期。
-`dragEnded(frame:)` 把最终 frame 写进当前配置方案的 `layouts[角色名]`；登录客户端的拖动结果写进 `loginPosition`（按 `loginIndex` 扣掉层叠偏移）。尺寸与 `defaultSize` 相同时 `width`、`height` 写 `nil`。
+`dragEnded(frame:)` 把最终 frame 写进当前配置方案的 `layouts[角色名]`；登录客户端的拖动结果写进 `loginPosition`（按 `loginIndex` 扣掉层叠偏移）。尺寸与 `defaultSize` 相同时 `width`、`height` 写 `nil`。打开了同步缩放且这次改了尺寸时，其他角色（包括不在线的）的 `width`、`height` 也写成一样。
 
 ### 7.3 缩略图面板
 
@@ -993,6 +995,8 @@ v1.1 起启动顺序加入日志初始化、会话标记、状态文件与更新
 `ThumbnailWindowManager` 按 `ThumbnailPlan.presentations` 的差异建、改、删 `ThumbnailPanelController`。客户端变成活动时把它的面板 `orderFront`，重叠的缩略图里最近活动的在最上面。
 `ThumbnailInteraction` 实现 4.5 节的手势：拖动中每次鼠标事件调 `SnapEngine`，直接改面板的 frame；目标 `SnapTargets` 在拖动开始时取一次。
 
+同步缩放（`thumbnail.syncResize`，1.11 新增，默认关闭；macOS 在 `AppCoordinator+SyncResize.swift`，Windows 在 `coordinator/sync_resize.rs`）：缩放一个角色缩略图时，协调器用改过尺寸的配置方案副本调 `ThumbnailPlanner.baseFrames`，把其他可见缩略图直接移到算出的 frame，不改配置、不重新规划，捕获流也不重建。跟着动的窗口加进 `session.interactingWindows`，拖动中的重算不会把它们改回去；拖动结束、取消或被拖的缩略图隐藏后，下一次重算放开它们。只移动不缩放时不影响其他缩略图。右键「恢复默认尺寸」在打开同步缩放时对全部角色生效。
+
 ### 7.4 菜单栏与设置窗口
 
 v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新、更新已就绪或上次运行意外退出时，图标上出现圆点，菜单顶部多出对应的一项；「通用」页新增「更新」「诊断」两组（v1.1 设计第 11 节）。
@@ -1005,7 +1009,7 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 | 页 | 内容 |
 | --- | --- |
 | 客户端 | 在线客户端与配置里出现过的角色；每行有显示缩略图开关、高亮颜色；拖动行首手柄或用右键菜单调整角色顺序，调整过后可「恢复按名称排序」；「全部隐藏」开关 |
-| 预览与布局 | 默认尺寸、最小与最大尺寸、「统一全部缩略图尺寸」按钮（清掉各角色的尺寸记录）、透明度、悬停放大（倍数、锚点）、标题（开关、字号、颜色）、边框（开关、颜色、粗细）、高亮（开关、颜色、粗细）、置顶、隐藏活动客户端、离开 EVE 时隐藏及延迟、吸附、锁定宽高比、锁定布局、帧率、标题栏裁剪高度、登录缩略图位置 |
+| 预览与布局 | 默认尺寸、最小与最大尺寸、「统一全部缩略图尺寸」按钮（清掉各角色的尺寸记录）、同步缩放、透明度、悬停放大（倍数、锚点）、标题（开关、字号、颜色）、边框（开关、颜色、粗细）、高亮（开关、颜色、粗细）、置顶、隐藏活动客户端、离开 EVE 时隐藏及延迟、吸附、锁定宽高比、锁定布局、帧率、标题栏裁剪高度、登录缩略图位置 |
 | 切换与热键 | 热键的默认作用范围；循环组列表（新建、改名、删除）；成员顺序（从在线角色添加、上下移动、删除）；前进与后退热键；每角色直达热键；通用热键（全部隐藏、全部最小化、登录客户端循环）；每条热键的作用范围；`HotkeyIssue` 与注册失败的提示 |
 | 提醒 | 战斗提醒的开关、状态、日志目录、闪烁的颜色、时长与样式、未命中是否提醒、最小伤害、「测试闪烁」按钮（反馈文档 7.11 节） |
 | 配置方案 | 列表、切换、新建、克隆、改名、删除；「在访达中显示配置文件」 |

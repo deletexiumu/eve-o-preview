@@ -73,6 +73,8 @@ struct SettingsStringsZH: SettingsStrings {
     func unifySizesHelpActive(_ name: String) -> String { "让全部缩略图都用活动客户端 \(name)（高亮的那个）的尺寸，或都改回上面的默认尺寸；位置不变" }
     var unifySizesToActive: String { "按活动客户端" }
     var unifySizesToDefault: String { "按默认尺寸" }
+    var syncResize: String { "同步缩放全部缩略图" }
+    var syncResizeHelp: String { "拖动边缘缩放一个缩略图时，其他缩略图同时变成同样大小；位置不变" }
     var appearanceHeader: String { "外观" }
     var opacity: String { "透明度" }
     var showTitle: String { "显示角色名" }

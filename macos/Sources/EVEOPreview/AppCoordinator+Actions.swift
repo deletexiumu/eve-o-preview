@@ -113,11 +113,15 @@ extension AppCoordinator {
         }
     }
 
-    /// 清掉角色的尺寸记录，恢复默认尺寸，位置不变。
+    /// 清掉角色的尺寸记录，恢复默认尺寸，位置不变。打开了同步缩放时全部缩略图一起恢复，大小保持一致。
     func resetSize(_ name: String) {
         config.updateActiveProfile { profile in
-            profile.layouts[name]?.width = nil
-            profile.layouts[name]?.height = nil
+            if profile.thumbnail.syncResize {
+                profile.setAllThumbnailSizes(width: nil, height: nil)
+            } else {
+                profile.layouts[name]?.width = nil
+                profile.layouts[name]?.height = nil
+            }
         }
     }
 
@@ -193,18 +197,16 @@ extension AppCoordinator: ThumbnailPanelDelegate {
     /// 角色写 `layouts[角色名]`，尺寸与默认尺寸相同时宽高写 nil；
     /// 登录与未知客户端写 `loginPosition`，扣掉层叠偏移。
     func dragEnded(_ id: WindowID, frame: ScreenRect) {
+        // 先和拖动前的基准 frame 比较：打开了同步缩放时，改了尺寸才带上其他角色，只移动不影响它们的大小。
+        // 拖动中途换过配置方案的（已不在交互中）也不带，免得把按旧方案拖出的大小写给新方案的全部角色。
+        let syncSizes = profile.thumbnail.syncResize && session.interactingWindows.contains(id)
+            && isResized(id, frame: frame)
         session.interactingWindows.remove(id)
         defer { setNeedsReplan() }
         guard let client = registry.client(withID: id) else { return }
-        let defaultSize = profile.thumbnail.defaultSize
-        // 尺寸与默认尺寸相差不到半点时视为默认，写 nil，以后改默认尺寸时这个缩略图跟着变。
-        let isDefaultSize = abs(frame.width - defaultSize.width) < 0.5 && abs(frame.height - defaultSize.height) < 0.5
         if let name = client.characterName {
-            config.updateActiveProfile { profile in
-                profile.layouts[name] = ThumbnailLayout(x: frame.x, y: frame.y,
-                                                        width: isDefaultSize ? nil : frame.width,
-                                                        height: isDefaultSize ? nil : frame.height)
-            }
+            let layout = draggedLayout(frame)
+            config.updateActiveProfile { $0.setThumbnailLayout(layout, for: name, syncSizes: syncSizes) }
         } else {
             let offset = LayoutResolver.loginCascadeOffset * Double(loginIndex(of: client))
             config.updateActiveProfile { $0.loginPosition = ScreenPoint(x: frame.x - offset, y: frame.y - offset) }
