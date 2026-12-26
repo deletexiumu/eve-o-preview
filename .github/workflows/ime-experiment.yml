@@ -51,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ime2-${{ matrix.id }}
+          name: ime3-${{ matrix.id }}
           path: |
             experiments/ime/log.txt
             experiments/ime/out/
