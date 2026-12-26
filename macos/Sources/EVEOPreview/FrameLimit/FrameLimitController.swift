@@ -88,7 +88,7 @@ final class FrameLimitController {
     /// 平台服务。
     @ObservationIgnored let services: FrameLimitServices
     /// 某个窗口的捕获流累计交出的画面数。
-    @ObservationIgnored let completedFrames: (WindowID) -> Int?
+    @ObservationIgnored let renderedFrames: (WindowID) -> Int?
     /// 是否在限帧或采样变了：协调器据此声明或结束后台活动。
     @ObservationIgnored var onActivityChange: (() -> Void)?
     /// 捕获帧率的要求变了：协调器据此重算。
@@ -124,9 +124,9 @@ final class FrameLimitController {
     @ObservationIgnored let log = AppLog.logger("FrameLimit")
 
     /// 用平台服务与读画面数的函数建总控，不立即做事。
-    init(services: FrameLimitServices, completedFrames: @escaping (WindowID) -> Int?) {
+    init(services: FrameLimitServices, renderedFrames: @escaping (WindowID) -> Int?) {
         self.services = services
-        self.completedFrames = completedFrames
+        self.renderedFrames = renderedFrames
         services.pacer.onFailure = { [weak self] in self?.pacerFailed() }
     }
 
@@ -329,7 +329,7 @@ final class FrameLimitController {
         let now = now
         for client in context.clients {
             let pid = client.pid
-            guard let run = runs[pid], client.isMinimized != true, let frames = completedFrames(client.id) else {
+            guard let run = runs[pid], client.isMinimized != true, let frames = renderedFrames(client.id) else {
                 calibrations[pid] = nil
                 continue
             }
@@ -356,7 +356,7 @@ final class FrameLimitController {
     /// 受限客户端的帧率是否都已校准好；测不到帧数的客户端不等。
     var isConverged: Bool {
         context.clients.allSatisfy { client in
-            guard runs[client.pid] != nil, completedFrames(client.id) != nil else { return true }
+            guard runs[client.pid] != nil, renderedFrames(client.id) != nil else { return true }
             return estimators[client.pid]?.isConverged == true
         }
     }
@@ -366,9 +366,12 @@ final class FrameLimitController {
 
     // MARK: - 捕获帧率
 
+    /// 是否要数客户端真正画出的帧数：页面可见，或正在限帧（要校准）。
+    var needsFrameCounts: Bool { monitorTask != nil || !runs.isEmpty }
+
     /// 按需要提高捕获帧率：页面可见时要显示真实帧数，校准期间要数得到目标帧数。
     func adjust(_ captures: [WindowID: CaptureSpec]) -> [WindowID: CaptureSpec] {
-        guard monitorTask != nil || !runs.isEmpty else {
+        guard needsFrameCounts else {
             captureRates = [:]
             return captures
         }

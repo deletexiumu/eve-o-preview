@@ -88,8 +88,11 @@ final class FakeCaptureService: CaptureService {
         log.info("演示模式收到唤醒，会话保持不变")
     }
 
+    /// 演示模式每帧都是新画的，不需要比较内容，开关只为满足协议。
+    var countsRenderedFrames = false
+
     /// 假客户端的画面数就是自己画过的帧数。
-    func completedFrames(for window: WindowID) -> Int? {
+    func renderedFrames(for window: WindowID) -> Int? {
         sessions[window]?.frameIndex
     }
 

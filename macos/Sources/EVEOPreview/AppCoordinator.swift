@@ -124,7 +124,7 @@ final class AppCoordinator {
         chat = ChatFeatureController(services: services, state: state, isFakeMode: isFakeMode)
         let capture = services.capture
         frameLimit = FrameLimitController(services: services.frameLimit,
-                                          completedFrames: { capture.completedFrames(for: $0) })
+                                          renderedFrames: { capture.renderedFrames(for: $0) })
     }
 
     /// 当前配置方案。
@@ -400,6 +400,7 @@ final class AppCoordinator {
         let visibleIDs = Set(plan.presentations.lazy.filter(\.isVisible).map(\.id))
         session.interactingWindows.formIntersection(visibleIDs)
         windowManager.apply(plan.presentations, interacting: session.interactingWindows)
+        services.capture.countsRenderedFrames = frameLimit.needsFrameCounts
         services.capture.reconcile(frameLimit.adjust(plan.captures), liveWindows: Set(registry.clients.map(\.id)))
         // 浮窗在缩略图之后规划（docs/macos/design-intel-translate.md 9.3 节）；两份规划的唤醒时刻取较早的一个。
         let overlayWake = replanOverlays()

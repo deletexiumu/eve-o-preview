@@ -5,6 +5,7 @@
 //   pace test                      对两个自己起的 `yes` 子进程限速，核对 CPU 占比，再核对放行后恢复。不碰 EVE。
 //   pace hold <pid> <毫秒> <秒数>   对指定进程限速若干秒。用来测试探针被强制结束或挂起时，对方能否恢复运行。
 //   pace load [秒数]               每秒打印全部 EVE 客户端的 CPU、GPU 与内存。只读，不限速。
+//   pace frames [秒数]             捕获全部 EVE 客户端，每秒打印收到的帧数与内容有变化的帧数。只读，不限速，不存画面。
 
 import Darwin
 import EVEOPreviewCore
@@ -19,6 +20,7 @@ import Foundation
         switch arguments.first {
         case "test": return await test()
         case "hold": return await hold(rest)
+        case "frames": return await frames(seconds: rest.first.flatMap(Int.init) ?? 5)
         case "load": return await load(seconds: rest.first.flatMap(Int.init) ?? 5)
         default: return Probe.usage()
         }
@@ -132,6 +134,42 @@ import Foundation
             }
             try? await Task.sleep(for: .seconds(1))
         }
+        return 0
+    }
+
+    /// 每秒打印全部客户端收到的帧数、内容有变化的帧数与占用，用来核对数出来的帧数是否可信。
+    private static func frames(seconds: Int) async -> Int32 {
+        let clients = ClientWindowSelector.mainWindows(from: await Probe.windows.candidateWindows())
+        guard !clients.isEmpty else {
+            print("没有 EVE 客户端")
+            return 1
+        }
+        let service = SCKCaptureService()
+        service.countsRenderedFrames = true
+        // 与缩略图相近的尺寸；帧率用本页可见时的 60。
+        let specs = clients.reduce(into: [WindowID: CaptureSpec]()) { result, window in
+            result[window.windowID] = CaptureProbe.makeSpec(window: window, scale: 2, args: ["--width", "640", "--fps", "60"])
+        }
+        service.reconcile(specs, liveWindows: Set(specs.keys))
+        let sampler = ProcessLoadSampler()
+        var meter = LoadMeter()
+        var previous: [WindowID: CaptureStatistics] = [:]
+        for second in 0...max(seconds, 1) {
+            let load = meter.sample(counters: await sampler.counters(for: clients.map(\.pid)), frames: [:],
+                                    now: ProcessInfo.processInfo.systemUptime)
+            let front = Probe.workspace.frontmost(among: clients.map(\.pid))
+            for client in clients {
+                let stats = service.statistics(for: client.windowID) ?? CaptureStatistics()
+                let last = previous[client.windowID] ?? CaptureStatistics()
+                previous[client.windowID] = stats
+                guard second > 0, let sample = load[client.pid] else { continue }
+                print(String(format: "第 %d 秒 PID %d%@  收到 %d  有变化 %d  CPU %.1f%%  GPU %.1f%%", second, client.pid,
+                             front == .client(pid: client.pid) ? "（前台）" : "", stats.complete - last.complete, stats.changed - last.changed,
+                             sample.cpu, sample.gpu ?? -1))
+            }
+            try? await Task.sleep(for: .seconds(1))
+        }
+        await service.stopAll()
         return 0
     }
 }

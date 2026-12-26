@@ -22,7 +22,7 @@
 //   intel [目录]                           预警解析的统计（WP-B，IntelProbe.swift）
 //   translate [--provider …] [--model …] [--base-url …] [--target …]
 //                                          向模型服务发一次测试请求（WP-C，TranslateProbe.swift；会产生费用）
-//   pace test | hold <pid> <毫秒> <秒数> | load [秒数]
+//   pace test | hold <pid> <毫秒> <秒数> | load [秒数] | frames [秒数]
 //                                          限帧器与负载读取（docs/design-fps-limit.md，PaceProbe.swift）
 // 「手段」用逗号分隔：appkit、ax、private，例如 --only appkit,ax。
 
@@ -74,6 +74,7 @@ import EVEOPreviewPlatform
               | staticdata | chatlog [目录] [--follow 秒数] | intel [目录]
               | translate [--provider 编号] [--model 模型] [--base-url 地址] [--target 语言]
               | pace test | pace hold <pid> <毫秒> <秒数> | pace load [秒数]
+              | pace frames [秒数]
         """)
         return 2
     }

@@ -41,6 +41,11 @@ import os
     /// 是否启用看门狗。
     var watchdogEnabled: Bool
 
+    /// 是否数内容有变化的帧，见 `CaptureStatistics.changed`。流重建后沿用。
+    var countsChanges = false {
+        didSet { handler?.setCountsChanges(countsChanges) }
+    }
+
     /// SCWindow 的缓存，由服务共用。
     private let cache: ShareableContentCache
     /// 当前的流与处理器；没有流时都为 nil。
@@ -207,6 +212,7 @@ import os
                 }
             })
         weakHandler = handler
+        handler.setCountsChanges(countsChanges)
         return handler
     }
 
