@@ -16,6 +16,7 @@
 | I2e | macOS：位置是零矩形时，微信输入法与苹果的日语输入法用主屏左下角；苹果的简体拼音、注音、韩语输入法用打字窗口所在显示器的左下角。落点见第 5 节的表 | 同上，两台显示器 |
 | I2f | macOS：EVE 把 `ApplePressAndHoldEnabled` 设为 NO，按住字母键应不弹出重音字母选择框 | 反汇编 `_trinity_metal.so`；系统文本框里这一项打开时弹出，关闭时不弹出 |
 | I2g | macOS：在返回值与 EVE 相同的测试窗口里，苹果的韩语 2-Set 把「한」拆成「ㅎ」「ㅏ」「ㄴ」，汉字候选框也不出现。改为正常返回选区、组字区与文字后恢复正常。两种窗口都返回零矩形和空的 `validAttributesForMarkedText`，所以原因不是这两项；`selectedRange`、`markedRange`、`hasMarkedText`、`attributedSubstringForProposedRange` 里是哪一项，没有逐个区分 | 同上，没有在真实客户端里测过 |
+| I2h | macOS 真实客户端（2026-12-26，客户端在副屏）：微信输入法、苹果的简体拼音、日语、注音都跟到单击的位置，不挡输入行；屏幕底部翻到上方时，微信输入法的候选框离拼音约 48 点。韩语 2-Set 与 I2g 一样把「한」拆成三个字母，EVE 里无法正常输入韩文。微信输入法与简体拼音展开候选框时，先朝左下角滑约 0.17～0.25 秒再回来；简体拼音个别按键在左下角闪约 10 毫秒 | 实测，用探针运行同一份代码。没有测主屏上的客户端与韩语汉字候选框 |
 | I2a | EVE 自己在光标处画正在输入的拼音，候选框要让出这一行 | 真实客户端的截图 |
 | I3 | Windows：EVE 吞掉 `WM_IME_SETCONTEXT`，TSF 桥接层以为游戏自己画候选框，所以不显示。向 EVE 的默认 IME 窗口补发 `WM_IME_SETCONTEXT(1, 0x0F)`（`ISC_SHOWUIALLCANDIDATEWINDOW`，全部候选窗口）后会显示 | 2026-11-28 的脚本与日志，已日常使用一个月 |
 | I4 | Windows：EVE 不建系统光标，也不调 `ImmSetCompositionWindow`、`ImmSetCandidateWindow` | 同上 |
