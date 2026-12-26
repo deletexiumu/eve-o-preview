@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 同步缩放的用例：拖动中其他缩略图跟随、松手一起保存、取消时恢复，以及关闭时互不影响。
+// 夹具里的三个在线角色都用默认尺寸 384×216，拖的总是 Alpha（窗口 1）；
+// 拖动后的目标尺寸统一用 480×270，与默认尺寸同为 16:9，在尺寸上下限以内。
+// 配置方案、客户端列表在拖动中途变化的情形也在这里，因为手势本身不知道这些变化，只有协调器能处理。
 
 use eveo_core::geometry::{ScreenInfo, ScreenRect};
 use eveo_core::model::{AppConfig, ThumbnailLayout, WindowId};
@@ -49,6 +52,7 @@ fn moved(effects: &[Effect]) -> Vec<(u64, ScreenRect)> {
     moves
 }
 
+/// 与应用层的顺序相同：超过阈值时先送 DragBegan，随后每次移动送一个 DragMoved。
 /// 开始拖动 Alpha，再拖到 `frame`，返回拖动中的效果。
 fn drag(coordinator: &mut Coordinator, frame: ScreenRect) -> Vec<Effect> {
     coordinator.handle(Event::DragBegan(WindowId(1)), 2.0);
@@ -160,6 +164,7 @@ fn cancelled_drag_releases_others() {
         Event::DragCancelled(WindowId(1)),
         Event::Tray(TrayAction::ToggleHideAll),
     ] {
+        // 两种结束方式各从头走一遍。
         let mut coordinator = started(sync_config(), three_characters());
         let before = frames(&coordinator);
         drag(&mut coordinator, ScreenRect::new(16.0, 16.0, 480.0, 270.0));
@@ -174,6 +179,78 @@ fn cancelled_drag_releases_others() {
         assert!(restored);
         assert!(changed_config(&effects).is_none());
     }
+}
+
+#[test]
+/// 拖动中换了配置方案：跟随的窗口放开，松手时不改新方案里其他角色的大小。
+fn switching_profile_mid_drag_does_not_sync_new_profile() {
+    let mut config = sync_config();
+    // 第二个方案同样打开了同步缩放，但 Bravo 单独调过大小。
+    // 两个方案的位置相同，只看尺寸有没有被改。
+    let mut second = config.profiles[0].clone();
+    second.id = "P2".to_owned();
+    second.name = "Second".to_owned();
+    let bravo = second.layouts.get_mut("Bravo").unwrap();
+    (bravo.width, bravo.height) = (Some(300.0), Some(200.0));
+    config.profiles.push(second);
+    let mut coordinator = started(config, three_characters());
+    let target = ScreenRect::new(16.0, 16.0, 480.0, 270.0);
+    drag(&mut coordinator, target);
+    coordinator.handle(Event::Tray(TrayAction::SwitchProfile("P2".to_owned())), 2.5);
+    assert!(coordinator.session().interacting_windows.is_empty());
+    // 之后的拖动事件不再带动其他缩略图。
+    let effects = coordinator.handle(
+        Event::DragMoved {
+            id: WindowId(1),
+            frame: target,
+        },
+        2.6,
+    );
+    assert!(moved(&effects).is_empty());
+    coordinator.handle(
+        Event::DragEnded {
+            id: WindowId(1),
+            frame: target,
+        },
+        3.0,
+    );
+    // 新方案里 Bravo 单独调过的大小还在；旧方案也没有写入没松手的尺寸。
+    assert_eq!(coordinator.profile().layouts["Bravo"].width, Some(300.0));
+    assert_eq!(coordinator.config().profiles[0].layouts["Bravo"].width, None);
+}
+
+#[test]
+/// 拖动中有客户端退出、又有新客户端出现：下一次移动时新窗口也跟上，松手后没有窗口留在交互中。
+fn clients_may_come_and_go_mid_drag() {
+    let mut coordinator = started(sync_config(), three_characters());
+    let target = ScreenRect::new(16.0, 16.0, 480.0, 270.0);
+    drag(&mut coordinator, target);
+    // Charlie 退出，登录界面（窗口 4）出现。
+    let windows = vec![
+        window(1, 101, "EVE - Alpha"),
+        window(2, 102, "EVE - Bravo"),
+        window(4, 104, "EVE"),
+    ];
+    coordinator.handle(Event::WindowsPolled(windows), 2.2);
+    let effects = coordinator.handle(
+        Event::DragMoved {
+            id: WindowId(1),
+            frame: target,
+        },
+        2.3,
+    );
+    let ids: Vec<u64> = moved(&effects).iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, [2, 4]);
+    coordinator.handle(
+        Event::DragEnded {
+            id: WindowId(1),
+            frame: target,
+        },
+        3.0,
+    );
+    assert!(coordinator.session().interacting_windows.is_empty());
+    // 新出现的登录界面与其他缩略图一样大。
+    assert!(frames(&coordinator).iter().all(|f| f.width == 480.0));
 }
 
 #[test]
@@ -224,6 +301,7 @@ fn reset_size_applies_to_all_when_synced() {
 #[test]
 /// 两块缩放不同的屏幕：同步的是逻辑尺寸。在 100% 屏上缩放，150% 屏上的缩略图按 1.5 倍的像素跟随。
 fn follows_logical_size_across_scales() {
+    // 右边一块 2880×1620 像素、150% 缩放的副屏。
     let mut screens = screens();
     screens.push(ScreenInfo {
         frame: ScreenRect::new(1920.0, 0.0, 2880.0, 1620.0),

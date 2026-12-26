@@ -68,7 +68,7 @@ impl Coordinator {
     pub(super) fn drag_ended(&mut self, id: WindowId, frame: ScreenRect) {
         // 先和拖动前的基准 frame 比较：要靠它判断这次是移动还是缩放。
         let resized = self.is_resized(id, frame);
-        self.session.interacting_windows.remove(&id);
+        let was_interacting = self.session.interacting_windows.remove(&id);
         self.needs_replan = true;
         let Some(client) = self.registry.client_with_id(id) else {
             return;
@@ -89,7 +89,8 @@ impl Coordinator {
                     }
                 };
                 // 打开了同步缩放时，改了尺寸才带上其他角色；只移动不影响它们的大小。
-                let sync = resized && self.profile().thumbnail.sync_resize;
+                // 拖动中途换过配置方案的（已不在交互中）也不带。
+                let sync = was_interacting && resized && self.profile().thumbnail.sync_resize;
                 self.update_profile(|profile| store_layout(profile, name, layout, sync));
             }
             None => {

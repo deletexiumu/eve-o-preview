@@ -320,6 +320,9 @@ impl Coordinator {
         if old.active_profile_id != self.config.active_profile_id {
             self.session.skipped_characters.clear();
             self.session.hovered_window = None;
+            // 拖动中换了方案（按热键或自动切换）：放开正在拖的与同步缩放跟随的窗口，按新方案摆放。
+            // 松手时据此不再同步尺寸，免得把按旧方案拖出的大小写给新方案的全部角色。
+            self.session.interacting_windows.clear();
         }
         self.rebuild_hotkeys(false);
         self.effects.push(Effect::ConfigChanged(self.config.clone()));

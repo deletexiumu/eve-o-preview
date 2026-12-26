@@ -22,7 +22,8 @@ use crate::event::Effect;
 /// 尺寸相差不到这么多时视为相同：判断一次拖动有没有改尺寸，以及改后的尺寸是不是默认尺寸。
 const SIZE_TOLERANCE: f64 = 0.5;
 
-/// 进行中的同步缩放。
+/// 进行中的同步缩放。只在拖动确实改过尺寸后才有；同一时间只有一个鼠标，所以最多一个。
+/// `followers` 单独记，是为了放开时不碰因别的原因处在交互中的窗口。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct SyncResize {
     /// 用户正在拖的缩略图。
@@ -96,9 +97,9 @@ impl Coordinator {
         client.character_name().map(str::to_owned)
     }
 
-    /// `frame` 与拖动前的基准 frame 相比有没有改尺寸。没有规划过（不应发生）时当作改了。
+    /// `frame` 与拖动前的基准 frame 相比有没有改尺寸。没有规划过（不应发生）时当作没改，不影响其他角色。
     pub(super) fn is_resized(&self, id: WindowId, frame: ScreenRect) -> bool {
-        self.base_frame(id).is_none_or(|start| {
+        self.base_frame(id).is_some_and(|start| {
             (start.width - frame.width).abs() >= SIZE_TOLERANCE
                 || (start.height - frame.height).abs() >= SIZE_TOLERANCE
         })
@@ -125,6 +126,7 @@ impl Coordinator {
     }
 }
 
+/// 拖动中的预览与松手后的保存都走这里，两者的结果才会一致。
 /// 写入一个角色的记录；`sync` 为真时其他角色（包括不在线的）的宽高也改成一样。
 pub(super) fn store_layout(profile: &mut Profile, name: String, layout: ThumbnailLayout, sync: bool) {
     if sync {

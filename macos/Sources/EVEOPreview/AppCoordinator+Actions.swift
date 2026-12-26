@@ -198,7 +198,9 @@ extension AppCoordinator: ThumbnailPanelDelegate {
     /// 登录与未知客户端写 `loginPosition`，扣掉层叠偏移。
     func dragEnded(_ id: WindowID, frame: ScreenRect) {
         // 先和拖动前的基准 frame 比较：打开了同步缩放时，改了尺寸才带上其他角色，只移动不影响它们的大小。
-        let syncSizes = profile.thumbnail.syncResize && isResized(id, frame: frame)
+        // 拖动中途换过配置方案的（已不在交互中）也不带，免得把按旧方案拖出的大小写给新方案的全部角色。
+        let syncSizes = profile.thumbnail.syncResize && session.interactingWindows.contains(id)
+            && isResized(id, frame: frame)
         session.interactingWindows.remove(id)
         defer { setNeedsReplan() }
         guard let client = registry.client(withID: id) else { return }

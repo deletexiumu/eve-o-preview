@@ -324,6 +324,8 @@ final class AppCoordinator {
         if old.activeProfileID != new.activeProfileID {
             session.skippedCharacters = []
             session.hoveredWindow = nil
+            // 拖动中换了方案：放开正在拖的与同步缩放跟随的窗口，按新方案摆放；松手时据此不再同步尺寸。
+            session.interactingWindows = []
         }
         languageSettingDidChange(old: old, new: new)
         combatSettingsDidChange(old: old, new: new)
