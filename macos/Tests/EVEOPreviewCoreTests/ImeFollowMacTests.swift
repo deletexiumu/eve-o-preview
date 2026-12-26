@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 候选框跟随里只有 macOS 用的两条规则（docs/design-ime-follow.md 第 5 节）：
-// 哪些窗口算落在主屏左下角，以及光标不动时怎么认出拖动。两端共用的规则见 SharedImeFollowFixtureTests.swift。
+// 哪些窗口算落在显示器左下角，以及光标不动时怎么认出拖动。两端共用的规则见 SharedImeFollowFixtureTests.swift。
 
 import Testing
 import EVEOPreviewCore
@@ -16,7 +16,7 @@ struct ImeFollowMacTests {
                    visibleFrame: ScreenRect(x: -1712, y: -53, width: 1712, height: 1040), scale: 2, isMain: false),
     ]
 
-    /// 左上角在 (x, y) 的 510×32 候选框是否算落在主屏左下角。
+    /// 左上角在 (x, y) 的 510×32 候选框是否算落在显示器左下角。
     private static func isFallback(_ x: Double, _ y: Double) -> Bool {
         ImePlacement.isFallback(ScreenRect(x: x, y: y, width: 510, height: 32), screens: screens)
     }
@@ -31,6 +31,14 @@ struct ImeFollowMacTests {
         // 下边超出屏幕、上边还接着屏幕底边。
         #expect(Self.isFallback(0, 1117))
         #expect(!Self.isFallback(0, 1118))
+    }
+
+    /// 苹果的简体拼音把候选框放在打字窗口所在显示器的左下角，实测副屏上是 (-1712, 959)，尺寸 397×28。
+    @Test func secondDisplayFallback() {
+        #expect(ImePlacement.isFallback(ScreenRect(x: -1712, y: 959, width: 397, height: 28), screens: Self.screens))
+        // 副屏里不在左下角的位置不算。
+        #expect(!Self.isFallback(-1671, 955))
+        #expect(!Self.isFallback(-1712, 890))
     }
 
     /// 应用给出了正确位置的候选框、左侧副屏里的窗口、还没有尺寸的窗口都不算。

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 候选框摆在锚点旁边的哪里、允许摆放的范围取多大（docs/design-ime-follow.md 3.3 节），
-// 以及哪些窗口算「落在主屏左下角」的候选框（第 5 节，macOS 独有）。
+// 以及哪些窗口算「落在显示器左下角」的候选框（第 5 节，macOS 独有）。
 // 前两项与 windows/crates/eveo-core/src/ime_follow/mod.rs 对应，共用用例在 shared/fixtures/ime-follow。
 // 坐标是全局屏幕坐标（左上原点、y 向下）；返回小数，取整由平台层做。
 
@@ -19,9 +19,9 @@ public enum ImePlacement {
     static let gapAbove: Double = 65
     /// 窗口盖满显示器的判定误差。
     static let coverTolerance: Double = 1
-    /// 算作「落在主屏左下角」的最大左边距。
+    /// 算作「落在显示器左下角」的最大左边距。
     static let fallbackLeft: Double = 40
-    /// 算作「落在主屏左下角」的最大下边距。
+    /// 算作「落在显示器左下角」的最大下边距。
     static let fallbackBottom: Double = 60
 
     /// 候选框的左上角。默认放在锚点下方，放不下时翻到上方；最后夹进 `area`。
@@ -49,16 +49,20 @@ public enum ImePlacement {
         return covers ? frame : screen.visibleFrame
     }
 
-    /// 输入法的窗口是否落在主屏左下角。应用不提供输入位置时，输入法把候选框放在这里，只有这样的窗口才移动。
+    /// 输入法的窗口是否落在某个显示器的左下角。应用不提供输入位置时，输入法把候选框放在这里，只有这样的窗口才移动。
     ///
+    /// 微信输入法与苹果的日语输入法固定用主屏；苹果的简体拼音、注音、韩语输入法用打字窗口所在的显示器
+    /// （2026-12-26 在 macOS 27.0.1 上实测），所以每个显示器都要比对。
     /// 下边超出屏幕、但仍与屏幕底边相接的窗口也算：不是每个输入法都会把候选框拉回屏幕内。
     /// 尺寸是空的窗口还没有摆好，不算。
     public static func isFallback(_ rect: ScreenRect, screens: [ScreenInfo]) -> Bool {
-        guard !rect.isEmpty, let main = screens.mainScreen?.frame else { return false }
-        let left = rect.minX - main.minX
-        let bottom = main.maxY - rect.maxY
-        // 左边留 1 点误差；再往左就是左侧副屏里的窗口了。
-        return left >= -1 && left <= fallbackLeft && bottom >= -rect.height && bottom <= fallbackBottom
+        guard !rect.isEmpty else { return false }
+        return screens.contains { screen in
+            let left = rect.minX - screen.frame.minX
+            let bottom = screen.frame.maxY - rect.maxY
+            // 左边留 1 点误差；再往左就是左侧另一个显示器里的窗口了。
+            return left >= -1 && left <= fallbackLeft && bottom >= -rect.height && bottom <= fallbackBottom
+        }
     }
 
     /// 夹到 [low, high]；范围比候选框还小（high < low）时取 low，保证左上角可见。

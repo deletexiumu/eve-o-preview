@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 输入法候选框跟随（docs/design-ime-follow.md 第 5 节）的主线程部分：启停、单击的监听、输入法进程的核对。
-// EVE 不告诉输入法光标在哪里，输入法只好把候选框放在主屏左下角；本功能把它移到最后一次单击的位置旁边。
+// EVE 不告诉输入法光标在哪里，输入法只好把候选框放在显示器左下角；本功能把它移到最后一次单击的位置旁边。
 //
 // 单击用 `NSEvent.addGlobalMonitorForEvents` 监听。它是旁路监听：系统把事件的副本交给本应用，
 // 不拖慢鼠标，也改不了事件；发给本应用自己窗口（缩略图、浮窗、设置）的事件收不到。
@@ -130,12 +130,23 @@ struct ImeFollowState: Sendable {
 
     /// 正在运行的输入法。系统要求输入法的 bundle id 含 `.inputmethod.`。
     ///
-    /// 不看「当前输入源」：后台应用读到的不可靠。输入法附带的扩展（如访达扩展）没有候选框，排除。
+    /// 不看「当前输入源」：后台应用读到的不可靠。
     private static func runningInputMethods() -> [ImeCandidateMover.InputMethod] {
         NSWorkspace.shared.runningApplications.compactMap { app in
-            guard let id = app.bundleIdentifier, id.contains(".inputmethod."),
-                  app.bundleURL?.pathExtension != "appex", app.processIdentifier > 0 else { return nil }
+            guard let id = app.bundleIdentifier, id.contains(".inputmethod."), app.processIdentifier > 0,
+                  showsCandidates(app.bundleURL) else { return nil }
             return ImeCandidateMover.InputMethod(pid: app.processIdentifier, bundleIdentifier: id)
         }
+    }
+
+    /// 这个程序包会不会显示候选框。第三方输入法通常是 `.app`，一律算会。
+    ///
+    /// 系统自带的拼音、注音、日语、韩语输入法是 `.appex` 扩展（2026-12-26 在 macOS 27.0.1 上实测），
+    /// 扩展点都是 `com.apple.textinputmethod-services`。输入法附带的其他扩展没有候选框，
+    /// 例如微信输入法的访达扩展，扩展点是 `com.apple.FinderSync`。
+    private static func showsCandidates(_ url: URL?) -> Bool {
+        guard let url, url.pathExtension == "appex" else { return true }
+        let info = Bundle(url: url)?.object(forInfoDictionaryKey: "NSExtension") as? [String: Any]
+        return info?["NSExtensionPointIdentifier"] as? String == "com.apple.textinputmethod-services"
     }
 }
