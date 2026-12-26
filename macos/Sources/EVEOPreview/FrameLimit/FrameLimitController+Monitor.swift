@@ -45,7 +45,7 @@ extension FrameLimitController {
         // 读取是异步的，期间可能离开了页面。
         guard monitorTask != nil, !Task.isCancelled else { return }
         var frames: [Int32: Int] = [:]
-        for client in context.clients { frames[client.pid] = renderedFrames(client.id) }
+        for client in context.clients { frames[client.pid] = frameCounts(client.id)?.rendered }
         let now = now
         let fresh = meter.sample(counters: counters, frames: frames, now: now)
         samples = fresh

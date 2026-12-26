@@ -82,26 +82,26 @@ struct PulseMathTests {
         return nil
     }
 
-    @Test("成本估高或估低时几个窗口内收敛", arguments: [3.5, 5, 6, 9, 14, 20])
+    @Test("成本估高或估低时几个窗口内收敛", arguments: [8, 15, 30, 45, 70])
     func converges(trueCost: Double) throws {
-        let result = try #require(converge(trueCost: trueCost, fps: 20))
+        let result = try #require(converge(trueCost: trueCost, fps: 10))
         #expect(abs(result.cost - trueCost) / trueCost < 0.12)
-        #expect(result.windows <= 4)
+        #expect(result.windows <= 5)
     }
 
     @Test("成本被误调到上限后，高目标帧数下也能降回来")
     func recoversFromUpperBound() throws {
         var estimator = FrameCostEstimator()
         // 画面静止：数到的帧数一直很少，成本涨到上限。
-        for _ in 0..<50 { estimator.observe(actual: 0.5, target: 40, captureFPS: 60, isAtFloor: false) }
+        for _ in 0..<50 { estimator.observe(actual: 0.5, target: 20, captureFPS: 60, isAtFloor: false) }
         #expect(estimator.cost == FrameCostEstimator.costRange.upperBound)
-        // 画面动起来后按真实成本 6 毫秒出帧，捕获流最多数到 60。
+        // 画面动起来后按真实成本 15 毫秒出帧，捕获流最多数到 60。
         for _ in 0..<20 {
-            let plan = try #require(PulseMath.plan(fps: 40, costMilliseconds: estimator.cost))
-            let actual = min(plan.runMilliseconds / PulseMath.periodMilliseconds * 1000 / 6, 60)
-            estimator.observe(actual: actual, target: 40, captureFPS: 60, isAtFloor: plan.isAtFloor)
+            let plan = try #require(PulseMath.plan(fps: 20, costMilliseconds: estimator.cost))
+            let actual = min(plan.runMilliseconds / PulseMath.periodMilliseconds * 1000 / 15, 60)
+            estimator.observe(actual: actual, target: 20, captureFPS: 60, isAtFloor: plan.isAtFloor)
         }
-        #expect(abs(estimator.cost - 6) / 6 < 0.12)
+        #expect(abs(estimator.cost - 15) / 15 < 0.12)
     }
 
     @Test("压在下限时算作收敛，成本不再往下调")
@@ -118,19 +118,17 @@ struct PulseMathTests {
         estimator.observe(actual: 10, target: 10, captureFPS: 60, isAtFloor: false)
         #expect(estimator.isConverged)
         estimator.observe(actual: 5, target: 10, captureFPS: 60, isAtFloor: false)
-        #expect(estimator.cost == 6)
+        #expect(estimator.cost == FrameCostEstimator.initialCost)
         estimator.observe(actual: 5, target: 10, captureFPS: 60, isAtFloor: false)
-        #expect(abs(estimator.cost - 7.5) < 0.0001)
+        #expect(abs(estimator.cost - FrameCostEstimator.initialCost * 1.25) < 0.0001)
     }
 
     @Test("画面静止、捕获流数不到目标帧数时不会一路调高")
     func unmeasurable() {
         var estimator = FrameCostEstimator()
-        // 没有新画面：忽略。
-        estimator.observe(actual: 0, target: 10, captureFPS: 60, isAtFloor: false)
-        // 目标 14 超过捕获帧率 15 的八成：偏低不可信。
-        estimator.observe(actual: 8, target: 14, captureFPS: 15, isAtFloor: false)
-        #expect(estimator.cost == 6)
+        // 目标 10 超过捕获帧率 15 的一半：偏低不可信。
+        estimator.observe(actual: 7, target: 10, captureFPS: 15, isAtFloor: false)
+        #expect(estimator.cost == FrameCostEstimator.initialCost)
         // 一直偏低也不会超过上限。
         for _ in 0..<50 { estimator.observe(actual: 0.5, target: 10, captureFPS: 60, isAtFloor: false) }
         #expect(estimator.cost == FrameCostEstimator.costRange.upperBound)
@@ -142,7 +140,80 @@ struct PulseMathTests {
         estimator.observe(actual: 10, target: 10, captureFPS: 60, isAtFloor: false)
         estimator.targetChanged()
         #expect(!estimator.isConverged)
-        #expect(estimator.cost == 6)
+        #expect(estimator.cost == FrameCostEstimator.initialCost)
+    }
+
+    @Test("几秒里一帧都没画完时调高，不当成没有数据")
+    func noFrames() {
+        var estimator = FrameCostEstimator()
+        #expect(!estimator.observe(actual: 0, target: 10, captureFPS: 60, isAtFloor: false))
+        #expect(estimator.cost == FrameCostEstimator.initialCost * 2)
+    }
+}
+
+/// 校准的过程：什么时候测、哪些测量可信。
+struct FrameCalibratorTests {
+    /// 每 0.5 秒推进一次。`rendered` 是每秒画出的帧数，`received` 是每秒收到的帧数。
+    private func run(_ calibrator: inout FrameCalibrator, from start: Double, seconds: Double, rendered: Double,
+                     received: Double = 60, holds: Int = 0) {
+        for step in 0...Int(seconds * 2) {
+            let elapsed = Double(step) / 2
+            // 起点错开，避免与上一次调用的累计值恰好相同。
+            let counts = FrameCounts(received: Int(received * elapsed), rendered: Int(rendered * elapsed))
+            calibrator.advance(FrameCalibrator.Reading(counts: counts, holds: holds, run: 1, captureFPS: 60),
+                               target: 10, isAtFloor: false, now: start + elapsed)
+        }
+    }
+
+    @Test("达标后提前结束本轮，一分钟后再测一轮")
+    func rounds() {
+        var calibrator = FrameCalibrator(now: 0)
+        #expect(calibrator.captureFPS(target: 10, now: 0) == 30)
+        #expect(calibrator.captureFPS(target: 30, now: 0) == 60)
+        run(&calibrator, from: 0, seconds: 3, rendered: 10)
+        #expect(calibrator.estimator.isConverged)
+        #expect(calibrator.captureFPS(target: 10, now: 3) == nil)
+        // 间隔期内不提高捕获帧率，到点后重新开始。
+        calibrator.advance(nil, target: 10, isAtFloor: false, now: 62)
+        #expect(!calibrator.isMeasuring(now: 62))
+        calibrator.advance(nil, target: 10, isAtFloor: false, now: 63)
+        #expect(calibrator.isMeasuring(now: 63))
+    }
+
+    @Test("一直不达标时，本轮到期也结束")
+    func roundExpires() {
+        var calibrator = FrameCalibrator(now: 0)
+        run(&calibrator, from: 0, seconds: 20, rendered: 1)
+        #expect(!calibrator.isMeasuring(now: 20))
+        #expect(calibrator.estimator.cost == FrameCostEstimator.costRange.upperBound)
+    }
+
+    @Test("流没有出帧时忽略；流在出帧而客户端没画完时调高")
+    func received() {
+        var stalled = FrameCalibrator(now: 0)
+        run(&stalled, from: 0, seconds: 9, rendered: 0, received: 0)
+        #expect(stalled.estimator.cost == FrameCostEstimator.initialCost)
+        var starved = FrameCalibrator(now: 0)
+        run(&starved, from: 0, seconds: 3, rendered: 0)
+        #expect(starved.estimator.cost == FrameCostEstimator.initialCost * 2)
+    }
+
+    @Test("中途放行过、运行时间或捕获帧率变了、计数重来的测量作废")
+    func dirtyWindows() {
+        let begun = FrameCalibrator.Reading(counts: FrameCounts(received: 100, rendered: 50), holds: 0, run: 1, captureFPS: 60)
+        var held = begun, longer = begun, slower = begun, restarted = begun, clean = begun
+        held.holds = 1
+        longer.run = 2
+        slower.captureFPS = 15
+        restarted.counts = FrameCounts(received: 5, rendered: 2)
+        clean.counts = FrameCounts(received: 280, rendered: 53)
+        for later in [held, longer, slower, restarted] { #expect(!later.continues(begun)) }
+        #expect(clean.continues(begun))
+        // 作废后重新起算，成本不变。
+        var calibrator = FrameCalibrator(now: 0)
+        calibrator.advance(begun, target: 10, isAtFloor: false, now: 0)
+        calibrator.advance(held, target: 10, isAtFloor: false, now: 3)
+        #expect(calibrator.estimator.cost == FrameCostEstimator.initialCost)
     }
 }
 

@@ -41,22 +41,6 @@ final class FrameLimitController {
         case failed
     }
 
-    /// 一段正在进行的校准测量。
-    private struct Calibration {
-        /// 开始时刻。
-        var startedAt: Double
-        /// 开始时捕获流累计的画面数。
-        var frames: Int
-        /// 开始时累计的临时放行次数；变了说明中途全速跑过，这一段作废。
-        var holds: Int
-        /// 每个周期运行多久；中途变了也作废。
-        var run: Double
-    }
-
-    /// 校准测量一段多久，单位秒。
-    static let calibrationSeconds = 3.0
-    /// 开始限帧或改目标后，最多多久内临时提高捕获帧率。
-    static let calibrationLimit = 15.0
     /// 续期与校准的间隔，单位秒。限帧器的租期是 2 秒，这里留足余量。
     static let tickInterval = 0.5
 
@@ -87,8 +71,8 @@ final class FrameLimitController {
 
     /// 平台服务。
     @ObservationIgnored let services: FrameLimitServices
-    /// 某个窗口的捕获流累计交出的画面数。
-    @ObservationIgnored let renderedFrames: (WindowID) -> Int?
+    /// 某个窗口的捕获流累计数到的帧数。
+    @ObservationIgnored let frameCounts: (WindowID) -> FrameCounts?
     /// 是否在限帧或采样变了：协调器据此声明或结束后台活动。
     @ObservationIgnored var onActivityChange: (() -> Void)?
     /// 捕获帧率的要求变了：协调器据此重算。
@@ -105,14 +89,10 @@ final class FrameLimitController {
     @ObservationIgnored private var grants: [Int32: Double] = [:]
     /// 见过的客户端，用来给新出现的补发一次「继续」。
     @ObservationIgnored private var known: Set<Int32> = []
-    /// 每个客户端的每帧成本。
-    @ObservationIgnored private var estimators: [Int32: FrameCostEstimator] = [:]
+    /// 每个客户端的校准。退出名单后仍保留，再次受限时沿用成本。
+    @ObservationIgnored private var calibrators: [Int32: FrameCalibrator] = [:]
     /// 每个受限客户端每周期运行多久。
     @ObservationIgnored private var runs: [Int32: Double] = [:]
-    /// 进行中的校准测量。
-    @ObservationIgnored private var calibrations: [Int32: Calibration] = [:]
-    /// 每个客户端临时提高捕获帧率的截止时刻。
-    @ObservationIgnored private var calibrateUntil: [Int32: Double] = [:]
     /// 上次规划交给捕获服务的帧率。
     @ObservationIgnored private var captureRates: [WindowID: Int] = [:]
     /// 守护进程不可用。用户重新拨开关或开始对比时清掉重试。
@@ -124,9 +104,9 @@ final class FrameLimitController {
     @ObservationIgnored let log = AppLog.logger("FrameLimit")
 
     /// 用平台服务与读画面数的函数建总控，不立即做事。
-    init(services: FrameLimitServices, renderedFrames: @escaping (WindowID) -> Int?) {
+    init(services: FrameLimitServices, frameCounts: @escaping (WindowID) -> FrameCounts?) {
         self.services = services
-        self.renderedFrames = renderedFrames
+        self.frameCounts = frameCounts
         services.pacer.onFailure = { [weak self] in self?.pacerFailed() }
     }
 
@@ -218,9 +198,10 @@ final class FrameLimitController {
         grants = grants.filter { $0.value > now }
         let wanted = isEnabled && !isFailed ? plannedRuns(now: now) : [:]
         if wanted != runs {
-            // 退出名单或运行时间变了的客户端，进行中的测量作废。
-            calibrations = calibrations.filter { wanted[$0.key] == $0.value.run }
+            let counted = needsFrameCounts
             runs = wanted
+            // 从不限变为限（或反过来）：帧数的计数要随之打开或关掉。
+            if needsFrameCounts != counted { onCaptureChange?() }
             if !services.pacer.apply(wanted) { return pacerFailed() }
         }
         services.display.apply(hz: isEnabled ? context.settings.displayHz : 0, windows: context.clients.map(\.windowFrame))
@@ -234,13 +215,11 @@ final class FrameLimitController {
         let paced = PacingPlanner.pacedPIDs(PacingInput(
             clients: clients, frontmost: context.frontmost, lastActivePID: lastActivePID,
             hoveredPID: context.hoveredPID, grants: grants, now: now))
-        estimators = estimators.filter { known.contains($0.key) }
-        calibrateUntil = calibrateUntil.filter { known.contains($0.key) }
+        calibrators = calibrators.filter { known.contains($0.key) }
         var result: [Int32: Double] = [:]
         for pid in paced {
-            if estimators[pid] == nil {
-                estimators[pid] = FrameCostEstimator()
-                calibrateUntil[pid] = now + Self.calibrationLimit
+            if calibrators[pid] == nil {
+                calibrators[pid] = FrameCalibrator(now: now)
                 onCaptureChange?()
             }
             result[pid] = pulse(for: pid)?.runMilliseconds
@@ -250,7 +229,7 @@ final class FrameLimitController {
 
     /// 某个客户端当前的脉冲；nil 表示不用暂停。
     private func pulse(for pid: Int32) -> PulsePlan? {
-        guard let estimator = estimators[pid] else { return nil }
+        guard let estimator = calibrators[pid]?.estimator else { return nil }
         return PulseMath.plan(fps: context.settings.backgroundFPS, costMilliseconds: estimator.cost)
     }
 
@@ -278,22 +257,13 @@ final class FrameLimitController {
         log.error("限帧停止：守护进程不可用")
         isFailed = true
         runs = [:]
-        calibrations = [:]
         publish()
         updateTimer()
     }
 
     /// 目标帧数变了：成本沿用，重新校准。
     private func targetChanged() {
-        for pid in estimators.keys { estimators[pid]?.targetChanged() }
-        calibrations = [:]
-        restartCalibration()
-    }
-
-    /// 重新给每个客户端一段提高捕获帧率的时间。
-    private func restartCalibration() {
-        let until = now + Self.calibrationLimit
-        for pid in estimators.keys { calibrateUntil[pid] = until }
+        for pid in calibrators.keys { calibrators[pid]?.targetChanged(now: now) }
         onCaptureChange?()
     }
 
@@ -324,40 +294,36 @@ final class FrameLimitController {
         replan()
     }
 
-    /// 推进每个受限客户端的校准测量。只有整段都干净（没有放行过、运行时间没变、画面计数没有重来）才采用。
+    /// 推进每个受限客户端的校准。没有受限、最小化或没有捕获流的客户端此刻测不到，进行中的测量作废。
     private func calibrate() {
         let now = now
+        let target = context.settings.backgroundFPS
         for client in context.clients {
             let pid = client.pid
-            guard let run = runs[pid], client.isMinimized != true, let frames = renderedFrames(client.id) else {
-                calibrations[pid] = nil
-                continue
-            }
-            let fresh = Calibration(startedAt: now, frames: frames, holds: services.pacer.holdCount(pid), run: run)
-            guard let begun = calibrations[pid], begun.holds == fresh.holds, begun.run == run, frames >= begun.frames else {
-                calibrations[pid] = fresh
-                continue
-            }
-            let elapsed = now - begun.startedAt
-            guard elapsed >= Self.calibrationSeconds else { continue }
-            calibrations[pid] = fresh
-            let wasConverged = estimators[pid]?.isConverged == true
-            estimators[pid]?.observe(actual: Double(frames - begun.frames) / elapsed, target: context.settings.backgroundFPS,
-                                     captureFPS: captureRates[client.id] ?? 0,
-                                     isAtFloor: pulse(for: pid)?.isAtFloor == true)
-            if let estimator = estimators[pid], estimator.isConverged, !wasConverged {
-                log.info("PID \(pid) 校准完成：每帧 \(estimator.cost, format: .fixed(precision: 1)) 毫秒")
-                // 收敛后不再需要提高捕获帧率。
-                onCaptureChange?()
-            }
+            guard var calibrator = calibrators[pid] else { continue }
+            let wasMeasuring = calibrator.isMeasuring(now: now)
+            let oldCost = calibrator.estimator.cost
+            calibrator.advance(reading(client), target: target, isAtFloor: pulse(for: pid)?.isAtFloor == true, now: now)
+            calibrators[pid] = calibrator
+            let cost = calibrator.estimator.cost
+            if cost != oldCost { log.info("PID \(pid) 每帧成本 \(cost, format: .fixed(precision: 1)) 毫秒") }
+            // 一轮校准开始或结束：提高或降回捕获帧率。
+            if calibrator.isMeasuring(now: now) != wasMeasuring { onCaptureChange?() }
         }
+    }
+
+    /// 某个客户端此刻的读数；测不到时返回 nil。
+    private func reading(_ client: EVEClient) -> FrameCalibrator.Reading? {
+        guard let run = runs[client.pid], client.isMinimized != true, let counts = frameCounts(client.id) else { return nil }
+        return FrameCalibrator.Reading(counts: counts, holds: services.pacer.holdCount(client.pid), run: run,
+                                       captureFPS: captureRates[client.id] ?? 0)
     }
 
     /// 受限客户端的帧率是否都已校准好；测不到帧数的客户端不等。
     var isConverged: Bool {
         context.clients.allSatisfy { client in
-            guard runs[client.pid] != nil, renderedFrames(client.id) != nil else { return true }
-            return estimators[client.pid]?.isConverged == true
+            guard runs[client.pid] != nil, frameCounts(client.id) != nil else { return true }
+            return calibrators[client.pid]?.estimator.isConverged == true
         }
     }
 
@@ -381,10 +347,9 @@ final class FrameLimitController {
             guard var spec = result[client.id] else { continue }
             if monitorTask != nil {
                 spec.framesPerSecond = 60
-            } else if runs[client.pid] != nil, estimators[client.pid]?.isConverged == false,
-                      now < calibrateUntil[client.pid] ?? 0 {
-                let needed = Int((Double(context.settings.backgroundFPS) * 1.5).rounded(.up))
-                spec.framesPerSecond = max(spec.framesPerSecond, min(max(needed, 15), 60))
+            } else if runs[client.pid] != nil,
+                      let needed = calibrators[client.pid]?.captureFPS(target: context.settings.backgroundFPS, now: now) {
+                spec.framesPerSecond = max(spec.framesPerSecond, needed)
             }
             result[client.id] = spec
         }

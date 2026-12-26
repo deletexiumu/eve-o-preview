@@ -92,8 +92,8 @@ final class FakeCaptureService: CaptureService {
     var countsRenderedFrames = false
 
     /// 假客户端的画面数就是自己画过的帧数。
-    func renderedFrames(for window: WindowID) -> Int? {
-        sessions[window]?.frameIndex
+    func frameCounts(for window: WindowID) -> FrameCounts? {
+        sessions[window].map { FrameCounts(received: $0.frameIndex, rendered: $0.frameIndex) }
     }
 
     /// 停止出帧并丢掉全部会话。

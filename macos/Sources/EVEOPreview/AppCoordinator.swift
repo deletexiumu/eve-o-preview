@@ -124,7 +124,7 @@ final class AppCoordinator {
         chat = ChatFeatureController(services: services, state: state, isFakeMode: isFakeMode)
         let capture = services.capture
         frameLimit = FrameLimitController(services: services.frameLimit,
-                                          renderedFrames: { capture.renderedFrames(for: $0) })
+                                          frameCounts: { capture.frameCounts(for: $0) })
     }
 
     /// 当前配置方案。

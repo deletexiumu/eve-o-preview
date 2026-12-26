@@ -40,8 +40,8 @@ public struct CapturedFrame: @unchecked Sendable {
     func restartActiveSessions()
     /// 是否数每个客户端真正画出的帧数。要逐帧比较内容，有开销，用不到时关着。
     var countsRenderedFrames: Bool { get set }
-    /// 某个窗口累计画出了几帧新画面，用来算客户端的实际帧数。没有流或没有打开计数时返回 nil；流重建后从 0 重新计。
-    func renderedFrames(for window: WindowID) -> Int?
+    /// 某个窗口累计收到几帧、其中几帧画面有变化，用来算客户端的实际帧数。没有流或没有打开计数时返回 nil；流重建后从 0 重新计。
+    func frameCounts(for window: WindowID) -> FrameCounts?
     /// 停止全部流，退出前调用。之后的 `reconcile` 不再建流。
     func stopAll() async
 }

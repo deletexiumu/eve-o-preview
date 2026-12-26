@@ -3,7 +3,7 @@
 // 后台限帧的换算与校准（docs/design-fps-limit.md 4.2 节），纯逻辑。
 //
 // 限帧靠周期性地暂停客户端进程：每 9 毫秒让它运行一小段，其余时间停着。运行多久由「每帧成本」算出，
-// 即进程全速运行时出一帧要多少毫秒。成本因机器、场景而异，所以用捕获流数到的实际帧数不断校准。
+// 即每出一帧要让进程运行多少毫秒。成本因机器、场景而异，所以按实际画出的帧数不断校准。
 
 import Foundation
 
@@ -41,17 +41,18 @@ public enum PulseMath {
 
 /// 一个客户端的每帧成本估计。
 public struct FrameCostEstimator: Sendable, Equatable {
-    /// 初值，单位毫秒：在 M4 Pro 上三开时测得约 6.1。
-    public static let initialCost = 6.0
+    /// 初值，单位毫秒。远大于不受限时每帧的 CPU 时间：每次只运行不到几毫秒，
+    /// 大部分用在重新唤醒线程、等 GPU 与等屏幕刷新上。
+    public static let initialCost = 30.0
     /// 成本的范围。上限同时是保险：测量出错时占空比也不会一路涨到等于不限。
-    public static let costRange: ClosedRange<Double> = 2...25
+    public static let costRange: ClosedRange<Double> = 2...80
     /// 误差在这个比例以内时不调，免得来回抖动。
     static let tolerance = 0.1
     /// 收敛之前与之后，单次调整最多几倍。
     static let coarseStep = 2.0
     static let fineStep = 1.25
     /// 目标超过捕获帧率的这个比例时，「偏低」不可信：捕获流本身数不到那么多。
-    static let measurableShare = 0.8
+    static let measurableShare = 0.5
 
     /// 当前估计，单位毫秒。
     public private(set) var cost = FrameCostEstimator.initialCost
@@ -72,12 +73,14 @@ public struct FrameCostEstimator: Sendable, Equatable {
     /// 记一个干净窗口的实际帧数，按比例调整成本。
     ///
     /// - Parameters:
-    ///   - actual: 实际帧数。不大于 0 时忽略：窗口没在出画面，说明不了什么。
+    ///   - actual: 实际画出的帧数。可以是 0：运行时间太短时，几秒里可能一帧都画不完。
     ///   - target: 目标帧数。
     ///   - captureFPS: 窗口期间捕获流的帧率上限。
     ///   - isAtFloor: 运行时间是否已经压在下限。
-    public mutating func observe(actual: Double, target: Int, captureFPS: Int, isAtFloor: Bool) {
-        guard actual.isFinite, actual > 0, target > 0 else { return }
+    /// - Returns: 这一段是否已经达标（误差以内，或已经压在下限），不需要再调。
+    @discardableResult
+    public mutating func observe(actual: Double, target: Int, captureFPS: Int, isAtFloor: Bool) -> Bool {
+        guard actual.isFinite, actual >= 0, target > 0 else { return false }
         let ratio = actual / Double(target)
         let step = isConverged ? Self.fineStep : Self.coarseStep
         if ratio > 1 + Self.tolerance {
@@ -85,18 +88,20 @@ public struct FrameCostEstimator: Sendable, Equatable {
             // 已经压在下限：再调低成本也不会让它少运行，只会积累误差。
             if isAtFloor {
                 isConverged = true
-            } else {
-                adjust(by: 1 / min(ratio, step))
+                return true
             }
+            adjust(by: 1 / min(ratio, step))
         } else if ratio < 1 - Self.tolerance {
-            guard Double(target) < Double(captureFPS) * Self.measurableShare else { return }
+            guard Double(target) < Double(captureFPS) * Self.measurableShare else { return false }
             lowStreak += 1
             // 收敛之后要连续两个窗口都偏低才调高，偶尔一次卡顿不算。
             if lowStreak >= (isConverged ? 2 : 1) { adjust(by: min(1 / ratio, step)) }
         } else {
             lowStreak = 0
             isConverged = true
+            return true
         }
+        return false
     }
 
     /// 乘上倍数并夹到范围内。

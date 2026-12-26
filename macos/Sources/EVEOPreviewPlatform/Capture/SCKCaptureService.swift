@@ -114,8 +114,9 @@ import os
     }
 
     /// 没有打开计数时返回 nil，免得把「没在数」当成 0 帧。
-    public func renderedFrames(for window: WindowID) -> Int? {
-        countsRenderedFrames ? statistics(for: window)?.changed : nil
+    public func frameCounts(for window: WindowID) -> FrameCounts? {
+        guard countsRenderedFrames, let statistics = statistics(for: window) else { return nil }
+        return FrameCounts(received: statistics.complete, rendered: statistics.changed)
     }
 
     /// 某个窗口的当前状态；没有会话时返回 nil。
