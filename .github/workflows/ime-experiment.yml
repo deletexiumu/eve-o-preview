@@ -1,0 +1,46 @@
+name: IME experiment
+on:
+  push:
+    branches: [chore_claude_ime-experiment]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: build
+        working-directory: experiments/ime
+        run: cargo build
+      - name: languages
+        shell: powershell
+        timeout-minutes: 15
+        run: |
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          foreach ($l in 'ja-JP','ko-KR','zh-CN','zh-TW') { Add-WindowsCapability -Online -Name "Language.Basic~~~$l~0.0.1.0" | Select-Object Online,RestartNeeded | Out-String }
+          $list = New-WinUserLanguageList en-US; foreach ($l in 'ja-JP','ko-KR','zh-Hans-CN','zh-Hant-TW') { $list.Add($l) }
+          Set-WinUserLanguageList $list -Force
+          Get-WinUserLanguageList | Format-List LanguageTag,InputMethodTips
+          Get-Process ctfmon,TextInputHost -ErrorAction SilentlyContinue | Format-Table Name,Id
+          Start-Process ctfmon -ErrorAction SilentlyContinue
+      - name: google and rime
+        shell: powershell
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          choco install googlejapaneseinput -y --no-progress
+          choco install rime -y --no-progress
+      - name: run
+        working-directory: experiments/ime
+        timeout-minutes: 12
+        run: ./target/debug/imeexp.exe *>&1 | Tee-Object -FilePath log.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ime
+          path: |
+            experiments/ime/log.txt
+            experiments/ime/out/
