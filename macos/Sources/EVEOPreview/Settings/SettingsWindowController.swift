@@ -8,9 +8,9 @@ import AppKit
 import SwiftUI
 
 /// 设置窗口的页。顺序即侧栏顺序（docs/macos/design-intel-translate.md 第 10 节）：客户端、预览与布局、切换与热键、
-/// 提醒、预警、翻译、配置方案、通用、权限、关于，共 10 页。
+/// 提醒、预警、翻译、配置方案、帧率与负载、通用、权限、关于，共 11 页。
 enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
-    case clients, previews, switching, alerts, intel, translation, profiles, general, permissions, about
+    case clients, previews, switching, alerts, intel, translation, profiles, load, general, permissions, about
 
     var id: String { rawValue }
 }

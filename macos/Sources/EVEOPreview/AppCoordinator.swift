@@ -7,7 +7,7 @@
 // 本文件是状态、轮询与重算；缩略图与菜单的动作在 AppCoordinator+Actions.swift，
 // 热键在 AppCoordinator+Hotkeys.swift，界面语言在 AppCoordinator+Language.swift，
 // 战斗提醒在 AppCoordinator+CombatAlerts.swift，战斗统计在 AppCoordinator+CombatStats.swift，预警与翻译浮窗在 AppCoordinator+ChatOverlays.swift，
-// 防止 App Nap 的后台活动在 AppCoordinator+Activity.swift，输入法候选框跟随在 AppCoordinator+ImeFollow.swift。第一轮反馈的接入点见反馈文档 9.1 节第 4 项，
+// 限帧在 AppCoordinator+FrameLimit.swift，防止 App Nap 的后台活动在 AppCoordinator+Activity.swift，输入法候选框跟随在 AppCoordinator+ImeFollow.swift。第一轮反馈的接入点见反馈文档 9.1 节第 4 项，
 // 被调用的方法由各工作包在对应的扩展文件里实现，本文件只负责在固定的位置调用它们。
 // v1.1 的接入点见 v1.1 设计 4.4 节：运行环境、状态文件、推迟弹窗与菜单栏圆点在本文件；
 // 诊断与更新的配置响应在 AppCoordinator+Diagnostics.swift、AppCoordinator+Updates.swift。
@@ -34,6 +34,10 @@ final class AppCoordinator {
     let chat: ChatFeatureController
     /// 正在拖动的浮窗；规划结果不改它们的 frame。
     var interactingOverlays: Set<OverlayKind> = []
+    /// 限帧与负载的总控（docs/design-fps-limit.md），「帧率与负载」页直接读它的状态。
+    let frameLimit: FrameLimitController
+    /// 限帧期间的鼠标监听，由 `AppCoordinator+FrameLimit.swift` 建立与移除。
+    var frameLimitMouseMonitor: Any?
     /// 翻译浮窗频道切换按钮触发的近期频道扫描任务；再次点击或退出时取消。
     var channelMenuTask: Task<Void, Never>?
 
@@ -118,6 +122,9 @@ final class AppCoordinator {
         self.environment = environment
         self.state = state
         chat = ChatFeatureController(services: services, state: state, isFakeMode: isFakeMode)
+        let capture = services.capture
+        frameLimit = FrameLimitController(services: services.frameLimit,
+                                          completedFrames: { capture.completedFrames(for: $0) })
     }
 
     /// 当前配置方案。
@@ -144,6 +151,7 @@ final class AppCoordinator {
         rebuildHotkeys()
         startCombatAlerts()
         startChatOverlays()
+        startFrameLimit()
         startPolling()
         startHealthChecks()
     }
@@ -152,6 +160,7 @@ final class AppCoordinator {
     func stop() async {
         guard !isStopped else { return }
         isStopped = true
+        stopFrameLimit()
         // 先暂停热键：等待退出的这段时间里不再吞掉新的点击，也不触发动作。
         services.hotkeys.suspend()
         pollTask?.cancel()
@@ -258,6 +267,8 @@ final class AppCoordinator {
         }
         // 轮询与前台通知两条路径都经过这里，所以只在这一处把前台推给热键注册器（反馈文档 6.7 节）。
         frontmostDidChange()
+        // 前台换了要立即放行新的前台客户端，不等下一次重算。
+        updateFrameLimit()
         // 轮询与前台变化都经过这里；客户端与输入法进程的增减最多晚一个轮询周期生效。
         updateImeFollow()
         // 推迟中的窗口（自动发现的新版本、崩溃提示）等前台不再是 EVE 客户端时显示（v1.1 设计 4.5 节）。
@@ -292,12 +303,14 @@ final class AppCoordinator {
         case .screensChanged:
             screens = services.workspace.screens()
             updateImeFollow()
+            frameLimit.screensChanged()
         case .didWake:
             // 架构文档 6.6 节：唤醒后重建正在运行的捕获会话。睡眠期间流可能已失效却不报错，
             // 而看门狗只在窗口在屏幕上时计时，单靠重算发现不了。重建后的规格由接下来的重算对账。
             guard !isStopped else { return }
             log.info("系统唤醒，重建捕获会话")
             services.capture.restartActiveSessions()
+            frameLimit.systemDidWake()
         case .activeSpaceChanged:
             break
         }
@@ -316,6 +329,7 @@ final class AppCoordinator {
         diagnosticsSettingsDidChange(old: old, new: new)
         updateSettingsDidChange(old: old, new: new)
         updateImeFollow()
+        updateFrameLimit()
         rebuildHotkeys()
         setNeedsReplan()
     }
@@ -386,7 +400,7 @@ final class AppCoordinator {
         let visibleIDs = Set(plan.presentations.lazy.filter(\.isVisible).map(\.id))
         session.interactingWindows.formIntersection(visibleIDs)
         windowManager.apply(plan.presentations, interacting: session.interactingWindows)
-        services.capture.reconcile(plan.captures, liveWindows: Set(registry.clients.map(\.id)))
+        services.capture.reconcile(frameLimit.adjust(plan.captures), liveWindows: Set(registry.clients.map(\.id)))
         // 浮窗在缩略图之后规划（docs/macos/design-intel-translate.md 9.3 节）；两份规划的唤醒时刻取较早的一个。
         let overlayWake = replanOverlays()
         persistAutoLayouts(plan.layoutsToPersist)

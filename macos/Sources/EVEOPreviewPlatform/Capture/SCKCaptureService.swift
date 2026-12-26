@@ -105,6 +105,10 @@ import os
         sessions[window]?.statistics
     }
 
+    public func completedFrames(for window: WindowID) -> Int? {
+        statistics(for: window)?.complete
+    }
+
     /// 某个窗口的当前状态；没有会话时返回 nil。
     public func state(for window: WindowID) -> CaptureState? {
         sessions[window]?.state

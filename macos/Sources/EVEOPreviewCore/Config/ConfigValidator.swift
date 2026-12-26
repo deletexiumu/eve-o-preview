@@ -59,6 +59,11 @@ public enum ConfigValidator {
             fixer.record("general.logLevel")
         }
         normalizeEndpoint(&result.general.translationEndpoint, path: "general.translationEndpoint", fixer: &fixer)
+        if var pacing = result.general.framePacing {
+            fixer.clamp(&pacing.backgroundFPS, to: FramePacingSettings.backgroundRange, path: "general.framePacing.backgroundFPS")
+            fixer.clamp(&pacing.displayHz, to: FramePacingSettings.displayRange, path: "general.framePacing.displayHz")
+            result.general.framePacing = pacing
+        }
 
         if result.profiles.isEmpty {
             result.profiles = [Profile.makeNew(name: Profile.defaultName)]

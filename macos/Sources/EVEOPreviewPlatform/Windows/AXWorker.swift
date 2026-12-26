@@ -81,11 +81,21 @@ public actor AXWorker {
     /// 发现自己已不是最新的请求就停下，不再还原或提升旧目标。用锁保护，任何线程都能读写。
     private nonisolated let latestRaiseRequest = OSAllocatedUnfairLock(initialState: UInt64(0))
 
+    /// 限帧器。受限的客户端大约 0.1 秒才处理一条消息，接近消息超时，所以发消息期间先放行（docs/design-fps-limit.md 4.3 节）。
+    /// 探针单独使用本类时为 nil。
+    private nonisolated let holder: (any ProcessHolding)?
+
     /// 日志，角色名按 `.private` 记录。
     private let log = PlatformLog.logger("AXWorker")
 
     /// 建一个 AX 执行者。第一次调用时设置系统级的消息超时。
     public init() {
+        self.init(holder: nil)
+    }
+
+    /// 建一个 AX 执行者，发消息期间用 holder 放行目标客户端。
+    init(holder: (any ProcessHolding)?) {
+        self.holder = holder
         let status = AXWorker.systemWideTimeoutStatus
         if status != .success {
             log.error("设置系统级 AX 消息超时失败：错误码 \(status.rawValue)")
@@ -101,6 +111,8 @@ public actor AXWorker {
     /// 窗口列表为空（窗口在另一个空间）时改读主窗口。
     public func windowStates(pid: Int32) -> [AXWindowState]? {
         guard AXWorker.isTrusted else { return nil }
+        holder?.beginHold(pid)
+        defer { holder?.endHold(pid) }
         let app = applicationElement(pid)
         if let windows = windows(of: pid, app: app), !windows.isEmpty { return windows.map(windowState) }
         guard let main = mainWindow(of: app) else { return nil }
@@ -140,6 +152,8 @@ public actor AXWorker {
     public func raise(pid: Int32, title: String?, request: UInt64? = nil) -> AXRaiseResult {
         guard AXWorker.isTrusted else { return .failed(.accessibilityDenied) }
         guard isLatest(request) else { return .superseded }
+        holder?.beginHold(pid)
+        defer { holder?.endHold(pid) }
         let app = applicationElement(pid)
         guard let window = window(of: pid, app: app, title: title) else { return .failed(.windowNotFound) }
         let wasMinimized = boolAttribute(window, kAXMinimizedAttribute)
@@ -166,6 +180,8 @@ public actor AXWorker {
     /// 最小化目标窗口（`kAXMinimizedAttribute` 设为真）。
     public func minimize(pid: Int32, title: String?) -> Result<Void, ActivationError> {
         guard AXWorker.isTrusted else { return .failure(.accessibilityDenied) }
+        holder?.beginHold(pid)
+        defer { holder?.endHold(pid) }
         guard let window = window(of: pid, app: applicationElement(pid), title: title) else {
             return .failure(.windowNotFound)
         }

@@ -22,6 +22,8 @@
 //   intel [目录]                           预警解析的统计（WP-B，IntelProbe.swift）
 //   translate [--provider …] [--model …] [--base-url …] [--target …]
 //                                          向模型服务发一次测试请求（WP-C，TranslateProbe.swift；会产生费用）
+//   pace test | hold <pid> <毫秒> <秒数> | load [秒数]
+//                                          限帧器与负载读取（docs/design-fps-limit.md，PaceProbe.swift）
 // 「手段」用逗号分隔：appkit、ax、private，例如 --only appkit,ax。
 
 import AppKit
@@ -56,6 +58,7 @@ import EVEOPreviewPlatform
         case "chatlog": return await ChatLogProbe.run(rest)
         case "intel": return await IntelProbe.run(rest)
         case "translate": return await TranslateProbe.run(rest)
+        case "pace": return await PaceProbe.run(rest)
         default: return usage()
         }
     }
@@ -70,6 +73,7 @@ import EVEOPreviewPlatform
               | update feed [地址] | update verify <新应用> <基准应用> | update prepare <地址>
               | staticdata | chatlog [目录] [--follow 秒数] | intel [目录]
               | translate [--provider 编号] [--model 模型] [--base-url 地址] [--target 语言]
+              | pace test | pace hold <pid> <毫秒> <秒数> | pace load [秒数]
         """)
         return 2
     }
@@ -328,6 +332,9 @@ import EVEOPreviewPlatform
         "(\(Int(rect.x)),\(Int(rect.y)) \(Int(rect.width))×\(Int(rect.height)))"
     }
 }
+
+// pace 命令用本可执行文件当限帧的守护进程；以守护进程方式启动时在这里运行到结束。
+PacerGuardProcess.runIfRequested()
 
 // 入口：建 NSApplication 让主线程跑事件循环（Carbon 热键与前台通知都依赖它），
 // 命令在主 actor 的任务里执行，完成后退出。

@@ -88,6 +88,11 @@ final class FakeCaptureService: CaptureService {
         log.info("演示模式收到唤醒，会话保持不变")
     }
 
+    /// 假客户端的画面数就是自己画过的帧数。
+    func completedFrames(for window: WindowID) -> Int? {
+        sessions[window]?.frameIndex
+    }
+
     /// 停止出帧并丢掉全部会话。
     func stopAll() async {
         ticker?.cancel()

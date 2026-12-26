@@ -1,0 +1,55 @@
+# load 域的文字（es）。键的用途见 ../keys/load.toml。
+
+[LoadStrings]
+
+# 页头。
+pageTitle = "FPS y carga"
+pageSubtitle = "Limita los FPS de los clientes y consulta cuánta CPU y GPU usan."
+
+# 限帧（macOS）。
+limitHeader = "Límite de FPS"
+paceToggle = "Limitar los clientes en segundo plano"
+paceHelp = "Pausa los clientes en segundo plano unos milisegundos cada vez para que rendericen menos. No se inyecta nada en el juego. El cliente que usas siempre va a plena velocidad y, al cambiar a otro, su límite se quita al instante."
+paceFPS = "FPS en segundo plano"
+displayRate = "Frecuencia de la pantalla"
+displayUnchanged = "No cambiar"
+displayHelp = "También limita el cliente que usas si la sincronización vertical está activada en los ajustes gráficos del juego. La pantalla se queda en negro un instante al cambiar. La frecuencia original vuelve al desactivar la opción o salir."
+statusNoClients = "No hay ningún cliente de EVE en ejecución."
+statusNothingToLimit = "No hay nada que limitar ahora. No se limitan el cliente que usas ni los que llevan menos de un minuto abiertos."
+statusLimiting = { one = "Limitando {count} cliente.", other = "Limitando {count} clientes." }
+statusFailed = "El proceso auxiliar que protege los clientes no está en marcha, así que no se limita nada. Desactiva y vuelve a activar la opción para reintentarlo."
+statusAtFloor = "Algunos clientes ya van tan lentos como es seguro, así que pueden superar un poco el valor elegido."
+
+# 实时负载。
+liveHeader = "Carga en tiempo real"
+cpuTotal = "CPU, todos los clientes"
+gpuTotal = "GPU, todos los clientes"
+chartNote = "Últimos 2 minutos. Sombreado: el límite estaba activo. En CPU, 100 % es un núcleo completo."
+chartNow = "ahora"
+collecting = "Recopilando datos…"
+noClients = "Abre un cliente de EVE para ver aquí su carga."
+columnClient = "Cliente"
+columnMemory = "Memoria"
+limitedBadge = "limitado"
+total = "Total"
+fpsNote = "Los FPS se miden en las miniaturas, hasta 60. Las miniaturas ocultas no muestran FPS."
+
+# 限制前后对比。
+compareHeader = "Antes y después"
+compareHelp = "Mide 10 segundos sin el límite y otros 10 con él. Tarda medio minuto. No cambies de cliente mientras tanto."
+compareFlicker = "La imagen de los clientes puede parpadear un instante al cambiar el ajuste del controlador."
+compareNeedsBackground = "Para comparar, abre un segundo cliente o elige una frecuencia de pantalla."
+compareStart = "Comparar"
+compareCancel = "Cancelar"
+phaseSettleBefore = "Límite quitado, esperando a que la carga se estabilice…"
+phaseBefore = "Midiendo sin el límite…"
+phaseSettleAfter = "Límite activado, esperando a que la carga se estabilice…"
+phaseAfter = "Midiendo con el límite…"
+abortCancelled = "Comparación cancelada."
+abortClientsChanged = "Detenido: se abrió o cerró un cliente. Vuelve a intentarlo."
+abortActiveChanged = "Detenido: cambiaste de cliente. Vuelve a intentarlo."
+abortNotApplied = "Detenido: no se pudo cambiar el límite."
+resultBefore = "Sin límite"
+resultAfter = "Con límite"
+resultChange = "Cambio"
+resultNoChange = "Apenas ha cambiado. Puede que los clientes ya estuvieran por debajo de estos FPS o que haya que reiniciarlos para aplicar el ajuste del controlador."

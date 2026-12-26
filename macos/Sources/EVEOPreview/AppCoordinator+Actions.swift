@@ -18,6 +18,8 @@ extension AppCoordinator {
         let target = client.target
         activationSequence += 1
         let sequence = activationSequence
+        // 受限的客户端要先放行，才能及时响应激活请求。
+        frameLimit.grant(target.pid)
         Task { [weak self] in
             guard let self else { return }
             let outcome = await self.services.activator.activate(target)
@@ -149,6 +151,8 @@ extension AppCoordinator: ThumbnailPanelDelegate {
         } else if session.hoveredWindow == id {
             session.hoveredWindow = nil
         }
+        // 悬停时就放行，点下去时客户端已在全速运行。
+        updateFrameLimit()
         setNeedsReplan()
     }
 

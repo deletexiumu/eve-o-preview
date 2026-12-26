@@ -5,7 +5,7 @@
 use eveo_core::model::AppLanguage;
 use slint::ComponentHandle;
 
-use crate::{ProblemReportWindow, SettingsWindow, UpdateWindow, SettingsText, CombatText, DiagnosticsText, HotkeyText, IntelText, OverlayText, TranslationText, UpdateText};
+use crate::{ProblemReportWindow, SettingsWindow, UpdateWindow, SettingsText, CombatText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, TranslationText, UpdateText};
 
 /// 填一个窗口的全部全局。
 macro_rules! fill {
@@ -420,6 +420,37 @@ macro_rules! fill {
     text.on_pilot_lookup_waiting(move |seconds| intel.pilot_lookup_waiting(i64::from(seconds)).into());
     text.set_clear_pilot_cache(intel.clear_pilot_cache().into());
     text.on_pilot_cache_count(move |count| intel.pilot_cache_count(i64::from(count)).into());
+    let load = eveo_l10n::load(language);
+    let text = ui.global::<LoadText>();
+    text.set_page_title(load.page_title().into());
+    text.set_page_subtitle(load.page_subtitle().into());
+    text.set_live_header(load.live_header().into());
+    text.set_cpu_total(load.cpu_total().into());
+    text.set_gpu_total(load.gpu_total().into());
+    text.set_chart_note(load.chart_note().into());
+    text.set_chart_now(load.chart_now().into());
+    text.set_collecting(load.collecting().into());
+    text.set_no_clients(load.no_clients().into());
+    text.set_column_client(load.column_client().into());
+    text.set_column_memory(load.column_memory().into());
+    text.set_total(load.total().into());
+    text.set_compare_header(load.compare_header().into());
+    text.set_compare_help(load.compare_help().into());
+    text.set_compare_flicker(load.compare_flicker().into());
+    text.set_compare_start(load.compare_start().into());
+    text.set_compare_cancel(load.compare_cancel().into());
+    text.set_phase_settle_before(load.phase_settle_before().into());
+    text.set_phase_before(load.phase_before().into());
+    text.set_phase_settle_after(load.phase_settle_after().into());
+    text.set_phase_after(load.phase_after().into());
+    text.set_abort_cancelled(load.abort_cancelled().into());
+    text.set_abort_clients_changed(load.abort_clients_changed().into());
+    text.set_abort_active_changed(load.abort_active_changed().into());
+    text.set_abort_not_applied(load.abort_not_applied().into());
+    text.set_result_before(load.result_before().into());
+    text.set_result_after(load.result_after().into());
+    text.set_result_change(load.result_change().into());
+    text.set_result_no_change(load.result_no_change().into());
     let overlay = eveo_l10n::overlay(language);
     let text = ui.global::<OverlayText>();
     text.on_new_messages(move |count| overlay.new_messages(i64::from(count)).into());

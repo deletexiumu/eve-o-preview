@@ -1,0 +1,55 @@
+# load 域的文字（ja）。键的用途见 ../keys/load.toml。
+
+[LoadStrings]
+
+# 页头。
+pageTitle = "FPSと負荷"
+pageSubtitle = "クライアントのフレームレートを制限し、CPUとGPUの使用量を確認します。"
+
+# 限帧（macOS）。
+limitHeader = "フレームレート制限"
+paceToggle = "バックグラウンドのクライアントを制限"
+paceHelp = "バックグラウンドのクライアントを数ミリ秒ずつ一時停止し、描画量を減らします。ゲームには何も注入しません。使用中のクライアントは常に全速で動作し、切り替えた先のクライアントはすぐに制限が解除されます。"
+paceFPS = "バックグラウンドのFPS"
+displayRate = "ディスプレイのリフレッシュレート"
+displayUnchanged = "変更しない"
+displayHelp = "ゲームのグラフィック設定で垂直同期をオンにすると、使用中のクライアントも制限されます。変更時に画面が一瞬暗くなります。この機能をオフにするか終了すると、元のレートに戻ります。"
+statusNoClients = "EVEクライアントは起動していません。"
+statusNothingToLimit = "現在、制限するクライアントはありません。使用中のクライアントと、起動して1分未満のクライアントは制限しません。"
+statusLimiting = "{count}個のクライアントを制限中です。"
+statusFailed = "クライアントを保護する補助プロセスが動作していないため、制限していません。スイッチを入れ直すと再試行します。"
+statusAtFloor = "一部のクライアントは安全に下げられる下限に達しているため、実際のFPSは設定値より少し高くなることがあります。"
+
+# 实时负载。
+liveHeader = "リアルタイムの負荷"
+cpuTotal = "CPU（全クライアント）"
+gpuTotal = "GPU（全クライアント）"
+chartNote = "直近2分間。網掛けは制限が有効だった時間です。CPUの100%は1コア分です。"
+chartNow = "現在"
+collecting = "データを収集中…"
+noClients = "EVEクライアントを起動すると、ここに負荷が表示されます。"
+columnClient = "クライアント"
+columnMemory = "メモリ"
+limitedBadge = "制限中"
+total = "合計"
+fpsNote = "FPSはサムネイルから測定し、上限は60です。非表示のサムネイルでは測定できません。"
+
+# 限制前后对比。
+compareHeader = "制限前後の比較"
+compareHelp = "制限なしで10秒、制限ありで10秒測定します。約30秒かかります。測定中はクライアントを切り替えないでください。"
+compareFlicker = "ドライバーの設定が変わるときに、クライアントの画面が一瞬ちらつくことがあります。"
+compareNeedsBackground = "比較するには、もう1つクライアントを起動するか、リフレッシュレートを選択してください。"
+compareStart = "比較を開始"
+compareCancel = "キャンセル"
+phaseSettleBefore = "制限を解除し、負荷の安定を待っています…"
+phaseBefore = "制限なしの負荷を測定中…"
+phaseSettleAfter = "制限を適用し、負荷の安定を待っています…"
+phaseAfter = "制限ありの負荷を測定中…"
+abortCancelled = "比較をキャンセルしました。"
+abortClientsChanged = "クライアントが起動または終了したため中止しました。もう一度お試しください。"
+abortActiveChanged = "クライアントが切り替わったため中止しました。もう一度お試しください。"
+abortNotApplied = "制限を変更できなかったため中止しました。"
+resultBefore = "制限なし"
+resultAfter = "制限あり"
+resultChange = "変化"
+resultNoChange = "ほとんど変化がありません。もともとこのFPSより低かったか、ドライバーの設定を反映するにはクライアントの再起動が必要な可能性があります。"

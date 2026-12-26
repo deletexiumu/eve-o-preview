@@ -1,0 +1,55 @@
+# load 域的文字（zh）。键的用途见 ../keys/load.toml。
+
+[LoadStrings]
+
+# 页头。
+pageTitle = "帧率与负载"
+pageSubtitle = "限制客户端的帧率，查看它们占用多少 CPU 与 GPU。"
+
+# 限帧（macOS）。
+limitHeader = "帧率限制"
+paceToggle = "限制后台客户端"
+paceHelp = "让后台客户端反复停顿几毫秒，从而少渲染一些，不向游戏注入任何东西。正在使用的客户端始终全速运行，切换过去的客户端会立即恢复全速。"
+paceFPS = "后台帧率"
+displayRate = "显示器刷新率"
+displayUnchanged = "不改"
+displayHelp = "正在使用的客户端也会随之限帧，前提是在游戏的图形设置里打开垂直同步。改变刷新率时屏幕会黑一下。关闭本功能或退出应用后恢复原来的刷新率。"
+statusNoClients = "没有 EVE 客户端在运行。"
+statusNothingToLimit = "现在没有需要限制的客户端。正在使用的客户端与启动不到一分钟的客户端不受限。"
+statusLimiting = "正在限制 {count} 个客户端。"
+statusFailed = "负责保护客户端的辅助进程没有运行，所以现在没有限制。关掉再打开开关可以重试。"
+statusAtFloor = "有客户端已经降到能安全达到的最低帧率，实际帧率可能比设定值高一些。"
+
+# 实时负载。
+liveHeader = "实时负载"
+cpuTotal = "CPU（全部客户端）"
+gpuTotal = "GPU（全部客户端）"
+chartNote = "最近 2 分钟。阴影表示当时限制已生效。CPU 的 100% 是占满一个核心。"
+chartNow = "现在"
+collecting = "正在收集数据…"
+noClients = "启动 EVE 客户端后，这里会显示它的占用。"
+columnClient = "客户端"
+columnMemory = "内存"
+limitedBadge = "受限"
+total = "合计"
+fpsNote = "帧率由缩略图的画面测出，最多测到 60；缩略图没有显示时测不到。"
+
+# 限制前后对比。
+compareHeader = "限制前后对比"
+compareHelp = "先不限制测 10 秒，再限制测 10 秒，大约需要半分钟。期间请不要切换客户端。"
+compareFlicker = "更改驱动设置时，客户端的画面会闪一下。"
+compareNeedsBackground = "再启动一个客户端，或选一个显示器刷新率后，才能对比。"
+compareStart = "开始对比"
+compareCancel = "取消"
+phaseSettleBefore = "已取消限制，等待负载稳定…"
+phaseBefore = "正在测量不限制时的负载…"
+phaseSettleAfter = "已开始限制，等待负载稳定…"
+phaseAfter = "正在测量限制后的负载…"
+abortCancelled = "对比已取消。"
+abortClientsChanged = "有客户端启动或退出，对比已中止，请重试。"
+abortActiveChanged = "途中切换了客户端，对比已中止，请重试。"
+abortNotApplied = "限制没有生效，对比已中止。"
+resultBefore = "不限制"
+resultAfter = "限制后"
+resultChange = "变化"
+resultNoChange = "前后几乎没有变化。客户端可能本来就低于这个帧率，也可能要重启后才会应用驱动设置。"
