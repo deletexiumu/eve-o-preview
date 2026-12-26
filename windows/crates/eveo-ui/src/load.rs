@@ -127,11 +127,13 @@ pub fn show_live(
 ) {
     let model = ui.global::<LoadModel>();
     model.set_has_clients(!clients.is_empty());
+    // 有历史就画图：某一秒没读到样本时曲线留着，不闪回「正在收集」。
     model.set_has_samples(!points.is_empty());
     let mut rows: Vec<LoadRow> = clients
         .iter()
         .map(|client| load_row(client_name(client), samples.get(&client.pid)))
         .collect();
+    // 只有一个客户端时合计与它相同，不重复写。
     if clients.len() > 1 {
         let total = (!samples.is_empty()).then(|| LoadSample::total(samples.values()));
         rows.push(load_row(
@@ -141,6 +143,7 @@ pub fn show_live(
     }
     model.set_rows(ModelRc::new(VecModel::from(rows)));
     // 两张图共用一份点：回调持有它，界面按宽高来要路径。
+    // 每次刷新换一份新的，旧的随旧回调释放。
     let shared: Rc<[LoadPoint]> = points.into();
     let charts = [Chart::Cpu, Chart::Gpu];
     model.set_cpu(chart_data(Chart::Cpu, points));
@@ -150,6 +153,7 @@ pub fn show_live(
         .map(|(start, end)| LimitedSpan { start, end })
         .collect();
     model.set_limited(ModelRc::new(VecModel::from(spans)));
+    // 第二个参数是修订号，只用来让界面重算，这里不用。
     let source = Rc::clone(&shared);
     model.on_line(move |index, _, width, height| {
         chart_at(&charts, index)
@@ -274,6 +278,7 @@ fn limited_spans(points: &[LoadPoint]) -> Vec<(f32, f32)> {
     let mut spans: Vec<(f32, f32)> = Vec::new();
     let mut previous: Option<f64> = None;
     for point in points {
+        // 第一个点之前没有数据，按采样间隔往前一秒画起。
         let start = position(previous.unwrap_or(point.at - 1.0), latest) as f32;
         let end = position(point.at, latest) as f32;
         previous = Some(point.at);
@@ -348,6 +353,7 @@ pub fn show_comparison(
 /// 合计的 CPU 与 GPU 都没有明显变化。
 fn is_unchanged(outcome: &Outcome) -> bool {
     let total = &outcome.total;
+    // 算不出变化率（占用太低或读不到）时按没有变化处理。
     let small = |before, after| change(before, after).is_none_or(|c| c.abs() < NOTICEABLE_CHANGE);
     small(Some(total.before.cpu), Some(total.after.cpu)) && small(total.before.gpu, total.after.gpu)
 }
@@ -392,6 +398,7 @@ fn change_text(value: Option<f64>) -> String {
     let Some(value) = value else {
         return MISSING.to_owned();
     };
+    // 先取整再看正负：−0.4% 写成 0%，不写成 −0%。
     let percent = (value * 100.0).round() as i64;
     match percent {
         0 => "0%".to_owned(),

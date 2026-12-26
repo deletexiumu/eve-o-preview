@@ -16,8 +16,10 @@ import { LoadText, SettingsText } from "generated/l10n.slint";
 export struct LoadRow {
     // 客户端的名字，或「合计」。
     name: string,
+    // 占用的百分比，读不到时是「—」。
     cpu: string,
     gpu: string,
+    // 占用的内存，单位 GB。
     memory: string,
 }
 
@@ -27,8 +29,10 @@ export struct OutcomeRow {
     name: string,
     // CPU 或 GPU。
     item: string,
+    // 不限制时与限制后的平均占用。
     before: string,
     after: string,
+    // 变化率，减少时是负数。
     change: string,
     // 合计的行加粗。
     strong: bool,
@@ -100,10 +104,11 @@ export global LoadModel {
     callback cancel();
 }
 
-// 表格里的一格：数字右对齐。
+// 表格里的一格：数字右对齐，宽度固定，几行的同一列才对得齐。
 component Cell inherits Text {
     // 次要的文字（表头）。
     in property <bool> header;
+    // 合计的数字加粗。
     in property <bool> strong;
     width: 88px;
     color: header ? Theme.text-secondary : Theme.text;
@@ -136,12 +141,15 @@ component AxisLabel inherits Text {
 
 // 一条负载曲线：标题与当前值在上，图在下。横轴是最近两分钟，右端是现在。
 component LoadChart inherits VerticalLayout {
+    // 图的标题，写明是哪一项。
     in property <string> title;
+    // 当前值与纵轴刻度。
     in property <ChartData> data;
     // 第几张图：0 CPU，1 GPU。
     in property <int> index;
     // 悬停处的横坐标比例。
     property <float> hovered: touch.has-hover && plot.width > 0px ? touch.mouse-x / plot.width : -1;
+    // 悬停处的数值；没有悬停或那一刻没有数据时是空串。
     property <string> hovered-value: hovered >= 0 ? LoadModel.value-at(index, LoadModel.revision, hovered) : "";
     spacing: 6px;
     horizontal-stretch: 1;
@@ -206,6 +214,7 @@ component LoadChart inherits VerticalLayout {
                 height: 100%;
                 background: Theme.text-secondary;
             }
+            // 只用来取鼠标的位置，点击没有作用。
             touch := TouchArea { }
         }
         // 纵轴刻度，贴着三条网格线。
@@ -301,11 +310,13 @@ export component LoadPage inherits VerticalLayout {
             color: Theme.text-secondary;
             wrap: word-wrap;
         }
+        // 两张图并排，各占一半：CPU 与 GPU 的刻度不同，不画在同一张图里。
         if LoadModel.has-clients && LoadModel.has-samples: HorizontalLayout {
             spacing: 20px;
             LoadChart { title: LoadText.cpu-total; data: LoadModel.cpu; index: 0; }
             LoadChart { title: LoadText.gpu-total; data: LoadModel.gpu; index: 1; }
         }
+        // 每个客户端一行，超过一个时最后是合计。
         if LoadModel.has-clients && LoadModel.has-samples: VerticalLayout {
             padding-top: 6px;
             spacing: 8px;
@@ -323,11 +334,13 @@ export component LoadPage inherits VerticalLayout {
             }
         }
     }
+    // 说明曲线的时间范围、底色与 CPU 百分比的含义。
     if LoadModel.has-clients: Footnote { text: LoadText.chart-note; }
 
     // 限制前后对比。
     SectionHeader { text: LoadText.compare-header; }
     Card {
+        // 左边是说明或进度，右边是按钮。
         HorizontalLayout {
             spacing: 16px;
             VerticalLayout {
@@ -355,6 +368,7 @@ export component LoadPage inherits VerticalLayout {
                 alignment: center;
                 Button {
                     text: LoadModel.comparing ? LoadText.compare-cancel : LoadText.compare-start;
+                    // 要能写驱动、有客户端并且已经读到负载才能开始；进行中总能取消。
                     enabled: LoadModel.comparing || (LoadModel.frame-cap-available && LoadModel.has-samples && LoadModel.has-clients);
                     clicked => {
                         if LoadModel.comparing {
@@ -366,6 +380,7 @@ export component LoadPage inherits VerticalLayout {
                 }
             }
         }
+        // 上次没有测完的原因，例如中途切换了客户端。
         if !LoadModel.comparing && LoadModel.compare-abort != "": Text {
             text: LoadModel.compare-abort;
             color: Theme.caution;
@@ -390,6 +405,7 @@ export component LoadPage inherits VerticalLayout {
                 Cell { text: row.change; strong: row.strong; }
             }
         }
+        // 前后几乎一样：多半是客户端还没有用上新的驱动设置，提示重启后再试。
         if !LoadModel.comparing && LoadModel.outcome-unchanged: Text {
             text: LoadText.result-no-change;
             color: Theme.text-secondary;

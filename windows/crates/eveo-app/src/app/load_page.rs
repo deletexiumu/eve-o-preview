@@ -65,6 +65,7 @@ impl App {
                 let Some(window) = &self.settings else {
                     return;
                 };
+                // 与「通用」页一样：从协调器手里的配置出发，只换这一页的值，有变化才交回去。
                 let mut config = self.coordinator.config().clone();
                 load::read_frame_cap(window, &mut config.general);
                 if &config != self.coordinator.config() {
@@ -86,6 +87,7 @@ impl App {
 
     /// 定时器里调用：核对页面是否可见，推进采样与对比。
     pub(super) fn load_tick(&mut self) {
+        // 最小化时也算不可见；只是被游戏窗口盖住时照常采样，对比期间用户可以点回游戏。
         let visible = self.settings.as_ref().is_some_and(|window| {
             let state = window.window();
             state.is_visible() && !state.is_minimized() && window.get_page() == PAGE
@@ -125,6 +127,7 @@ impl App {
                 .iter()
                 .map(|c| c.pid)
                 .collect(),
+            // 前台是本工具时取最近用过的客户端，点「开始对比」不算切换。
             active: self.coordinator.active_pid(),
             limited: matches!(self.frame_cap.status(), FrameCapStatus::Applied(_)),
             applied: self.frame_cap.is_applied(self.desired_frame_cap()),

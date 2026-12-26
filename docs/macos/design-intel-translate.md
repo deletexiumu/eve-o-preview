@@ -2337,7 +2337,7 @@ struct ChatFeedContext {
 
 ## 10 设置界面
 
-设置窗口新增两页，侧栏顺序是：客户端、预览与布局、切换与热键、提醒、预警、翻译、配置方案、通用、权限、关于，共 10 页。图标是 `dot.radiowaves.left.and.right`（预警）与 `character.bubble`（翻译）。
+设置窗口新增两页，侧栏顺序是：客户端、预览与布局、切换与热键、提醒、预警、翻译、配置方案、通用、权限、关于，共 10 页（1.10 起在「配置方案」之后加了「帧率与负载」，共 11 页）。图标是 `dot.radiowaves.left.and.right`（预警）与 `character.bubble`（翻译）。
 
 「预警」页（`Settings/IntelPage.swift`，WP-B）：
 

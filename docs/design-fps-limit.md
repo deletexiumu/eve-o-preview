@@ -102,9 +102,11 @@ settleBefore(3 s) → before(10 s) → settleAfter(3～15 s) → after(10 s) →
 
 ## 5 Windows
 
-- 限帧照旧（`FrameCapController`）。对比时由应用层覆盖想要的帧数，结束后回到配置的值。
-- 平台层新增 `load.rs`：CPU 用 `GetProcessTimes`，内存用 `GetProcessMemoryInfo`，GPU 用 PDH（`PdhAddEnglishCounterW`，计数器名在非英文系统上是本地化的）读 F8 的计数器，取 `engtype_3D` 的实例按 PID 求和。采样在后台线程，结果经通道交回。
-- NVIDIA 驱动每保存一次设置，运行中的客户端画面会闪一下，对比要保存两到三次，按钮旁写明。
+- 限帧照旧（`FrameCapController`）。对比时由应用层覆盖想要的帧数（`App::desired_frame_cap`），结束后回到配置的值。对比途中退出时等驱动改回去再退出，最多 3 秒；异常结束时由下次启动的同步改回去。
+- 平台层 `load.rs`：CPU 用 `GetProcessTimes`，内存用 `K32GetProcessMemoryInfo` 的工作集，GPU 用 PDH 的 `\GPU Engine(*)\Utilization Percentage`（`PdhAddEnglishCounterW`，计数器名在非英文系统上是本地化的）。取的是原始值，即引擎为这个进程忙碌的累计时间（100 纳秒），与 CPU 一样由 Core 按两次之差求占用。只计画面用的引擎（`eveo_core::load::gpu_engine_pid`），按 PID 求和。
+- `eveo_app_core::load_monitor`：页面可见时才起后台采样线程，每秒一次，结果经通道交回主线程；离开页面时线程结束，进行中的对比作废。
+- 驱动写不进去（要管理员权限、驱动报错）时对比立即中止。
+- NVIDIA 驱动每保存一次设置，运行中的客户端画面会闪一下，对比要保存两到三次，按钮旁写明。设置对运行中的客户端没有起作用时前后几乎一样，结果下面提示重启客户端后再试。
 - 不显示帧数：不挂钩子时只能靠 ETW，要管理员权限。
 
 ## 6 界面

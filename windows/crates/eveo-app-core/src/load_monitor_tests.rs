@@ -47,6 +47,7 @@ fn sample(monitor: &mut LoadMonitor, context: &LoadContext, now: f64) {
 /// 页面不可见时不起线程、不采样；可见后每秒一个点。
 #[test]
 fn samples_only_while_visible() {
+    // 数一数建了几次采样函数：不可见时应当一次都没有。
     let created = Arc::new(AtomicUsize::new(0));
     let mut monitor = LoadMonitor::new(factory(&created));
     assert!(!monitor.tick(&context(), 0.0));
@@ -66,7 +67,7 @@ fn samples_only_while_visible() {
     assert!((point.cpu - 100.0).abs() < 1e-9);
     assert!(point.limited);
 
-    // 离开再回来：历史从头开始。
+    // 离开再回来：中间没有采样，旧的点已经过时，历史从头开始。
     monitor.set_visible(false, 2.0);
     assert!(!monitor.tick(&context(), 2.0));
     monitor.set_visible(true, 3.0);
@@ -84,6 +85,7 @@ fn comparison_runs_to_the_end() {
     sample(&mut monitor, &context(), 0.0);
     monitor.start(&context(), 0.0);
     assert_eq!(monitor.limit_override(), Some(false));
+    // 记下对比先后要求的状态，每秒推进一次，最多一分钟。
     let mut seen = Vec::new();
     for second in 1..60 {
         sample(&mut monitor, &context(), f64::from(second));
@@ -94,6 +96,7 @@ fn comparison_runs_to_the_end() {
             seen.push(limited);
         }
     }
+    // 先不限，再限，各一次。
     assert_eq!(seen, [false, true]);
     assert_eq!(monitor.abort_reason(), None);
     let outcome = monitor.outcome().expect("结果");
@@ -116,6 +119,7 @@ fn comparison_aborts() {
     monitor.start(&context(), 2.0);
     // 重新开始时清掉上次的原因。
     assert_eq!(monitor.abort_reason(), None);
+    // 有客户端退出：前后测的不是同一批，作废。
     let mut fewer = context();
     fewer.clients.remove(&102);
     sample(&mut monitor, &fewer, 2.0);
