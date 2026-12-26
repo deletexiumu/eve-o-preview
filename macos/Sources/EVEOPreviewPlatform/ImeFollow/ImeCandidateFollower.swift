@@ -147,6 +147,8 @@ struct ImeFollowState: Sendable {
     private static func showsCandidates(_ url: URL?) -> Bool {
         guard let url, url.pathExtension == "appex" else { return true }
         let info = Bundle(url: url)?.object(forInfoDictionaryKey: "NSExtension") as? [String: Any]
-        return info?["NSExtensionPointIdentifier"] as? String == "com.apple.textinputmethod-services"
+        // 读不到扩展点（别的系统版本可能换了写法）时也算会：多监听一个进程没有害处，漏掉就不跟随了。
+        guard let point = info?["NSExtensionPointIdentifier"] as? String else { return true }
+        return point == "com.apple.textinputmethod-services"
     }
 }

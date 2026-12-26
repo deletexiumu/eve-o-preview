@@ -14,7 +14,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
 use windows::Win32::UI::Input::Ime::{
     CANDIDATEFORM, COMPOSITIONFORM, ImmGetCandidateWindow, ImmGetCompositionWindow, ImmGetContext,
-    ImmReleaseContext,
+    ImmReleaseContext, ImmSetCompositionWindow,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW, DispatchMessageW,
@@ -26,6 +26,7 @@ use windows::core::PCWSTR;
 
 /// 问输入法上下文里的位置，`eveo-probe` 的 `ci/ime_follow.rs` 用同一个数值。wParam 选哪一项：
 /// 0 组字位置，1 候选框的位置，2 避让范围的左上角，3 避让范围的右下角。返回值低 32 位是 x，高 32 位是 y。
+/// 9 把组字位置清成 (0, 0)，用来核对之后有没有人再送位置来。
 const QUERY_IME: u32 = WM_APP + 0x51;
 
 /// 解析好的参数。
@@ -156,6 +157,9 @@ fn ime_point(hwnd: HWND, item: usize) -> (i32, i32) {
     // SAFETY: 窗口属于本线程；两个结构都是有效的输出位置；上下文用完即还。
     unsafe {
         let context = ImmGetContext(hwnd);
+        if item == 9 {
+            let _ = ImmSetCompositionWindow(context, &composition);
+        }
         let _ = ImmGetCompositionWindow(context, &mut composition);
         let _ = ImmGetCandidateWindow(context, 0, &mut candidate);
         let _ = ImmReleaseContext(hwnd, context);

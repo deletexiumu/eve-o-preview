@@ -148,7 +148,7 @@ pub fn run(args: &[String]) -> i32 {
         check_hotkeys(&mut report);
         check_mouse_hotkeys(&mut report);
         recorder::check(&mut report);
-        ime_follow::check(&clients, &mut report);
+        ime_follow::check(Path::new(fake), &clients, &mut report);
         event_loop::check(&clients, &hooks, &mut report);
         check_minimized(&clients, &thumbnails, &out, &mut report);
     }

@@ -41,6 +41,21 @@ struct ImeFollowMacTests {
         #expect(!Self.isFallback(-1712, 890))
     }
 
+    /// 上下排列的两个显示器：贴着下方显示器顶边的窗口不算上方显示器的左下角。
+    @Test func stackedDisplays() {
+        let upper = ScreenInfo(
+            frame: ScreenRect(x: 0, y: 0, width: 1728, height: 1117),
+            visibleFrame: ScreenRect(x: 0, y: 33, width: 1728, height: 1084), scale: 1, isMain: true
+        )
+        let lower = ScreenInfo(
+            frame: ScreenRect(x: 0, y: 1117, width: 1728, height: 1080),
+            visibleFrame: ScreenRect(x: 0, y: 1117, width: 1728, height: 1080), scale: 1, isMain: false
+        )
+        let window = ScreenRect(x: 0, y: 1117, width: 510, height: 32)
+        #expect(!ImePlacement.isFallback(window, screens: [upper, lower]))
+        #expect(ImePlacement.isFallback(window, screens: [upper]))
+    }
+
     /// 应用给出了正确位置的候选框、左侧副屏里的窗口、还没有尺寸的窗口都不算。
     @Test func otherPositions() {
         #expect(!Self.isFallback(650, 575))

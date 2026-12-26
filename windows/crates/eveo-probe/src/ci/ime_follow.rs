@@ -4,15 +4,19 @@
 // 前台判断、读鼠标、锚点、跨进程的系统消息。做法是问假客户端它的输入法上下文里现在是什么位置，
 // 这些值只可能是跟随线程送过去的。各输入法怎样按位置摆放候选框，只能在装了输入法的机器上看。
 // 顺序：激活一个假客户端 → 还没单击过，应是左下角 → 在它中间单击，应是单击的位置；从别处拖动一次 → 不变；
-// 换一个没有单击过的客户端 → 借用同样的相对位置。
+// 换一个没有单击过的客户端 → 借用同样的相对位置；
+// 切到不是客户端的窗口 → 不再向客户端发任何东西。
 
 //! `eveo-probe ci` 的候选框跟随检查。
 
+use std::path::Path;
+use std::process::Command;
 use std::time::Duration;
 
 use eveo_core::geometry::{ScreenPoint, ScreenRect, nearest_screen};
 use eveo_core::ime_follow::{ImePosition, default_anchor, ime_position};
-use eveo_core::model::EveClient;
+use eveo_core::model::{EveClient, WindowId};
+use eveo_platform_win::discovery::top_level_windows;
 use eveo_platform_win::ime_follow::{ImeFollow, ImeFollowOptions};
 use eveo_platform_win::message_loop::pump_for;
 use eveo_platform_win::{activation, hwnd, screens};
@@ -29,20 +33,27 @@ use super::Report;
 
 /// 问假客户端输入法上下文里的位置，与 `eveo-fake-client` 的同名常量一致。
 const QUERY_IME: u32 = WM_APP + 0x51;
+/// 让假客户端清空组字位置。
+const RESET_ITEM: usize = 9;
+/// 不是客户端的窗口用的类名。
+const OTHER_CLASS: &str = "EVEOProbe.Other.v1";
 /// 等跟随线程反应的时间。
 const SETTLE: Duration = Duration::from_millis(400);
 /// 按下与松开之间的时间：比读鼠标的间隔长，像真人的一次单击。
 const HOLD: Duration = Duration::from_millis(80);
 
 /// 运行检查。
-pub(super) fn check(clients: &[EveClient], report: &mut Report) {
+pub(super) fn check(fake: &Path, clients: &[EveClient], report: &mut Report) {
     let options = ImeFollowOptions {
         requires_ime_layout: false,
         ..ImeFollowOptions::default()
     };
     match ImeFollow::start(options) {
         // 第一个假客户端露在最外面的部分最少，激活后在最前，点得到。
-        Ok(follow) => follow_click(&clients[0], &clients[1], &follow, report),
+        Ok(follow) => {
+            follow_click(&clients[0], &clients[1], &follow, report);
+            leave_client(fake, &clients[0], report);
+        }
         Err(error) => report.check("启动候选框跟随", false, true, json!({"error": error})),
     }
 }
@@ -106,17 +117,64 @@ fn follow_click(client: &EveClient, other: &EveClient, follow: &ImeFollow, repor
     pump_for(SETTLE);
 }
 
+/// 不是客户端的窗口在前台时，过一次保活的间隔也不向客户端发消息。
+fn leave_client(fake: &Path, client: &EveClient, report: &mut Report) {
+    // 同一个程序换个类名，就不算客户端。
+    let spawned = Command::new(fake)
+        .args(["--title", "probe other", "--class", OTHER_CLASS])
+        .args(["--x", "10", "--y", "10", "--width", "300", "--height", "200"])
+        .spawn();
+    let mut child = match spawned {
+        Ok(child) => child,
+        Err(error) => {
+            report.check(
+                "启动非客户端窗口",
+                false,
+                true,
+                json!({"error": error.to_string()}),
+            );
+            return;
+        }
+    };
+    pump_for(Duration::from_millis(1500));
+    let other = top_level_windows()
+        .into_iter()
+        .find(|w| w.class_name == OTHER_CLASS);
+    let left = other.is_some_and(|w| activation::activate(WindowId(w.hwnd)).succeeded());
+    pump_for(SETTLE);
+    // 清掉之前送到的位置，再等过一次保活（2 秒）。
+    let _ = query(client, RESET_ITEM);
+    pump_for(Duration::from_millis(2_500));
+    let quiet = query(client, 0);
+    // 回到客户端：又会送到。
+    let _ = activation::activate(client.id);
+    pump_for(SETTLE);
+    let resumed = query(client, 0);
+    report.check(
+        "客户端不在前台时不发消息，回来后恢复",
+        left && quiet == [0, 0] && resumed != [0, 0],
+        true,
+        json!({"activated": left, "quiet": quiet, "resumed": resumed}),
+    );
+    // 只结束自己启动的这个进程。
+    let _ = child.kill();
+    let _ = child.wait();
+    pump_for(SETTLE);
+}
+
+/// 问假客户端一项位置。
+fn query(client: &EveClient, item: usize) -> [i32; 2] {
+    // SAFETY: 假客户端由探针启动，这条消息不带指针。
+    let packed = unsafe { SendMessageW(hwnd(client.id), QUERY_IME, Some(WPARAM(item)), Some(LPARAM(0))) }.0;
+    [packed as i32, (packed as i64 >> 32) as i32]
+}
+
 /// 组字位置、候选框位置、避让范围的左上角与右下角，客户区坐标。
 type Points = [[i32; 2]; 4];
 
 /// 假客户端的输入法上下文里现在的位置。
 fn ime_context(client: &EveClient) -> Points {
-    [0usize, 1, 2, 3].map(|item| {
-        // SAFETY: 假客户端由探针启动，这条消息不带指针。
-        let packed =
-            unsafe { SendMessageW(hwnd(client.id), QUERY_IME, Some(WPARAM(item)), Some(LPARAM(0))) }.0;
-        [packed as i32, (packed as i64 >> 32) as i32]
-    })
+    [0, 1, 2, 3].map(|item| query(client, item))
 }
 
 /// 锚点是 `anchor` 时应当送到的位置。假客户端与探针的 DPI 感知方式相同，不用换算单位。

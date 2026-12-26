@@ -61,7 +61,9 @@ public enum ImePlacement {
             let left = rect.minX - screen.frame.minX
             let bottom = screen.frame.maxY - rect.maxY
             // 左边留 1 点误差；再往左就是左侧另一个显示器里的窗口了。
-            return left >= -1 && left <= fallbackLeft && bottom >= -rect.height && bottom <= fallbackBottom
+            guard left >= -1, left <= fallbackLeft, bottom >= -rect.height, bottom <= fallbackBottom else { return false }
+            // 整个在这个显示器下边之外：正下方若还有显示器，它其实是贴着那个显示器顶边的窗口。
+            return bottom > -rect.height || !screens.contains { $0.frame.contains(ScreenPoint(x: rect.midX, y: rect.minY)) }
         }
     }
 

@@ -42,9 +42,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CURSOR_SHOWING, CURSORINFO, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, EnumWindows, GA_ROOT, GetAncestor,
     GetClassNameW, GetClientRect, GetCursorInfo, GetForegroundWindow, GetMessageW, GetSystemMetrics,
-    GetWindowThreadProcessId, IsWindow, KillTimer, MSG, PM_NOREMOVE, PeekMessageW, PostThreadMessageW,
-    SM_SWAPBUTTON, SMTO_ABORTIFHUNG, SendMessageTimeoutW, SetTimer, WINEVENT_OUTOFCONTEXT, WM_APP,
-    WM_IME_CONTROL, WM_IME_SETCONTEXT, WM_QUIT, WM_TIMER, WindowFromPoint,
+    GetWindowThreadProcessId, IsWindow, IsWindowVisible, KillTimer, MSG, PM_NOREMOVE, PeekMessageW,
+    PostThreadMessageW, SM_SWAPBUTTON, SMTO_ABORTIFHUNG, SendMessageTimeoutW, SetTimer,
+    WINEVENT_OUTOFCONTEXT, WM_APP, WM_IME_CONTROL, WM_IME_SETCONTEXT, WM_QUIT, WM_TIMER, WindowFromPoint,
 };
 use windows::core::BOOL;
 
@@ -262,7 +262,12 @@ struct Follower {
     idle_visible: Option<bool>,
     book: ImeAnchorBook,
     rearm: RearmSchedule,
-    /// 微信输入法在运行：屏幕底部的位置要另算（见 `ime_position`）。
+    /// 前台客户端的键盘布局语言；用来发现打字途中切换了布局。
+    language: u16,
+    /// 微信输入法的窗口，不论是否显示。它第一次用到时才建。
+    wetype_windows: Vec<HWND>,
+    /// 用户在用微信输入法（它的候选窗在客户端里显示过）：屏幕底部的位置要另算，见 `ime_position`。
+    /// 只看它在不在运行不够：装着它、用别的输入法的人很多。
     wetype: bool,
     /// 已经报告过的客户端，值是最近一次报告的是否送达。
     reported: HashMap<usize, bool>,
@@ -282,6 +287,8 @@ impl Follower {
             idle_visible: None,
             book: ImeAnchorBook::default(),
             rearm: RearmSchedule::default(),
+            language: 0,
+            wetype_windows: Vec::new(),
             wetype: false,
             reported: HashMap::new(),
         }
@@ -302,15 +309,19 @@ impl Follower {
         if client == self.foreground {
             return;
         }
+        // 在两个客户端之间切换时鼠标一直在读，按到一半的单击不能丢：点后台客户端时前台正好在按着期间换过来。
+        if self.foreground.is_none() || client.is_none() {
+            self.book.cancel();
+            self.was_down = false;
+            self.pressed = None;
+            self.idle_visible = None;
+        }
         self.foreground = client;
-        self.book.cancel();
-        self.was_down = false;
-        self.pressed = None;
-        self.idle_visible = None;
         match client {
             Some(window) => {
                 self.update_polling();
-                self.wetype = has_window_of(WETYPE_CLASS_PREFIX);
+                self.refresh_wetype();
+                self.language = keyboard_language(window);
                 self.arm(window);
                 let now = self.now();
                 self.rearm.schedule(window_id(window), &FOREGROUND_DELAYS, now);
@@ -351,9 +362,9 @@ impl Follower {
 
     /// 读一次鼠标主键，识别按下与松开；顺带处理到点的补发。
     fn poll(&mut self) {
-        if self.foreground.is_none() {
+        let Some(window) = self.foreground else {
             return;
-        }
+        };
         let down = primary_button_down();
         let now = cursor();
         match (down, self.was_down, now) {
@@ -386,6 +397,29 @@ impl Follower {
         if let Some(window) = self.rearm.take_due(now) {
             self.arm(hwnd(window));
         }
+        self.watch_input_method(window);
+    }
+
+    /// 发现换了键盘布局，或微信输入法开始显示候选框时，立即重发一次，不等下一次保活。都只是读状态，开销很小。
+    fn watch_input_method(&mut self, window: HWND) {
+        let language = keyboard_language(window);
+        let mut changed = language != self.language;
+        self.language = language;
+        // SAFETY: 只读窗口状态；句柄无效时返回 false。
+        let visible = |&w: &HWND| unsafe { IsWindowVisible(w) }.as_bool();
+        if !self.wetype && self.wetype_windows.iter().any(visible) {
+            self.wetype = true;
+            changed = true;
+        }
+        if changed {
+            self.arm(window);
+        }
+    }
+
+    /// 重新找微信输入法的窗口；它退出后不再按它的方式算位置。
+    fn refresh_wetype(&mut self) {
+        self.wetype_windows = windows_of(WETYPE_CLASS_PREFIX);
+        self.wetype &= !self.wetype_windows.is_empty();
     }
 
     /// 从这次按下到 `at` 已经是拖动时，放弃这次按下；之后松开不会被记成单击。
@@ -525,9 +559,8 @@ impl Follower {
         self.reported.retain(|&raw, _| alive(raw));
         if let Some(window) = self.foreground {
             self.update_polling();
-            // 微信输入法第一次用到时才建候选窗。
-            self.wetype = has_window_of(WETYPE_CLASS_PREFIX);
-            // 窗口移到了屏幕底部、或打字途中切到了中文，都靠这一次跟上。
+            self.refresh_wetype();
+            // 窗口移到了屏幕底部这类变化，靠这一次跟上。
             self.arm(window);
         }
     }
@@ -681,25 +714,30 @@ fn has_ime_layout() -> bool {
         .any(|layout| uses_ime((layout.0 as usize & 0xFFFF) as u16))
 }
 
-/// 有没有类名以 `prefix` 开头的顶层窗口，不论是否显示。
-fn has_window_of(prefix: &str) -> bool {
+/// 类名以 `prefix` 开头的顶层窗口，不论是否显示。
+fn windows_of(prefix: &str) -> Vec<HWND> {
     /// 要找的前缀与结果。
     struct Search<'a> {
         prefix: &'a str,
-        found: bool,
+        found: Vec<HWND>,
     }
-    /// EnumWindows 的回调：比对类名，找到就停。
+    /// EnumWindows 的回调：比对类名。
     unsafe extern "system" fn visit(window: HWND, lparam: LPARAM) -> BOOL {
-        // SAFETY: lparam 是 has_window_of 传来的 &mut Search，EnumWindows 返回前一直有效。
+        // SAFETY: lparam 是 windows_of 传来的 &mut Search，EnumWindows 返回前一直有效。
         let search = unsafe { &mut *(lparam.0 as *mut Search) };
         let mut buffer = [0u16; 256];
         // SAFETY: 缓冲区在调用期间有效，长度由切片给出。
         let len = unsafe { GetClassNameW(window, &mut buffer) };
-        search.found = from_wide(&buffer, len.max(0) as usize).starts_with(search.prefix);
-        (!search.found).into()
+        if from_wide(&buffer, len.max(0) as usize).starts_with(search.prefix) {
+            search.found.push(window);
+        }
+        true.into()
     }
-    let mut search = Search { prefix, found: false };
-    // SAFETY: lparam 指向 search，回调只在 EnumWindows 返回前同步调用。提前停下时它返回错误，不用管。
+    let mut search = Search {
+        prefix,
+        found: Vec::new(),
+    };
+    // SAFETY: lparam 指向 search，回调只在 EnumWindows 返回前同步调用。
     let _ = unsafe { EnumWindows(Some(visit), LPARAM((&raw mut search) as isize)) };
     search.found
 }
