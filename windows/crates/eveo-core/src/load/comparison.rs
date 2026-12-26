@@ -15,7 +15,7 @@ use crate::model::Pid;
 /// 生效后至少稳定多久，单位秒。
 const SETTLE_SECONDS: f64 = 3.0;
 /// 等校准收敛的上限：过了还没收敛也开始测。
-const SETTLE_LIMIT: f64 = 15.0;
+const SETTLE_LIMIT: f64 = 20.0;
 /// 每一段测多久。
 const MEASURE_SECONDS: f64 = 10.0;
 /// 状态多久没有生效就放弃。

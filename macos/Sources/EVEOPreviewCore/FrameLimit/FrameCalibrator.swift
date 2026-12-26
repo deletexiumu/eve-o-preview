@@ -45,8 +45,9 @@ public struct FrameCalibrator: Sendable {
         }
     }
 
-    /// 一段测量多久，单位秒。
-    public static let windowSeconds = 4.0
+    /// 一段测量多久，单位秒。加上推进间隔带来的误差后要短于 5 秒：限帧器每 5 秒左右会为读窗口标题
+    /// 放行一次客户端，再长就等不到一段干净的测量。
+    public static let windowSeconds = 3.5
     /// 一轮校准最多多久。期间捕获帧率提高，有额外开销，所以要有期限。
     public static let roundSeconds = 30.0
     /// 校准期间的捕获帧率。
@@ -54,12 +55,17 @@ public struct FrameCalibrator: Sendable {
     /// 两轮校准之间隔多久。场景变了（出站、进入战斗）每帧成本会变，要定期重测。
     public static let recheckSeconds = 60.0
 
+    /// 每周期运行不到这么多毫秒时，几秒里一帧都没画完是可能的。实测 0.54 毫秒时每秒约 1.3 帧。
+    static let starvedRun = 1.0
+
     /// 每帧成本的估计。
     public private(set) var estimator = FrameCostEstimator()
     /// 本轮校准的截止时刻。
     private var roundEnds: Double
     /// 正在进行的一段测量。
     private var begun: (at: Double, reading: Reading)?
+    /// 上次推进以来是否测不到过（放行、最小化、没有捕获流）。
+    private var isInterrupted = false
 
     /// 客户端开始受限时建一个，立即开始第一轮。
     public init(now: Double) { roundEnds = now + Self.roundSeconds }
@@ -80,15 +86,22 @@ public struct FrameCalibrator: Sendable {
     /// 捕获帧率越低少数得越多。一轮通常几秒就结束，开销不大。
     public func captureFPS(now: Double) -> Int? { isMeasuring(now: now) ? Self.measuringFPS : nil }
 
+    /// 客户端退出受限名单时立即调用：之后它全速运行，进行中的测量作废。
+    public mutating func interrupt() {
+        begun = nil
+        isInterrupted = true
+    }
+
     /// 用最新的读数推进一步。约每 0.5 秒调用一次；`reading` 为 nil 表示此刻测不到。
     ///
     /// 成本变了时，调用方要按新的成本重新算运行时间。
     public mutating func advance(_ reading: Reading?, target: Int, isAtFloor: Bool, now: Double) {
-        if now >= roundEnds + Self.recheckSeconds { roundEnds = now + Self.roundSeconds }
-        guard let reading else {
-            begun = nil
-            return
+        guard let reading else { return interrupt() }
+        // 刚重新受限，或离上一轮够久了：开始新的一轮。
+        if !isMeasuring(now: now), isInterrupted || now >= roundEnds + Self.recheckSeconds {
+            roundEnds = now + Self.roundSeconds
         }
+        isInterrupted = false
         guard let start = begun, reading.continues(start.reading) else {
             begun = (now, reading)
             return
@@ -96,11 +109,14 @@ public struct FrameCalibrator: Sendable {
         let elapsed = now - start.at
         guard elapsed >= Self.windowSeconds else { return }
         begun = (now, reading)
-        // 一帧都没收到：流停了（例如锁屏），说明不了客户端画了多少。
-        guard reading.counts.received > start.reading.counts.received else { return }
-        let actual = Double(reading.counts.rendered - start.reading.counts.rendered) / elapsed
-        let isSettled = estimator.observe(actual: actual, target: target, captureFPS: reading.captureFPS,
-                                          isAtFloor: isAtFloor)
+        // 收到的帧太少：流停了或时断时续（例如锁屏、显示器休眠），说明不了客户端画了多少。
+        let received = Double(reading.counts.received - start.reading.counts.received)
+        guard received >= elapsed * Double(reading.captureFPS) / 2, received > 0 else { return }
+        let rendered = reading.counts.rendered - start.reading.counts.rendered
+        // 运行时间不算短却一帧都没有变化：是画面静止，不是来不及画。当成偏低会把成本一路调到上限。
+        guard rendered > 0 || reading.run < Self.starvedRun else { return }
+        let isSettled = estimator.observe(actual: Double(rendered) / elapsed, target: target,
+                                          captureFPS: reading.captureFPS, isAtFloor: isAtFloor)
         // 已经准了就提前结束本轮，把捕获帧率降回去。
         if isSettled, isMeasuring(now: now) { roundEnds = now }
     }

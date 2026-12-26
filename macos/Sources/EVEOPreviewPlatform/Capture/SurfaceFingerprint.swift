@@ -29,7 +29,7 @@ enum SurfaceFingerprint {
         for row in stride(from: 0, to: height, by: rowStride) {
             let line = base + row * bytesPerRow
             for word in 0..<words {
-                hash = (hash ^ line.load(fromByteOffset: word * 8, as: UInt64.self)) &* 0x100_0000_01b3
+                hash = (hash ^ line.loadUnaligned(fromByteOffset: word * 8, as: UInt64.self)) &* 0x100_0000_01b3
             }
         }
         return hash

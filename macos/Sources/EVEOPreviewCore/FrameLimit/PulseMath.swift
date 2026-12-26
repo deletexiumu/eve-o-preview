@@ -45,7 +45,7 @@ public struct FrameCostEstimator: Sendable, Equatable {
     /// 每周期运行不到约 2 毫秒时，同样的一帧要花更多时间（1.08 毫秒时 34，0.54 毫秒时 45），由校准补上。
     public static let initialCost = 22.0
     /// 成本的范围。上限同时是保险：测量出错时占空比也不会一路涨到等于不限。
-    public static let costRange: ClosedRange<Double> = 2...80
+    public static let costRange: ClosedRange<Double> = 2...60
     /// 误差在这个比例以内时不调，免得来回抖动。目标 10 帧时一段测量只数到约 40 帧，
     /// 实测各段之间本来就有一成多的波动，再严就会追着波动调。
     static let tolerance = 0.15

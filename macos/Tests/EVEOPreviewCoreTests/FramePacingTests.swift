@@ -82,7 +82,7 @@ struct PulseMathTests {
         return nil
     }
 
-    @Test("成本估高或估低时几个窗口内收敛", arguments: [8, 15, 30, 45, 70])
+    @Test("成本估高或估低时几个窗口内收敛", arguments: [8, 15, 30, 45, 55])
     func converges(trueCost: Double) throws {
         let result = try #require(converge(trueCost: trueCost, fps: 10))
         #expect(abs(result.cost - trueCost) / trueCost < 0.18)
@@ -176,14 +176,14 @@ struct PulseMathTests {
 
 /// 校准的过程：什么时候测、哪些测量可信。
 struct FrameCalibratorTests {
-    /// 每 0.5 秒推进一次。`rendered` 是每秒画出的帧数，`received` 是每秒收到的帧数。
+    /// 每 0.5 秒推进一次。`rendered` 是每秒画出的帧数，`received` 是每秒收到的帧数，`cycle` 是每周期运行多少毫秒。
     private func run(_ calibrator: inout FrameCalibrator, from start: Double, seconds: Double, rendered: Double,
-                     received: Double = 60, holds: Int = 0) {
+                     received: Double = 60, cycle: Double = 2) {
         for step in 0...Int(seconds * 2) {
             let elapsed = Double(step) / 2
-            // 起点错开，避免与上一次调用的累计值恰好相同。
+            // 累计值从调用的起点算起，再次调用时变小，相当于流重建。
             let counts = FrameCounts(received: Int(received * elapsed), rendered: Int(rendered * elapsed))
-            calibrator.advance(FrameCalibrator.Reading(counts: counts, holds: holds, run: 1, captureFPS: 60),
+            calibrator.advance(FrameCalibrator.Reading(counts: counts, holds: 0, run: cycle, captureFPS: 60),
                                target: 10, isAtFloor: false, now: start + elapsed)
         }
     }
@@ -192,14 +192,39 @@ struct FrameCalibratorTests {
     func rounds() {
         var calibrator = FrameCalibrator(now: 0)
         #expect(calibrator.captureFPS(now: 0) == 60)
-        run(&calibrator, from: 0, seconds: 4, rendered: 10)
+        run(&calibrator, from: 0, seconds: 3.5, rendered: 10)
         #expect(calibrator.estimator.isConverged)
-        #expect(calibrator.captureFPS(now: 4) == nil)
+        #expect(calibrator.captureFPS(now: 3.5) == nil)
         // 间隔期内不提高捕获帧率，到点后重新开始。
-        calibrator.advance(nil, target: 10, isAtFloor: false, now: 63)
+        run(&calibrator, from: 60, seconds: 3, rendered: 10)
         #expect(!calibrator.isMeasuring(now: 63))
-        calibrator.advance(nil, target: 10, isAtFloor: false, now: 64)
-        #expect(calibrator.isMeasuring(now: 64))
+        run(&calibrator, from: 63.5, seconds: 0, rendered: 10)
+        #expect(calibrator.isMeasuring(now: 63.5))
+    }
+
+    @Test("放行后重新受限时立即开始新的一轮")
+    func resumed() {
+        var calibrator = FrameCalibrator(now: 0)
+        run(&calibrator, from: 0, seconds: 3.5, rendered: 10)
+        calibrator.interrupt()
+        #expect(!calibrator.isMeasuring(now: 5))
+        run(&calibrator, from: 5, seconds: 0, rendered: 10)
+        #expect(calibrator.isMeasuring(now: 5))
+    }
+
+    @Test("放行期间全速画出的帧不算进测量")
+    func interrupted() {
+        /// 读数：累计画出的帧数随参数变，其余相同。
+        func reading(_ rendered: Int) -> FrameCalibrator.Reading {
+            FrameCalibrator.Reading(counts: FrameCounts(received: rendered * 2, rendered: rendered), holds: 0, run: 2,
+                                    captureFPS: 60)
+        }
+        var calibrator = FrameCalibrator(now: 0)
+        calibrator.advance(reading(0), target: 10, isAtFloor: false, now: 0)
+        calibrator.interrupt()
+        // 没有作废时，这里会算出每秒 100 帧，把成本调低。
+        calibrator.advance(reading(400), target: 10, isAtFloor: false, now: 4)
+        #expect(calibrator.estimator.cost == FrameCostEstimator.initialCost)
     }
 
     @Test("一直不达标时，本轮到期也结束")
@@ -210,13 +235,20 @@ struct FrameCalibratorTests {
         #expect(calibrator.estimator.cost == FrameCostEstimator.costRange.upperBound)
     }
 
-    @Test("流没有出帧时忽略；流在出帧而客户端没画完时调高")
-    func received() {
-        var stalled = FrameCalibrator(now: 0)
-        run(&stalled, from: 0, seconds: 12, rendered: 0, received: 0)
-        #expect(stalled.estimator.cost == FrameCostEstimator.initialCost)
+    @Test("流停了或时断时续、画面静止时忽略；运行时间太短而画不完时调高")
+    func noFrames() {
+        // 流停了；每秒只收到 5 帧。
+        for received in [0.0, 5] {
+            var stalled = FrameCalibrator(now: 0)
+            run(&stalled, from: 0, seconds: 12, rendered: 0, received: received, cycle: 0.5)
+            #expect(stalled.estimator.cost == FrameCostEstimator.initialCost)
+        }
+        // 每周期运行 2 毫秒却没有变化：画面静止。
+        var still = FrameCalibrator(now: 0)
+        run(&still, from: 0, seconds: 12, rendered: 0)
+        #expect(still.estimator.cost == FrameCostEstimator.initialCost)
         var starved = FrameCalibrator(now: 0)
-        run(&starved, from: 0, seconds: 4, rendered: 0)
+        run(&starved, from: 0, seconds: 3.5, rendered: 0, cycle: 0.5)
         #expect(starved.estimator.cost == FrameCostEstimator.initialCost * 2)
     }
 

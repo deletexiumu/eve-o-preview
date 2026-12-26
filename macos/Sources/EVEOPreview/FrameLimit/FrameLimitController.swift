@@ -198,6 +198,8 @@ final class FrameLimitController {
         grants = grants.filter { $0.value > now }
         let wanted = isEnabled && !isFailed ? plannedRuns(now: now) : [:]
         if wanted != runs {
+            // 退出名单的客户端马上全速运行。可能不到半秒又回来（鼠标扫过缩略图），等定时器来不及发现。
+            for pid in runs.keys where wanted[pid] == nil { calibrators[pid]?.interrupt() }
             let counted = needsFrameCounts
             runs = wanted
             // 从不限变为限（或反过来）：帧数的计数要随之打开或关掉。

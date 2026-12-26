@@ -89,7 +89,7 @@ public struct LoadComparison: Sendable, Equatable {
     /// 生效后至少稳定多久，单位秒。
     public static let settleSeconds = 3.0
     /// 等校准收敛的上限：过了还没收敛也开始测。
-    public static let settleLimit = 15.0
+    public static let settleLimit = 20.0
     /// 每一段测多久。
     public static let measureSeconds = 10.0
     /// 状态多久没有生效就放弃。

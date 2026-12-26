@@ -75,7 +75,7 @@
       }
     },
     {
-      "name": "一直没有收敛：最多等 15 秒",
+      "name": "一直没有收敛：最多等 20 秒",
       "clients": [101],
       "active": 101,
       "segments": [
@@ -96,9 +96,9 @@
           "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}}
         }
       ],
-      "phases": [[1, "settleBefore"], [4, "before"], [14, "settleAfter"], [30, "after"]],
+      "phases": [[1, "settleBefore"], [4, "before"], [14, "settleAfter"], [35, "after"]],
       "end": {
-        "at": 40,
+        "at": 45,
         "result": "finished",
         "clients": {"101": {"before": {"cpu": 50, "gpu": 20, "memory": 1000}, "after": {"cpu": 50, "gpu": 20, "memory": 1000}}},
         "total": {"before": {"cpu": 50, "gpu": 20, "memory": 1000}, "after": {"cpu": 50, "gpu": 20, "memory": 1000}}
