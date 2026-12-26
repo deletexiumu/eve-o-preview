@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Windows 端的两个计时规则（docs/design-ime-follow.md 第 4 节）。时刻一律由调用方传入（单调时钟的毫秒数），
+// Windows 端补发的计时规则（docs/design-ime-follow.md 第 4 节）。时刻一律由调用方传入（单调时钟的毫秒数），
 // 这里不读时钟，测试可以直接给数。
-// - RearmSchedule：EVE 切到前台后会再处理一遍焦点，把刚发的「显示候选框」覆盖掉，所以隔一会儿要补发几次。
-// - MoveGuard：别的程序也在移动候选框时两边会互相拉扯，移动过于频繁就停一会儿。
+// EVE 切到前台后、文字框得到焦点时会再处理一遍输入法，把刚发的消息覆盖掉，所以隔一会儿要补发几次。
 
-//! 补发的时刻表与防争抢。
+//! 补发的时刻表。
 
 use crate::model::WindowId;
 
 /// 切到前台后补发的延迟（毫秒）。
 pub const FOREGROUND_DELAYS: [u64; 3] = [60, 180, 450];
 /// 单击后补发的延迟（毫秒）。
-pub const CLICK_DELAYS: [u64; 1] = [60];
+pub const CLICK_DELAYS: [u64; 2] = [60, 180];
 /// 两个补发时刻相距不到这么久就合并成一次。
 const MERGE_WITHIN: u64 = 25;
 
@@ -56,59 +55,6 @@ impl RearmSchedule {
     }
 }
 
-/// 一个计数周期的长度（毫秒）。
-const GUARD_WINDOW: u64 = 1_000;
-/// 一个周期里最多移动几次。真机上每个按键约 2 次（输入法放回几次就移动几次），连打时每秒几十次，离上限还远。
-const GUARD_LIMIT: u32 = 240;
-/// 判定为争抢后停多久（毫秒）。
-const GUARD_PAUSE: u64 = 5_000;
-
-/// 这一次移动能不能做。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MovePermit {
-    /// 可以移动。
-    Allowed,
-    /// 刚刚判定为争抢，从现在起停一会儿；调用方记一条日志。
-    JustPaused,
-    /// 仍在停手期间。
-    Paused,
-}
-
-/// 防止与别的程序无休止地互相移动。
-#[derive(Debug, Default)]
-pub struct MoveGuard {
-    /// 当前计数周期的起点。
-    window_start: u64,
-    /// 当前周期里已移动的次数。
-    count: u32,
-    /// 停手到这个时刻为止。
-    paused_until: Option<u64>,
-}
-
-impl MoveGuard {
-    /// 准备移动一次：返回能不能移动，并计数。
-    pub fn request(&mut self, now: u64) -> MovePermit {
-        if let Some(until) = self.paused_until {
-            if now < until {
-                return MovePermit::Paused;
-            }
-            // 停够了，从头计数。
-            self.paused_until = None;
-            self.count = 0;
-        }
-        if self.count == 0 || now.saturating_sub(self.window_start) >= GUARD_WINDOW {
-            self.window_start = now;
-            self.count = 0;
-        }
-        self.count += 1;
-        if self.count > GUARD_LIMIT {
-            self.paused_until = Some(now + GUARD_PAUSE);
-            return MovePermit::JustPaused;
-        }
-        MovePermit::Allowed
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,6 +83,7 @@ mod tests {
         schedule.schedule(A, &FOREGROUND_DELAYS, 0);
         schedule.schedule(B, &CLICK_DELAYS, 10);
         assert_eq!(schedule.take_due(70), Some(B));
+        assert_eq!(schedule.take_due(190), Some(B));
         assert_eq!(schedule.take_due(1_000), None);
         schedule.schedule(A, &CLICK_DELAYS, 2_000);
         schedule.clear();
@@ -151,26 +98,5 @@ mod tests {
         schedule.schedule(A, &[60], 20);
         assert_eq!(schedule.take_due(60), Some(A));
         assert_eq!(schedule.take_due(200), None);
-    }
-
-    /// 1 秒内超过上限就停 5 秒，之后恢复。
-    #[test]
-    fn guard_pauses_when_fighting() {
-        let mut guard = MoveGuard::default();
-        for i in 0..240 {
-            assert_eq!(guard.request(i), MovePermit::Allowed);
-        }
-        assert_eq!(guard.request(240), MovePermit::JustPaused);
-        assert_eq!(guard.request(5_239), MovePermit::Paused);
-        assert_eq!(guard.request(5_240), MovePermit::Allowed);
-    }
-
-    /// 正常打字：次数分散在几个周期里，不会停。
-    #[test]
-    fn guard_allows_normal_typing() {
-        let mut guard = MoveGuard::default();
-        for i in 0..1_000 {
-            assert_eq!(guard.request(i * 20), MovePermit::Allowed);
-        }
     }
 }

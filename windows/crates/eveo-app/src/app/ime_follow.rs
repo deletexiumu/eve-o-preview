@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 输入法候选框跟随与应用之间的连接（docs/design-ime-follow.md 第 4 节）。
-// 监听与移动都在平台层自己的线程里；这里只按「通用」页的开关启停，并把线程报告的事件写进日志。
+// 监听与发消息都在平台层自己的线程里；这里只按「通用」页的开关启停，并把线程报告的事件写进日志。
 
 //! 输入法候选框跟随的启停。
 
@@ -43,30 +43,21 @@ impl App {
         };
         for event in follow.drain() {
             match event {
-                ImeFollowEvent::Attached { pid } => {
-                    LOG.info(format_args!("找到输入法的候选窗，进程 {pid}"));
-                }
-                ImeFollowEvent::Shown {
+                ImeFollowEvent::Positioned {
                     window,
                     delivered: true,
                 } => {
-                    LOG.info(format_args!("客户端 {:#x}：已让系统显示候选框", window.0));
+                    LOG.info(format_args!("客户端 {:#x}：已把输入位置告诉系统", window.0));
                 }
                 // 常见原因：客户端以管理员运行而本工具不是，「环境检查」页会列出它。
-                ImeFollowEvent::Shown {
+                ImeFollowEvent::Positioned {
                     window,
                     delivered: false,
                 } => {
                     LOG.error(format_args!(
-                        "客户端 {:#x}：显示候选框的消息没有送达，稍后自动重发",
+                        "客户端 {:#x}：输入位置没有送达，稍后自动重发",
                         window.0
                     ));
-                }
-                ImeFollowEvent::Moved { window } => {
-                    LOG.info(format_args!("客户端 {:#x}：候选框已移到单击的位置旁边", window.0));
-                }
-                ImeFollowEvent::Contention => {
-                    LOG.error("候选框移动过于频繁，可能有别的程序也在移动它，暂停 5 秒");
                 }
             }
         }

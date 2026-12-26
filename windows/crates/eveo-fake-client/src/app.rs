@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 假客户端的窗口与消息循环。客户区颜色记在窗口的用户数据里，WM_PAINT 时整块填充。
+// 输入法方面与真客户端一样：吞掉 WM_IME_SETCONTEXT，从不告诉系统输入位置。探针用 QUERY_IME 问它
+// 输入法上下文里的位置，核对候选框跟随有没有把位置送到；从别的进程读不到这些值。
 
 //! 假客户端的实现。
 
@@ -10,13 +12,21 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
+use windows::Win32::UI::Input::Ime::{
+    CANDIDATEFORM, COMPOSITIONFORM, ImmGetCandidateWindow, ImmGetCompositionWindow, ImmGetContext,
+    ImmReleaseContext,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW, DispatchMessageW,
     GWLP_USERDATA, GetMessageW, GetWindowLongPtrW, IDC_ARROW, LoadCursorW, MSG, PostQuitMessage,
-    RegisterClassExW, SW_SHOW, SetWindowLongPtrW, ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WM_DESTROY,
-    WM_PAINT, WNDCLASSEXW, WS_OVERLAPPEDWINDOW,
+    RegisterClassExW, SW_SHOW, SetWindowLongPtrW, ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WM_APP,
+    WM_DESTROY, WM_IME_SETCONTEXT, WM_PAINT, WNDCLASSEXW, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::PCWSTR;
+
+/// 问输入法上下文里的位置，`eveo-probe` 的 `ci/ime_follow.rs` 用同一个数值。wParam 选哪一项：
+/// 0 组字位置，1 候选框的位置，2 避让范围的左上角，3 避让范围的右下角。返回值低 32 位是 x，高 32 位是 y。
+const QUERY_IME: u32 = WM_APP + 0x51;
 
 /// 解析好的参数。
 struct Options {
@@ -139,7 +149,27 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
     Ok(())
 }
 
-/// 窗口过程：WM_PAINT 时把客户区涂成参数给的颜色，窗口销毁时退出。
+/// 输入法上下文里的一项位置，见 `QUERY_IME`。没有上下文时返回 (0, 0)。
+fn ime_point(hwnd: HWND, item: usize) -> (i32, i32) {
+    let mut composition = COMPOSITIONFORM::default();
+    let mut candidate = CANDIDATEFORM::default();
+    // SAFETY: 窗口属于本线程；两个结构都是有效的输出位置；上下文用完即还。
+    unsafe {
+        let context = ImmGetContext(hwnd);
+        let _ = ImmGetCompositionWindow(context, &mut composition);
+        let _ = ImmGetCandidateWindow(context, 0, &mut candidate);
+        let _ = ImmReleaseContext(hwnd, context);
+    }
+    let area = candidate.rcArea;
+    match item {
+        0 => (composition.ptCurrentPos.x, composition.ptCurrentPos.y),
+        1 => (candidate.ptCurrentPos.x, candidate.ptCurrentPos.y),
+        2 => (area.left, area.top),
+        _ => (area.right, area.bottom),
+    }
+}
+
+/// 窗口过程：WM_PAINT 时把客户区涂成参数给的颜色，窗口销毁时退出；输入法的消息见文件头。
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
         WM_PAINT => {
@@ -154,6 +184,12 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 let _ = EndPaint(hwnd, &paint);
             }
             LRESULT(0)
+        }
+        // 与真客户端一样吞掉，不交给系统。
+        WM_IME_SETCONTEXT => LRESULT(0),
+        QUERY_IME => {
+            let (x, y) = ime_point(hwnd, wparam.0);
+            LRESULT(((i64::from(y) << 32) | i64::from(x as u32)) as isize)
         }
         WM_DESTROY => {
             // SAFETY: 结束本线程的消息循环。

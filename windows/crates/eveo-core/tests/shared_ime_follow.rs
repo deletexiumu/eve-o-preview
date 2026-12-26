@@ -2,26 +2,22 @@
 //
 // 一致性测试：输入法候选框跟随的规则，用例在 shared/fixtures/ime-follow，与 macOS 共用（架构文档 5.4 节）。
 // macOS 端的对应测试是 macos/Tests/EVEOPreviewCoreTests/SharedImeFollowFixtureTests.swift。
-// 键盘布局的判断只有 Windows 用，放在本文件末尾单独测。
+// 这里只跑锚点部分：摆放与范围的用例只有 macOS 用（Windows 由输入法自己摆放）。键盘布局的判断只有 Windows 用，在末尾单独测。
 
 //! 与 macOS 共用的候选框跟随用例。
 
 use std::path::PathBuf;
 
-use eveo_core::geometry::{ScreenInfo, ScreenPoint, ScreenRect, ScreenSize};
-use eveo_core::ime_follow::{ImeAnchorBook, candidate_area, candidate_origin, uses_ime};
+use eveo_core::geometry::{ScreenPoint, ScreenRect};
+use eveo_core::ime_follow::{ImeAnchorBook, uses_ime};
 use eveo_core::model::WindowId;
 use serde::Deserialize;
 
-/// cases.json 的顶层。
+/// cases.json 的顶层；其余部分只有 macOS 用，不读。
 #[derive(Deserialize)]
 struct File {
     /// 单击的判定与锚点的取用。
     anchors: Vec<AnchorCase>,
-    /// 候选框的左上角。
-    placement: Vec<PlacementCase>,
-    /// 允许摆放的范围。
-    area: Vec<AreaCase>,
 }
 
 /// 一组依次执行的步骤。
@@ -57,52 +53,6 @@ enum Step {
         rect: ScreenRect,
         expected: Option<ScreenPoint>,
     },
-}
-
-/// 一个摆放的用例。
-#[derive(Deserialize)]
-struct PlacementCase {
-    /// 用例说明。
-    name: String,
-    /// 锚点。
-    anchor: ScreenPoint,
-    /// 候选框的尺寸。
-    size: ScreenSize,
-    /// 允许摆放的范围。
-    area: ScreenRect,
-    /// 显示器缩放。
-    scale: f64,
-    /// 期望的左上角。
-    expected: ScreenPoint,
-}
-
-/// 一个范围的用例。
-#[derive(Deserialize)]
-struct AreaCase {
-    /// 用例说明。
-    name: String,
-    /// 锚点。
-    anchor: ScreenPoint,
-    /// 客户端窗口的矩形。
-    window: ScreenRect,
-    /// 全部显示器。
-    screens: Vec<Screen>,
-    /// 期望的范围。
-    expected: Option<ScreenRect>,
-}
-
-/// 一块显示器。
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Screen {
-    /// 整块屏幕。
-    frame: ScreenRect,
-    /// 工作区。
-    visible_frame: ScreenRect,
-    /// 是否主屏。
-    is_main: bool,
-    /// 缩放。
-    scale: f64,
 }
 
 /// 读用例文件。
@@ -155,49 +105,6 @@ fn anchor_cases() {
                 },
             }
         }
-    }
-}
-
-/// 候选框的位置。
-#[test]
-fn placement_cases() {
-    let cases = load().placement;
-    assert!(!cases.is_empty());
-    for c in cases {
-        let actual = candidate_origin(c.anchor, c.size, c.area, c.scale);
-        assert!(
-            near(actual, c.expected),
-            "{}：{actual:?} ≠ {:?}",
-            c.name,
-            c.expected
-        );
-    }
-}
-
-/// 允许摆放的范围。
-#[test]
-fn area_cases() {
-    let cases = load().area;
-    assert!(!cases.is_empty());
-    for c in cases {
-        let screens: Vec<ScreenInfo> = c
-            .screens
-            .iter()
-            .map(|s| ScreenInfo {
-                frame: s.frame,
-                visible_frame: s.visible_frame,
-                scale: s.scale,
-                // 范围的计算不用尺寸换算倍数，随便给一个。
-                size_scale: s.scale,
-                is_main: s.is_main,
-            })
-            .collect();
-        assert_eq!(
-            candidate_area(c.anchor, c.window, &screens),
-            c.expected,
-            "{}",
-            c.name
-        );
     }
 }
 

@@ -145,7 +145,7 @@ machineTranslationNote = "일부 번역은 기계 번역입니다. 수정 제안
 showDockIcon = "Dock에 아이콘 표시"
 showDockIconHelp = "끄면 메뉴 막대 아이콘만 표시됩니다."
 imeFollow = "입력기 후보 창을 입력 위치로 이동"
-imeFollowHelp = { macos = "EVE에서 입력기(IME)로 입력할 때 후보 창을 해당 클라이언트에서 마지막으로 클릭한 위치 옆에 표시합니다. 키보드로 입력란을 열면 위치가 갱신되지 않습니다.", windows = "EVE에서 입력기(IME)로 입력할 때 후보 창을 해당 클라이언트에서 마지막으로 클릭한 위치 옆에 표시합니다. 키보드로 입력란을 열면 위치가 갱신되지 않습니다. Windows 버전은 현재 WeChat 입력기(WeType)만 지원합니다." }
+imeFollowHelp = "EVE에서 입력기(IME)로 입력할 때 후보 창을 해당 클라이언트에서 마지막으로 클릭한 위치 옆에 표시합니다. 키보드로 입력란을 열면 위치가 갱신되지 않습니다."
 launchAtLogin = "Windows에 로그인할 때 시작"
 launchAtLoginHelp = "알림 영역에서 시작하며 설정 창은 열지 않습니다."
 launchAtLoginDisabledBySystem = "작업 관리자의 시작 앱에서 사용 안 함으로 설정되어 있습니다. 켜면 다시 사용하도록 설정됩니다."
