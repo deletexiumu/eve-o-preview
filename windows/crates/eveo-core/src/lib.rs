@@ -19,6 +19,7 @@
 //! - [`diagnostics`]：会话标记与上一次运行的归类、崩溃的证据。
 //! - [`frame_cap`]：用显卡驱动（NVIDIA、AMD、Intel）给 EVE 客户端限帧的计划与还原记录（Windows 独有）。
 //! - [`ime_follow`]：输入法候选框跟随 EVE 里的输入位置：单击的判定、锚点与摆放。
+//! - [`load`]：客户端的 CPU、GPU 与内存占用，以及限制前后的对比。
 //! - [`translation`]：聊天翻译的接口解析、判断与分批、提示词、请求与答复。
 //! - [`update`]：自动更新的版本号、Release 列表、发布说明、决策规则与更新包的核对。
 //! - [`support`]：字符串枚举与宽松解码、十六进制颜色、与 Foundation 对齐的文本处理。
@@ -39,6 +40,7 @@ pub mod hotkeys;
 pub mod ime_follow;
 pub mod intel;
 pub mod layout;
+pub mod load;
 pub mod logging;
 pub mod model;
 pub mod overlay;

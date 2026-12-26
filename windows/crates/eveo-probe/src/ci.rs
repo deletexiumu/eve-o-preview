@@ -43,6 +43,7 @@ mod app;
 mod combat_stats;
 mod event_loop;
 mod ime_follow;
+mod load_page;
 mod recorder;
 
 /// 一个假客户端的设定：标题、颜色（RRGGBB）、位置。

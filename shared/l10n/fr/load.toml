@@ -1,0 +1,55 @@
+# load 域的文字（fr）。键的用途见 ../keys/load.toml。
+
+[LoadStrings]
+
+# 页头。
+pageTitle = "FPS et charge"
+pageSubtitle = "Limitez les images par seconde des clients et suivez leur utilisation du CPU et du GPU."
+
+# 限帧（macOS）。
+limitHeader = "Limite d'images par seconde"
+paceToggle = "Limiter les clients en arrière-plan"
+paceHelp = "Met les clients en arrière-plan en pause quelques millisecondes à la fois pour qu'ils affichent moins d'images. Rien n'est injecté dans le jeu. Le client utilisé tourne toujours à pleine vitesse et la limite est levée dès que vous changez de client."
+paceFPS = "FPS en arrière-plan"
+displayRate = "Fréquence de l'écran"
+displayUnchanged = "Ne pas changer"
+displayHelp = "Limite aussi le client utilisé si la synchronisation verticale est activée dans les réglages graphiques du jeu. L'écran devient noir un instant lors du changement. La fréquence d'origine revient quand vous désactivez l'option ou quittez l'app."
+statusNoClients = "Aucun client EVE n'est lancé."
+statusNothingToLimit = "Rien à limiter pour l'instant. Le client utilisé et ceux lancés il y a moins d'une minute ne sont pas limités."
+statusLimiting = { one = "{count} client limité.", other = "{count} clients limités." }
+statusFailed = "Le processus auxiliaire qui protège les clients ne fonctionne pas : rien n'est limité. Désactivez puis réactivez l'option pour réessayer."
+statusAtFloor = "Certains clients tournent déjà à la vitesse minimale sûre ; leurs FPS peuvent dépasser un peu le réglage."
+
+# 实时负载。
+liveHeader = "Charge en direct"
+cpuTotal = "CPU, tous les clients"
+gpuTotal = "GPU, tous les clients"
+chartNote = "2 dernières minutes. En grisé : la limite était active. Pour le CPU, 100 % = un cœur entier."
+chartNow = "maint."
+collecting = "Collecte des données…"
+noClients = "Lancez un client EVE pour voir sa charge ici."
+columnClient = "Client"
+columnMemory = "Mémoire"
+limitedBadge = "limité"
+total = "Total"
+fpsNote = "Les FPS sont mesurés à partir des miniatures, jusqu'à 60. Rien ne s'affiche pour une miniature masquée."
+
+# 限制前后对比。
+compareHeader = "Avant et après"
+compareHelp = "Mesure 10 secondes sans la limite, puis 10 secondes avec. Comptez environ 30 secondes. Ne changez pas de client pendant la mesure."
+compareFlicker = "L'image des clients peut clignoter un instant quand le réglage du pilote change."
+compareNeedsBackground = "Pour comparer, lancez un deuxième client ou choisissez une fréquence d'écran."
+compareStart = "Comparer"
+compareCancel = "Annuler"
+phaseSettleBefore = "Limite levée, stabilisation de la charge…"
+phaseBefore = "Mesure sans la limite…"
+phaseSettleAfter = "Limite active, stabilisation de la charge…"
+phaseAfter = "Mesure avec la limite…"
+abortCancelled = "Comparaison annulée."
+abortClientsChanged = "Interrompu : un client a été lancé ou fermé. Réessayez."
+abortActiveChanged = "Interrompu : vous avez changé de client. Réessayez."
+abortNotApplied = "Interrompu : la limite n'a pas pu être modifiée."
+resultBefore = "Sans limite"
+resultAfter = "Avec limite"
+resultChange = "Écart"
+resultNoChange = "Presque aucun écart. Les clients étaient peut-être déjà sous cette limite, ou doivent être relancés pour prendre en compte le réglage du pilote."

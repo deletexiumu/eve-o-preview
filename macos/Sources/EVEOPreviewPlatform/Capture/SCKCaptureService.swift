@@ -18,6 +18,14 @@ import os
     /// 是否启用「5 秒无回调就重建」的看门狗（V5）。只影响之后新建的会话。
     public var watchdogEnabled: Bool
 
+    /// 是否数每个客户端真正画出的帧数。会对现有与之后新建的会话生效。
+    public var countsRenderedFrames = false {
+        didSet {
+            guard countsRenderedFrames != oldValue else { return }
+            for session in sessions.values { session.countsChanges = countsRenderedFrames }
+        }
+    }
+
     /// 窗口 ID → 会话。
     private var sessions: [WindowID: WindowCaptureSession] = [:]
     /// 共用的 SCWindow 缓存。
@@ -105,6 +113,12 @@ import os
         sessions[window]?.statistics
     }
 
+    /// 没有打开计数时返回 nil，免得把「没在数」当成 0 帧。
+    public func frameCounts(for window: WindowID) -> FrameCounts? {
+        guard countsRenderedFrames, let statistics = statistics(for: window) else { return nil }
+        return FrameCounts(received: statistics.complete, rendered: statistics.changed)
+    }
+
     /// 某个窗口的当前状态；没有会话时返回 nil。
     public func state(for window: WindowID) -> CaptureState? {
         sessions[window]?.state
@@ -115,6 +129,7 @@ import os
     /// 建会话并接上回调。
     private func makeSession(_ id: WindowID, spec: CaptureSpec) -> WindowCaptureSession {
         let session = WindowCaptureSession(windowID: id, spec: spec, cache: cache, watchdogEnabled: watchdogEnabled)
+        session.countsChanges = countsRenderedFrames
         session.onFrame = { [weak self] frame in
             self?.onFrame?(id, frame)
         }

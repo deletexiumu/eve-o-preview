@@ -34,7 +34,7 @@ pub struct ProcessInfo {
 }
 
 /// 关闭句柄的守卫。
-struct OwnedHandle(HANDLE);
+pub(crate) struct OwnedHandle(pub(crate) HANDLE);
 
 impl Drop for OwnedHandle {
     fn drop(&mut self) {

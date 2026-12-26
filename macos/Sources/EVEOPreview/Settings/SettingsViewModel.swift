@@ -19,7 +19,11 @@ final class SettingsViewModel {
     @ObservationIgnored let coordinator: AppCoordinator
 
     /// 当前显示的页。
-    var page: SettingsPage = .clients
+    var page: SettingsPage = .clients {
+        didSet { updateMonitoring() }
+    }
+    /// 设置窗口是否开着；关闭后窗口与页面都保留，要靠它停止采样。
+    @ObservationIgnored private var isWindowOpen = false
     /// 当前配置的副本，随 ConfigController 的变化更新。
     private(set) var config: AppConfig
     /// 在线客户端。
@@ -96,14 +100,23 @@ final class SettingsViewModel {
     /// 窗口打开时刷新一次状态。
     func windowDidOpen() {
         refreshRuntime()
+        isWindowOpen = true
+        updateMonitoring()
     }
 
     /// 窗口关闭：录制器已由窗口控制器取消；计数仍不为 0 时（不应发生）兜底恢复全局热键。
     func windowDidClose() {
+        isWindowOpen = false
+        updateMonitoring()
         if recordingCount > 0 {
             recordingCount = 0
             coordinator.resumeHotkeys()
         }
+    }
+
+    /// 「帧率与负载」页看得见时才采样（docs/design-fps-limit.md D6）。
+    private func updateMonitoring() {
+        coordinator.frameLimit.setMonitoring(isWindowOpen && page == .load)
     }
 
     // MARK: - 只读信息
@@ -150,6 +163,20 @@ final class SettingsViewModel {
     func generalBinding<Value>(_ keyPath: WritableKeyPath<GeneralSettings, Value>) -> Binding<Value> {
         Binding(get: { self.config.general[keyPath: keyPath] },
                 set: { value in self.coordinator.config.update { $0.general[keyPath: keyPath] = value } })
+    }
+
+    /// 限帧设置；没有设置过时是默认值。
+    var framePacing: FramePacingSettings { config.general.framePacing ?? FramePacingSettings() }
+
+    /// 限帧设置某个字段的绑定。
+    func framePacingBinding<Value>(_ keyPath: WritableKeyPath<FramePacingSettings, Value>) -> Binding<Value> {
+        Binding(get: { self.framePacing[keyPath: keyPath] }, set: { value in
+            self.coordinator.config.update { config in
+                var pacing = config.general.framePacing ?? FramePacingSettings()
+                pacing[keyPath: keyPath] = value
+                config.general.framePacing = pacing
+            }
+        })
     }
 
     /// 「全部隐藏」的绑定（会话状态，不持久化）。

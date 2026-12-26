@@ -1,0 +1,164 @@
+# load 域的键：每条的用途、参数与所在分节。各语言的文字在 ../<语言>/load.toml。
+
+swift_file = "LoadStrings"
+notes = "「帧率与负载」页的文字（docs/design-fps-limit.md 第 6 节）。Windows 的限帧一组沿用 app 域里 frameCap 开头的键。"
+
+[protocols.LoadStrings]
+doc = "「帧率与负载」页的文字。"
+accessor = "load"
+slint = true
+
+[LoadStrings.pageTitle]
+section = "页头"
+doc = "侧栏里的页名，也是页标题。侧栏只有约 140 点宽，宜短。"
+
+[LoadStrings.pageSubtitle]
+doc = "页标题下的一句说明。"
+
+[LoadStrings.limitHeader]
+section = "限帧（macOS）"
+doc = "macOS：限帧一组的分节标题。"
+platforms = ["macos"]
+
+[LoadStrings.paceToggle]
+doc = "macOS：总开关。"
+platforms = ["macos"]
+
+[LoadStrings.paceHelp]
+doc = "macOS：开关下方的说明：做法（系统的暂停与继续信号，不注入），正在用的客户端不受影响。"
+platforms = ["macos"]
+
+[LoadStrings.paceFPS]
+doc = "macOS：后台帧率一行的标签。"
+platforms = ["macos"]
+
+[LoadStrings.displayRate]
+doc = "macOS：客户端所在显示器的刷新率一行的标签。"
+platforms = ["macos"]
+
+[LoadStrings.displayUnchanged]
+doc = "macOS：刷新率选项里的「不改」。"
+platforms = ["macos"]
+
+[LoadStrings.displayHelp]
+doc = "macOS：刷新率一行的说明：用来限前台客户端，要在游戏里开垂直同步，切换时黑屏，退出后恢复。"
+platforms = ["macos"]
+
+[LoadStrings.statusNoClients]
+doc = "macOS：状态行，没有客户端在线。"
+platforms = ["macos"]
+
+[LoadStrings.statusNothingToLimit]
+doc = "macOS：状态行，有客户端但都不需要限（只有正在用的，或刚启动不到一分钟）。"
+platforms = ["macos"]
+
+[LoadStrings.statusLimiting]
+doc = "macOS：状态行，正在限制几个客户端。"
+platforms = ["macos"]
+params = ["_ count: Int"]
+plural = "count"
+
+[LoadStrings.statusFailed]
+doc = "macOS：状态行，保证客户端不会卡在暂停状态的辅助进程起不来或断开了，所以没有限。"
+platforms = ["macos"]
+
+[LoadStrings.statusAtFloor]
+doc = "macOS：接在状态行后面：有客户端已经降到能达到的最低帧率，实际会比设定值高一些。"
+platforms = ["macos"]
+
+[LoadStrings.liveHeader]
+section = "实时负载"
+doc = "实时负载一组的分节标题。"
+
+[LoadStrings.cpuTotal]
+doc = "CPU 曲线的标题：全部客户端相加。"
+
+[LoadStrings.gpuTotal]
+doc = "GPU 曲线的标题：全部客户端相加。"
+
+[LoadStrings.chartNote]
+doc = "曲线下方的说明：时间范围、阴影的含义、CPU 百分比的单位（100% 是一个核心）。"
+
+[LoadStrings.chartNow]
+doc = "曲线横轴右端「现在」。"
+
+[LoadStrings.collecting]
+doc = "刚打开页面，还没有数据时的说明。"
+
+[LoadStrings.noClients]
+doc = "没有客户端在线时，代替曲线与列表的说明。"
+
+[LoadStrings.columnClient]
+doc = "列表的列名：客户端。"
+
+[LoadStrings.columnMemory]
+doc = "列表的列名：内存。"
+
+[LoadStrings.limitedBadge]
+doc = "macOS：列表里正在受限的客户端旁边的小字。"
+platforms = ["macos"]
+
+[LoadStrings.total]
+doc = "列表与对比表的合计行。"
+
+[LoadStrings.fpsNote]
+doc = "macOS：列表下方的说明：帧率由缩略图读出，最多读到 60。"
+platforms = ["macos"]
+
+[LoadStrings.compareHeader]
+section = "限制前后对比"
+doc = "限制前后对比一组的分节标题。"
+
+[LoadStrings.compareHelp]
+doc = "对比按钮旁的说明：先不限制测 10 秒，再限制测 10 秒；期间不要切换客户端。"
+
+[LoadStrings.compareFlicker]
+doc = "Windows：接在上一条后面：驱动每改一次设置，运行中的客户端画面会闪一下。"
+platforms = ["windows"]
+
+[LoadStrings.compareNeedsBackground]
+doc = "macOS：只有一个客户端、又没有选刷新率时，代替说明：没有可比较的。"
+platforms = ["macos"]
+
+[LoadStrings.compareStart]
+doc = "开始对比的按钮。"
+
+[LoadStrings.compareCancel]
+doc = "取消对比的按钮。"
+
+[LoadStrings.phaseSettleBefore]
+doc = "进度：已取消限制，等负载稳定。"
+
+[LoadStrings.phaseBefore]
+doc = "进度：正在测不限制时的负载。"
+
+[LoadStrings.phaseSettleAfter]
+doc = "进度：已开始限制，等负载稳定。"
+
+[LoadStrings.phaseAfter]
+doc = "进度：正在测限制后的负载。"
+
+[LoadStrings.abortCancelled]
+doc = "中止：用户取消或离开了页面。"
+
+[LoadStrings.abortClientsChanged]
+doc = "中止：有客户端启动或退出。"
+
+[LoadStrings.abortActiveChanged]
+doc = "中止：切换了客户端。"
+
+[LoadStrings.abortNotApplied]
+doc = "中止：限制没有生效。"
+
+[LoadStrings.resultBefore]
+doc = "对比表的列名：不限制时。"
+
+[LoadStrings.resultAfter]
+doc = "对比表的列名：限制后。"
+
+[LoadStrings.resultChange]
+doc = "对比表的列名：变化率。"
+
+[LoadStrings.resultNoChange]
+doc = "Windows：前后几乎没有变化时的说明：可能运行中的客户端还没有读到新的驱动设置，或本来就低于这个帧率。"
+platforms = ["windows"]

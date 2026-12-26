@@ -275,3 +275,33 @@ fn helper_report_falls_back_to_exit_code() {
     );
     assert_eq!(helper_report(b"", None).result, Err(SyncError::Failed(-1)));
 }
+
+/// 「限制前后对比」用的查询：同步完并成功才算生效，失败的另外认出来；推迟中的旧值不会盖掉立即同步的值。
+#[test]
+fn applied_and_failed() {
+    let mut controller = FrameCapController::new(|desired| SyncReport {
+        vendor: Some(Vendor::Nvidia),
+        result: Ok(Synced {
+            steps: 1,
+            applied: desired,
+        }),
+    });
+    let now = Instant::now();
+    controller.sync_later(Some(45), now);
+    controller.sync(Some(60));
+    // 正在同步：还没生效，也不算失败。
+    assert!(!controller.is_applied(Some(60)) && !controller.has_failed(Some(60)));
+    settle(&mut controller);
+    assert!(controller.is_applied(Some(60)));
+    assert!(!controller.is_applied(None));
+    assert!(!controller.tick(now + DEBOUNCE * 2));
+    assert!(controller.running.is_none(), "推迟的旧值应当已经作废");
+    // 退出时等它同步完。
+    controller.finish(None, Duration::from_secs(5));
+    assert!(controller.is_applied(None));
+
+    let mut broken = fixed(Some(Vendor::Nvidia), SyncError::Failed(-3));
+    broken.sync(Some(60));
+    settle(&mut broken);
+    assert!(broken.has_failed(Some(60)));
+}

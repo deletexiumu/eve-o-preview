@@ -26,6 +26,12 @@ public actor CGWindowProvider: WindowProvider {
     static let nonTargetCacheLifetime: Duration = .seconds(30)
     /// PID → 上一轮 AX 读到的窗口状态。AX 超时或失败时沿用。
     private var lastAXStates: [Int32: [AXWindowState]] = [:]
+    /// 限帧器，用来判断哪些客户端受限；探针单独使用本类时为 nil。
+    private let holder: (any ProcessHolding)?
+    /// 受限的客户端 → 上次读 AX 的时刻与当时它的窗口是否在屏幕上。
+    private var pacedReads: [Int32: (at: ContinuousClock.Instant, isOnScreen: Bool)] = [:]
+    /// 受限的客户端隔多久读一次 AX。读的时候要先放行它，每秒都读的话，省下的占用会还回去一大半。
+    static let pacedReadInterval: Duration = .seconds(5)
     /// 日志。
     private let log = PlatformLog.logger("CGWindowProvider")
 
@@ -35,7 +41,14 @@ public actor CGWindowProvider: WindowProvider {
     ///   - ax: 共用的 AX 执行者。
     ///   - bundleIdentifier: 要枚举的应用，默认是 EVE 客户端。
     public init(ax: AXWorker, bundleIdentifier: String = CGWindowProvider.eveBundleIdentifier) {
+        self.init(ax: ax, holder: nil, bundleIdentifier: bundleIdentifier)
+    }
+
+    /// 建一个窗口枚举器，对 holder 正在限制的客户端少读 AX。
+    init(ax: AXWorker, holder: (any ProcessHolding)?,
+         bundleIdentifier: String = CGWindowProvider.eveBundleIdentifier) {
         self.ax = ax
+        self.holder = holder
         self.bundleIdentifier = bundleIdentifier
     }
 
@@ -72,6 +85,7 @@ public actor CGWindowProvider: WindowProvider {
         targetPIDs.formIntersection(seenPIDs)
         nonTargetCheckedAt = nonTargetCheckedAt.filter { seenPIDs.contains($0.key) }
         lastAXStates = lastAXStates.filter { seenPIDs.contains($0.key) }
+        pacedReads = pacedReads.filter { seenPIDs.contains($0.key) }
         return result
     }
 
@@ -128,7 +142,9 @@ public actor CGWindowProvider: WindowProvider {
     /// AX 失败时沿用上一轮的值；上一轮也没有时，`isMinimized` 保持 nil。
     private func applyAXState(pid: Int32, to windows: inout [WindowInfo]) async {
         let states: [AXWindowState]
-        if var fresh = await ax.windowStates(pid: pid) {
+        if let previous = lastAXStates[pid], !shouldReadAX(pid: pid, windows: windows) {
+            states = previous
+        } else if var fresh = await ax.windowStates(pid: pid) {
             // 某一轮读不到全屏状态（批量读取里那一项失败）时沿用上一轮的值，免得面板层级与裁剪闪一下。
             if let previous = lastAXStates[pid] {
                 for index in fresh.indices where fresh[index].isFullScreen == nil {
@@ -150,6 +166,20 @@ public actor CGWindowProvider: WindowProvider {
             // AX 读不到时保留窗口列表给出的判断（见 windowInfo(from:)）。
             if let isFullScreen = state.isFullScreen { windows[index].isFullScreen = isFullScreen }
         }
+    }
+
+    /// 这一轮要不要读该 PID 的 AX。不受限的客户端每轮都读；受限的隔 5 秒读一次，
+    /// 或者在它的窗口出现、消失（最小化与还原）时读，其余时候沿用上次的结果。
+    private func shouldReadAX(pid: Int32, windows: [WindowInfo]) -> Bool {
+        guard let holder, holder.isPaced(pid) else {
+            pacedReads[pid] = nil
+            return true
+        }
+        let isOnScreen = windows.contains { $0.pid == pid && $0.isOnScreen }
+        let now = ContinuousClock.now
+        if let last = pacedReads[pid], last.isOnScreen == isOnScreen, now - last.at < Self.pacedReadInterval { return false }
+        pacedReads[pid] = (now, isOnScreen)
+        return true
     }
 
     /// AX 窗口对应的 CG 窗口下标：先按标题匹配，再取面积最大者。

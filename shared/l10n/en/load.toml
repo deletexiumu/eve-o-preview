@@ -1,0 +1,55 @@
+# load 域的文字（en）。键的用途见 ../keys/load.toml。
+
+[LoadStrings]
+
+# 页头。
+pageTitle = "FPS & Load"
+pageSubtitle = "Limit how fast clients render and see how much CPU and GPU they use."
+
+# 限帧（macOS）。
+limitHeader = "Frame rate limit"
+paceToggle = "Limit background clients"
+paceHelp = "Pauses background clients for a few milliseconds at a time so they render less. Nothing is injected into the game. The client you are using always runs at full speed, and switching to another one lifts its limit right away."
+paceFPS = "Background frame rate"
+displayRate = "Display refresh rate"
+displayUnchanged = "Don't change"
+displayHelp = "Also limits the client you are using, if VSync is on in the game's graphics settings. The screen goes black briefly when the rate changes. The original rate comes back when you turn this off or quit."
+statusNoClients = "No EVE client is running."
+statusNothingToLimit = "Nothing to limit right now. The client you are using and clients started less than a minute ago are left alone."
+statusLimiting = { one = "Limiting {count} client.", other = "Limiting {count} clients." }
+statusFailed = "The helper process that keeps clients safe isn't running, so nothing is limited. Turn the switch off and on to try again."
+statusAtFloor = "Some clients are already as slow as they can safely go, so they may render a little faster than the setting."
+
+# 实时负载。
+liveHeader = "Live load"
+cpuTotal = "CPU, all clients"
+gpuTotal = "GPU, all clients"
+chartNote = "Last 2 minutes. Shaded: the limit was on. For CPU, 100% is one full core."
+chartNow = "now"
+collecting = "Collecting data…"
+noClients = "Start an EVE client to see its load here."
+columnClient = "Client"
+columnMemory = "Memory"
+limitedBadge = "limited"
+total = "Total"
+fpsNote = "Frame rates are read from the thumbnails, up to 60. Hidden thumbnails show no frame rate."
+
+# 限制前后对比。
+compareHeader = "Before and after"
+compareHelp = "Measures 10 seconds without the limit, then 10 seconds with it. Takes about half a minute. Don't switch clients while it runs."
+compareFlicker = "Clients may flicker briefly when the driver setting changes."
+compareNeedsBackground = "Start a second client, or choose a display refresh rate, to compare."
+compareStart = "Compare"
+compareCancel = "Cancel"
+phaseSettleBefore = "Limit lifted, waiting for the load to settle…"
+phaseBefore = "Measuring without the limit…"
+phaseSettleAfter = "Limit on, waiting for the load to settle…"
+phaseAfter = "Measuring with the limit…"
+abortCancelled = "Comparison cancelled."
+abortClientsChanged = "Stopped: a client was started or closed. Try again."
+abortActiveChanged = "Stopped: you switched clients. Try again."
+abortNotApplied = "Stopped: the limit could not be changed."
+resultBefore = "No limit"
+resultAfter = "Limited"
+resultChange = "Change"
+resultNoChange = "Little changed. The clients may already have been below this frame rate, or need a restart to pick up the driver setting."

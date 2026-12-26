@@ -6,6 +6,10 @@
 // 读完配置后，AppDelegate 按「在 Dock 中显示图标」开关再改策略（见 DockIconPolicy）。
 
 import AppKit
+import EVEOPreviewPlatform
+
+// 以限帧的守护进程方式启动时在这里运行到结束，不建 NSApplication（docs/design-fps-limit.md 4.3 节）。
+PacerGuardProcess.runIfRequested()
 
 MainActor.assumeIsolated {
     // 先建 NSApplication：它向系统登记本进程，旧实例的 openApplication 回调要等登记完成才返回，

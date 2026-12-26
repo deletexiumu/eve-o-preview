@@ -26,6 +26,7 @@ pub mod http;
 pub mod ime_follow;
 pub mod intel;
 pub mod known_folders;
+pub mod load;
 pub mod menu;
 pub mod message_loop;
 pub mod mouse_hook;

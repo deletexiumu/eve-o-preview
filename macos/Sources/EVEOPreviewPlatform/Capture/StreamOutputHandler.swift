@@ -13,6 +13,8 @@ import os
 public struct CaptureStatistics: Sendable, Equatable {
     /// 带画面的帧（`SCFrameStatus.complete`）。
     public var complete = 0
+    /// 内容与上一帧不同的帧，即客户端真正画出的新画面。只在打开计数时统计。
+    public var changed = 0
     /// 画面没变化的回调（`.idle`）。
     public var idle = 0
     /// 空白帧（`.blank`）。
@@ -49,6 +51,10 @@ final class StreamOutputHandler: NSObject, SCStreamOutput, SCStreamDelegate, @un
     private struct Shared {
         var latest: CapturedFrame?
         var statistics = CaptureStatistics()
+        /// 是否比较相邻两帧的内容。
+        var countsChanges = false
+        /// 上一帧的指纹；还没有时为 nil。
+        var fingerprint: UInt64?
     }
 
     /// 这条流的样本队列（串行）。
@@ -81,6 +87,15 @@ final class StreamOutputHandler: NSObject, SCStreamOutput, SCStreamDelegate, @un
         }
     }
 
+    /// 打开或关掉「内容有变化的帧」的计数。平时关着：读一遍像素有开销，只有限帧与负载页用得到。
+    func setCountsChanges(_ isOn: Bool) {
+        shared.withLock { state in
+            guard state.countsChanges != isOn else { return }
+            state.countsChanges = isOn
+            state.fingerprint = nil
+        }
+    }
+
     /// 当前统计的副本。
     func statistics() -> CaptureStatistics {
         shared.withLock { $0.statistics }
@@ -94,6 +109,10 @@ final class StreamOutputHandler: NSObject, SCStreamOutput, SCStreamDelegate, @un
         guard type == .screen else { return }
         let info = Self.frameInfo(sampleBuffer)
         let frame = Self.capturedFrame(sampleBuffer, info: info)
+        // 指纹在锁外算：主线程取帧时不必等它。本队列是串行的，上一帧的指纹不会被别人改掉。
+        let fingerprint = frame.flatMap { frame in
+            shared.withLock(\.countsChanges) ? SurfaceFingerprint.value(of: unsafeBitCast(frame.surface, to: IOSurfaceRef.self)) : nil
+        }
         let shouldNotify = shared.withLock { state -> Bool in
             let now = ContinuousClock.now
             state.statistics.count(info.status)
@@ -105,6 +124,11 @@ final class StreamOutputHandler: NSObject, SCStreamOutput, SCStreamDelegate, @un
             state.statistics.lastContentScale = info.contentScale ?? state.statistics.lastContentScale
             state.statistics.lastScaleFactor = info.scaleFactor ?? state.statistics.lastScaleFactor
             guard let frame else { return false }
+            if state.countsChanges, let fingerprint {
+                // 第一帧没有可比的，不计。
+                if let last = state.fingerprint, last != fingerprint { state.statistics.changed += 1 }
+                state.fingerprint = fingerprint
+            }
             let wasEmpty = state.latest == nil
             state.latest = frame
             return wasEmpty

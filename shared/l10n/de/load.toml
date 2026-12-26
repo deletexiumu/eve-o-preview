@@ -1,0 +1,55 @@
+# load 域的文字（de）。键的用途见 ../keys/load.toml。
+
+[LoadStrings]
+
+# 页头。
+pageTitle = "FPS & Last"
+pageSubtitle = "Bildrate der Clients begrenzen und ihre CPU- und GPU-Auslastung ansehen."
+
+# 限帧（macOS）。
+limitHeader = "Bildratenbegrenzung"
+paceToggle = "Clients im Hintergrund begrenzen"
+paceHelp = "Hält Clients im Hintergrund immer wieder für wenige Millisekunden an, sodass sie weniger Bilder berechnen. In das Spiel wird nichts eingeschleust. Der aktive Client läuft immer mit voller Geschwindigkeit, und beim Wechseln wird die Begrenzung sofort aufgehoben."
+paceFPS = "Bildrate im Hintergrund"
+displayRate = "Bildwiederholrate"
+displayUnchanged = "Nicht ändern"
+displayHelp = "Begrenzt auch den aktiven Client, wenn VSync in den Grafikeinstellungen des Spiels eingeschaltet ist. Beim Umschalten wird der Bildschirm kurz schwarz. Nach dem Ausschalten oder Beenden gilt wieder die ursprüngliche Rate."
+statusNoClients = "Es läuft kein EVE-Client."
+statusNothingToLimit = "Im Moment gibt es nichts zu begrenzen. Der aktive Client und Clients, die vor weniger als einer Minute gestartet wurden, bleiben unberührt."
+statusLimiting = { one = "{count} Client wird begrenzt.", other = "{count} Clients werden begrenzt." }
+statusFailed = "Der Hilfsprozess zum Schutz der Clients läuft nicht, daher wird nichts begrenzt. Schalten Sie die Option aus und wieder ein, um es erneut zu versuchen."
+statusAtFloor = "Einige Clients laufen bereits so langsam, wie es sicher möglich ist, und können etwas über dem eingestellten Wert liegen."
+
+# 实时负载。
+liveHeader = "Aktuelle Last"
+cpuTotal = "CPU, alle Clients"
+gpuTotal = "GPU, alle Clients"
+chartNote = "Letzte 2 Minuten. Schattiert: Begrenzung war aktiv. Bei der CPU entsprechen 100 % einem ganzen Kern."
+chartNow = "jetzt"
+collecting = "Daten werden gesammelt…"
+noClients = "Starten Sie einen EVE-Client, um hier seine Last zu sehen."
+columnClient = "Client"
+columnMemory = "Speicher"
+limitedBadge = "begrenzt"
+total = "Gesamt"
+fpsNote = "Die Bildrate wird an den Miniaturen gemessen, höchstens 60. Bei ausgeblendeten Miniaturen fehlt sie."
+
+# 限制前后对比。
+compareHeader = "Vorher und nachher"
+compareHelp = "Misst 10 Sekunden ohne und dann 10 Sekunden mit Begrenzung. Das dauert etwa eine halbe Minute. Wechseln Sie währenddessen nicht den Client."
+compareFlicker = "Beim Ändern der Treibereinstellung können die Clients kurz flackern."
+compareNeedsBackground = "Starten Sie zum Vergleichen einen zweiten Client oder wählen Sie eine Bildwiederholrate."
+compareStart = "Vergleichen"
+compareCancel = "Abbrechen"
+phaseSettleBefore = "Begrenzung aufgehoben, Last stabilisiert sich…"
+phaseBefore = "Messung ohne Begrenzung…"
+phaseSettleAfter = "Begrenzung aktiv, Last stabilisiert sich…"
+phaseAfter = "Messung mit Begrenzung…"
+abortCancelled = "Vergleich abgebrochen."
+abortClientsChanged = "Abgebrochen: Ein Client wurde gestartet oder beendet. Versuchen Sie es erneut."
+abortActiveChanged = "Abgebrochen: Der Client wurde gewechselt. Versuchen Sie es erneut."
+abortNotApplied = "Abgebrochen: Die Begrenzung konnte nicht geändert werden."
+resultBefore = "Ohne Limit"
+resultAfter = "Mit Limit"
+resultChange = "Änderung"
+resultNoChange = "Kaum Änderung. Die Clients lagen vielleicht schon unter dieser Bildrate oder müssen neu gestartet werden, damit die Treibereinstellung greift."

@@ -131,13 +131,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return standard.deletingLastPathComponent().appendingPathComponent("config-fake.json")
     }
 
-    /// 退出：先写配置，再等捕获服务停止全部流，自动安装已下载好时再安装更新，然后真正退出。
+    /// 退出：先放行被限帧的客户端，再写配置，再等捕获服务停止全部流，自动安装已下载好时再安装更新，然后真正退出。
     ///
     /// 等待上限：没有待安装的更新时是 `terminateTimeout`（2.5 秒），有时是 `terminateTimeoutWithUpdate`（10.5 秒）。
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !isTerminating else { return .terminateLater }
         isTerminating = true
-        // 先停掉更新的空闲安装与定时检查：退出过程中不该再开始安装并重新启动。
+        // 最先放行被限帧的客户端：后面任何一步卡住，都不能让它们停在暂停状态。
+        coordinator?.stopFrameLimit()
+        // 停掉更新的空闲安装与定时检查：退出过程中不该再开始安装并重新启动。
         coordinator?.updates?.prepareForTermination()
         // 配置先同步写盘：即使停止捕获时出问题，用户的改动也不会丢。
         configController?.flush()

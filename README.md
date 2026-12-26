@@ -17,7 +17,7 @@ This repository started as a GitHub fork of EveOPlus/eve-o-preview and was moved
 
 EVE-O Preview for Windows 1.0 was released on 2026-11-24. It has the same features as the macOS app: live DWM thumbnails, switching and hotkeys (including mouse buttons), layout, visibility rules, combat alerts, the intel and chat translation overlays, profiles, signed updates and problem reports. Differences from the macOS app:
 
-- **Game frame rate** (from 1.1, off by default): the "Game frame rate" group on the General page caps every EVE client at the same frame rate (60 by default) through the graphics driver, which makes switching between clients smoother while multiboxing. It never touches the game clients. With NVIDIA it sets "Max Frame Rate" for exefile.exe, and with Intel a frame rate limit for exefile.exe; the AMD driver can only limit every game on the PC at once. Turning it off restores the previous driver setting. AMD and Intel support has not been tested on real hardware yet.
+- **Game frame rate** (from 1.1, off by default): the "Game frame rate" group on the FPS & Load page caps every EVE client at the same frame rate (60 by default) through the graphics driver, which makes switching between clients smoother while multiboxing. It never touches the game clients. With NVIDIA it sets "Max Frame Rate" for exefile.exe, and with Intel a frame rate limit for exefile.exe; the AMD driver can only limit every game on the PC at once. Turning it off restores the previous driver setting. AMD and Intel support has not been tested on real hardware yet. The same page charts how much CPU and GPU your clients use, and “Compare” measures the load without and then with the limit.
 - **Input method window** (from 1.8, on by default): works as described under Features, but only with WeChat Input (WeType) so far.
 - **Start when I sign in to Windows**, on the General page.
 - A notification-area icon in place of the menu bar icon: left-click opens Settings, right-click opens the menu.
@@ -51,11 +51,12 @@ The rest of this document describes the macOS app.
 - Intel overlay (off by default): reads the chat logs of the intel channels you choose and shows, for the character in the EVE window in front, which systems hostiles are reported in, how many jumps away they are, how many there are and which ships (see [Intel overlay](#intel-overlay)).
 - Chat translation overlay (off by default): translates messages in other languages from the channels you choose into your language, using a model service you choose with your own API key; an input bar at the bottom translates what you write into the channel's language and copies it for you to paste (see [Chat translation](#chat-translation)).
 - Input method window (on by default): when you type in EVE with an input method (IME), its candidate window moves next to the spot you last clicked in that client, instead of the corner of the screen. Turn it off on the General page. Needs Accessibility.
+- Frame rate and load: the FPS & Load page can limit how fast background clients render (off by default; 10 FPS when on) by pausing them for a few milliseconds at a time. Nothing is injected into the game, and the client in use always runs at full speed. The page charts each client's CPU and GPU use and measures the load before and after limiting.
 - Profiles: create, clone, rename, delete and switch.
 - Updates: checks GitHub for new releases and installs them from inside the app after verifying the download and its code signature (see [Updates](#updates)).
 - Problem reports: builds a redacted diagnostics zip and opens a prefilled GitHub issue; after an unexpected quit, the next launch offers to report it (see [Reporting a problem](#reporting-a-problem)).
 - A menu bar icon in place of the Windows tray icon.
-- A 10-page settings window: Clients, Previews & Layout, Switching & Hotkeys, Alerts, Intel, Translation, Profiles, General, Permissions and About.
+- An 11-page settings window: Clients, Previews & Layout, Switching & Hotkeys, Alerts, Intel, Translation, Profiles, FPS & Load, General, Permissions and About.
 - UI languages: English (default), Chinese, Russian, Japanese, Korean, French, German and Spanish. Switch on the General page, or choose "Follow System"; the change takes effect immediately. The Russian, Japanese, Korean, French, German and Spanish translations are machine-generated; corrections are welcome.
 
 ## Requirements

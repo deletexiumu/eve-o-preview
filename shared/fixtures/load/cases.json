@@ -1,0 +1,327 @@
+{
+  "comparison": [
+    {
+      "name": "正常走完：每段稳定 3 秒、测 10 秒",
+      "clients": [101, 102],
+      "active": 101,
+      "segments": [
+        {
+          "until": 14,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 40, "gpu": 10, "memory": 3000}}
+        },
+        {
+          "until": 40,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 10, "gpu": 1, "memory": 3000}}
+        }
+      ],
+      "phases": [[1, "settleBefore"], [4, "before"], [14, "settleAfter"], [18, "after"]],
+      "end": {
+        "at": 28,
+        "result": "finished",
+        "clients": {
+          "101": {"before": {"cpu": 50, "gpu": 20, "memory": 1000}, "after": {"cpu": 50, "gpu": 20, "memory": 1000}},
+          "102": {"before": {"cpu": 40, "gpu": 10, "memory": 3000}, "after": {"cpu": 10, "gpu": 1, "memory": 3000}}
+        },
+        "total": {"before": {"cpu": 90, "gpu": 30, "memory": 4000}, "after": {"cpu": 60, "gpu": 21, "memory": 4000}}
+      }
+    },
+    {
+      "name": "限制 5 秒后才生效：从生效时起重新稳定 3 秒",
+      "clients": [101, 102],
+      "active": 101,
+      "segments": [
+        {
+          "until": 14,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 40, "gpu": 10, "memory": 3000}}
+        },
+        {
+          "until": 19,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": false,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 10, "gpu": 1, "memory": 3000}}
+        },
+        {
+          "until": 40,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 10, "gpu": 1, "memory": 3000}}
+        }
+      ],
+      "phases": [[1, "settleBefore"], [4, "before"], [14, "settleAfter"], [23, "after"]],
+      "end": {
+        "at": 33,
+        "result": "finished",
+        "clients": {
+          "101": {"before": {"cpu": 50, "gpu": 20, "memory": 1000}, "after": {"cpu": 50, "gpu": 20, "memory": 1000}},
+          "102": {"before": {"cpu": 40, "gpu": 10, "memory": 3000}, "after": {"cpu": 10, "gpu": 1, "memory": 3000}}
+        },
+        "total": {"before": {"cpu": 90, "gpu": 30, "memory": 4000}, "after": {"cpu": 60, "gpu": 21, "memory": 4000}}
+      }
+    },
+    {
+      "name": "一直没有收敛：最多等 20 秒",
+      "clients": [101],
+      "active": 101,
+      "segments": [
+        {
+          "until": 14,
+          "clients": [101],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}}
+        },
+        {
+          "until": 60,
+          "clients": [101],
+          "active": 101,
+          "applied": true,
+          "converged": false,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}}
+        }
+      ],
+      "phases": [[1, "settleBefore"], [4, "before"], [14, "settleAfter"], [35, "after"]],
+      "end": {
+        "at": 45,
+        "result": "finished",
+        "clients": {"101": {"before": {"cpu": 50, "gpu": 20, "memory": 1000}, "after": {"cpu": 50, "gpu": 20, "memory": 1000}}},
+        "total": {"before": {"cpu": 50, "gpu": 20, "memory": 1000}, "after": {"cpu": 50, "gpu": 20, "memory": 1000}}
+      }
+    },
+    {
+      "name": "GPU 只在有读数的样本里求平均；全都没有时为空",
+      "clients": [101, 102],
+      "active": 101,
+      "segments": [
+        {
+          "until": 9,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 30, "gpu": null, "memory": 1000}, "102": {"cpu": 10, "gpu": null, "memory": 1000}}
+        },
+        {
+          "until": 14,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 10, "gpu": null, "memory": 1000}}
+        },
+        {
+          "until": 40,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 40, "gpu": 8, "memory": 1000}, "102": {"cpu": 10, "gpu": null, "memory": 1000}}
+        }
+      ],
+      "phases": [[1, "settleBefore"], [4, "before"], [14, "settleAfter"], [18, "after"]],
+      "end": {
+        "at": 28,
+        "result": "finished",
+        "clients": {
+          "101": {"before": {"cpu": 40, "gpu": 20, "memory": 1000}, "after": {"cpu": 40, "gpu": 8, "memory": 1000}},
+          "102": {"before": {"cpu": 10, "gpu": null, "memory": 1000}, "after": {"cpu": 10, "gpu": null, "memory": 1000}}
+        },
+        "total": {"before": {"cpu": 50, "gpu": 20, "memory": 2000}, "after": {"cpu": 50, "gpu": 8, "memory": 2000}}
+      }
+    },
+    {
+      "name": "途中有客户端退出：中止",
+      "clients": [101, 102],
+      "active": 101,
+      "segments": [
+        {
+          "until": 8,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 40, "gpu": 10, "memory": 3000}}
+        },
+        {
+          "until": 20,
+          "clients": [101],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}}
+        }
+      ],
+      "phases": [[1, "settleBefore"], [4, "before"]],
+      "end": {"at": 9, "result": "clientsChanged"}
+    },
+    {
+      "name": "途中切换客户端：中止",
+      "clients": [101, 102],
+      "active": 101,
+      "segments": [
+        {
+          "until": 16,
+          "clients": [101, 102],
+          "active": 101,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 40, "gpu": 10, "memory": 3000}}
+        },
+        {
+          "until": 30,
+          "clients": [101, 102],
+          "active": 102,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}, "102": {"cpu": 40, "gpu": 10, "memory": 3000}}
+        }
+      ],
+      "phases": [[1, "settleBefore"], [4, "before"], [14, "settleAfter"]],
+      "end": {"at": 17, "result": "activeChanged"}
+    },
+    {
+      "name": "限制一直没有生效：20 秒后放弃",
+      "clients": [101],
+      "active": null,
+      "segments": [
+        {
+          "until": 14,
+          "clients": [101],
+          "active": null,
+          "applied": true,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}}
+        },
+        {
+          "until": 60,
+          "clients": [101],
+          "active": null,
+          "applied": false,
+          "converged": true,
+          "samples": {"101": {"cpu": 50, "gpu": 20, "memory": 1000}}
+        }
+      ],
+      "phases": [[1, "settleBefore"], [4, "before"], [14, "settleAfter"]],
+      "end": {"at": 35, "result": "notApplied"}
+    }
+  ],
+  "meter": [
+    {
+      "name": "第一次只建基线，之后由差值求占用",
+      "steps": [
+        {"at": 10, "counters": {"101": {"cpuSeconds": 100, "gpuSeconds": 50, "memory": 1000}}, "expected": {}},
+        {
+          "at": 12,
+          "counters": {"101": {"cpuSeconds": 103, "gpuSeconds": 50.5, "memory": 1200}},
+          "expected": {"101": {"cpu": 150, "gpu": 25, "memory": 1200}}
+        }
+      ]
+    },
+    {
+      "name": "累计值变小时按 0 计",
+      "steps": [
+        {"at": 0, "counters": {"101": {"cpuSeconds": 10, "gpuSeconds": 5, "memory": 1000}}, "expected": {}},
+        {
+          "at": 1,
+          "counters": {"101": {"cpuSeconds": 10.5, "gpuSeconds": 1, "memory": 1000}},
+          "expected": {"101": {"cpu": 50, "gpu": 0, "memory": 1000}}
+        },
+        {
+          "at": 2,
+          "counters": {"101": {"cpuSeconds": 11, "gpuSeconds": 1.25, "memory": 1000}},
+          "expected": {"101": {"cpu": 50, "gpu": 25, "memory": 1000}}
+        }
+      ]
+    },
+    {
+      "name": "读不到 GPU 时为空，中途读到后要再等一次",
+      "steps": [
+        {"at": 0, "counters": {"101": {"cpuSeconds": 0, "gpuSeconds": null, "memory": 1000}}, "expected": {}},
+        {
+          "at": 1,
+          "counters": {"101": {"cpuSeconds": 0.25, "gpuSeconds": 3, "memory": 1000}},
+          "expected": {"101": {"cpu": 25, "gpu": null, "memory": 1000}}
+        },
+        {
+          "at": 2,
+          "counters": {"101": {"cpuSeconds": 0.5, "gpuSeconds": 3.5, "memory": 1000}},
+          "expected": {"101": {"cpu": 25, "gpu": 50, "memory": 1000}}
+        }
+      ]
+    },
+    {
+      "name": "中途出现与退出的客户端",
+      "steps": [
+        {"at": 0, "counters": {"101": {"cpuSeconds": 0, "gpuSeconds": 0, "memory": 1000}}, "expected": {}},
+        {
+          "at": 1,
+          "counters": {
+            "101": {"cpuSeconds": 1, "gpuSeconds": 0.5, "memory": 1000},
+            "102": {"cpuSeconds": 7, "gpuSeconds": 2, "memory": 500}
+          },
+          "expected": {"101": {"cpu": 100, "gpu": 50, "memory": 1000}}
+        },
+        {
+          "at": 2,
+          "counters": {"102": {"cpuSeconds": 7.5, "gpuSeconds": 2.25, "memory": 500}},
+          "expected": {"102": {"cpu": 50, "gpu": 25, "memory": 500}}
+        },
+        {
+          "at": 3,
+          "counters": {
+            "101": {"cpuSeconds": 9, "gpuSeconds": 9, "memory": 1000},
+            "102": {"cpuSeconds": 8, "gpuSeconds": 2.5, "memory": 500}
+          },
+          "expected": {"102": {"cpu": 50, "gpu": 25, "memory": 500}}
+        }
+      ]
+    },
+    {
+      "name": "离得太近的读数不算，沿用旧基线",
+      "steps": [
+        {"at": 0, "counters": {"101": {"cpuSeconds": 0, "gpuSeconds": 0, "memory": 1000}}, "expected": {}},
+        {"at": 0.125, "counters": {"101": {"cpuSeconds": 0.125, "gpuSeconds": 0, "memory": 1000}}, "expected": {}},
+        {
+          "at": 1,
+          "counters": {"101": {"cpuSeconds": 0.5, "gpuSeconds": 0.25, "memory": 1000}},
+          "expected": {"101": {"cpu": 50, "gpu": 25, "memory": 1000}}
+        }
+      ]
+    },
+    {
+      "name": "GPU 不超过 100%",
+      "steps": [
+        {"at": 0, "counters": {"101": {"cpuSeconds": 0, "gpuSeconds": 0, "memory": 1000}}, "expected": {}},
+        {
+          "at": 1,
+          "counters": {"101": {"cpuSeconds": 0, "gpuSeconds": 1.5, "memory": 1000}},
+          "expected": {"101": {"cpu": 0, "gpu": 100, "memory": 1000}}
+        }
+      ]
+    }
+  ],
+  "change": [
+    {"before": 50, "after": 10, "expected": -0.8},
+    {"before": 10, "after": 15, "expected": 0.5},
+    {"before": 0.25, "after": 10, "expected": null},
+    {"before": 0.5, "after": 0.25, "expected": -0.5},
+    {"before": null, "after": 1, "expected": null},
+    {"before": 1, "after": null, "expected": null}
+  ]
+}

@@ -173,6 +173,7 @@ Info.plist 里没有屏幕录制或辅助功能的用途说明键，系统弹窗
 - 辅助功能：`AXIsProcessTrusted()` 查询，授权后立即生效。权限页可见时每秒查询一次。
 - 第 1 行已实测，其余 3 行来自平台文档，由 V1 核实。
 - 鼠标按键热键依赖辅助功能权限；没有这项权限时键盘热键照常工作（反馈文档 6.6 节）。
+- 限制后台帧率与读负载不需要任何权限：向自己的用户的进程发信号、读系统的进程统计都不受 TCC 管（[设计文档](../design-fps-limit.md)）。
 - 输入法候选框跟随依赖辅助功能权限：监听输入法进程的窗口，并设候选框的位置。没有这项权限时不工作，不另外提示（[设计文档](../design-ime-follow.md) 第 5 节）。
 - 战斗提醒读「文稿」下的游戏日志，受系统的「文件与文件夹」权限管。它只影响战斗提醒，不列入上表（反馈文档 7.9 节）。
 
@@ -848,7 +849,7 @@ App 按 `general.pollIntervalMs` 调用它，收到 `applicationsChanged` 时立
 能耗：
 
 - 捕获分辨率跟随缩略图，不跟随源窗口。384×216 点、scale 2.0 时每帧是 768×432 像素。
-- ScreenCaptureKit 只在画面变化时产出 `.complete` 帧，静止的客户端不产生图层更新。
+- ScreenCaptureKit 每次合成都可能产出 `.complete` 帧，客户端没画新画面时也一样（2026-12-26 实测，见 [design-fps-limit.md](../design-fps-limit.md) 4.2 节），所以不能用它的个数当作客户端的帧率。
 - 隐藏的缩略图 3 秒后停流。全部隐藏时没有任何流在运行。
 - 默认 15 帧每秒。帧率在设置里可调，上限 60。
 
@@ -931,6 +932,7 @@ v1.1 起探针新增 `update` 子命令：`update feed [地址]`、`update verif
 | `EVEOProbe capture <windowID> <秒数>` | 起一条流，打印每秒的帧数与各状态的计数，结束时把最后一帧存成 PNG |
 | `EVEOProbe hotkey` | 注册 `ctrl+shift+F13` 与 `opt+F13`，打印触发记录 |
 | `EVEOProbe mousetap [秒数]` | 建鼠标事件监听，打印中键与侧键事件的按钮号与修饰键（反馈文档 6.9 节） |
+| `EVEOProbe pace test\|hold\|load` | 后台限帧的自检、对指定进程限速、打印客户端的负载（[设计文档](../design-fps-limit.md) 第 7 节） |
 | `EVEOProbe imefollow <pid> <windowID> [秒数]` | 对指定窗口运行输入法候选框跟随，打印日志（[设计文档](../design-ime-follow.md) 第 5 节） |
 | `EVEOProbe gamelog [目录]` | 打印游戏日志目录的解析统计，可跟踪新增内容（反馈文档 7.12 节） |
 
@@ -961,6 +963,7 @@ v1.1 起启动顺序加入日志初始化、会话标记、状态文件与更新
 | `combatEventsArrived(_:)` | `CombatLogMonitor`；按规则写 `session.combatAlerts`（反馈文档 7.7 节） |
 | `frontmostDidChange()`、`permissionsDidChange(old:new:)` | 前台或权限变化后，把状态推给 `HotkeyRegistrar`（反馈文档 6.7 节） |
 | `checkHotkeyHealth()` | 巡检循环（间隔 `general.pollIntervalMs`，与 `pollTick()` 分开）与 `HotkeyRegistrar.onStateChange`；重读权限，再调 `checkHealth()`（反馈文档 6.7 节） |
+| `updateFrameLimit()` | 前台、客户端、悬停与配置变化后，把状态推给 `FrameLimitController`（[设计文档](../design-fps-limit.md) 第 4 节） |
 | `updateImeFollow()` | 前台、客户端、屏幕、权限、配置与回复编辑窗口变化后，把状态推给 `ImeCandidateFollowing`（[设计文档](../design-ime-follow.md) 第 5 节） |
 | `languageSettingDidChange(old:new:)` | `general.language` 变化后切换界面语言（反馈文档 5.4 节） |
 
@@ -1097,6 +1100,8 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 | `StatusItem/StatusItemController.swift` | 菜单栏 |
 | `Settings/SettingsWindowController.swift`、`SettingsViewModel.swift`、`SettingsRootView.swift` | 设置窗口框架 |
 | `Settings/ClientsPage.swift`、`PreviewsPage.swift`、`SwitchingPage.swift`、`ProfilesPage.swift`、`PermissionsPage.swift`、`AboutPage.swift` | 6 个页 |
+| `FrameLimit/FrameLimitController.swift`、`FrameLimitController+Monitor.swift`、`AppCoordinator+FrameLimit.swift` | 后台限帧与负载对比的总控 |
+| `Settings/LoadPage.swift`、`LoadChart.swift` | 「帧率与负载」页 |
 | `Settings/HotkeyRecorderView.swift`、`Settings/FormComponents.swift` | 热键录制、公用表单控件 |
 | `Support/L10n.swift`、`Support/NSColor+Hex.swift` | 界面文字（第一轮反馈后迁到 `Localization/`）、颜色换算 |
 | `Debug/FakeServices.swift` | `EVEO_FAKE=1` 时的假服务 |

@@ -281,9 +281,9 @@ export global SettingsText {
     in property <string> launch-at-login-disabled-by-system: "Disabled in Task Manager under Startup apps. Turning this on enables it again.";
     // 开关下方的说明：写注册表失败，开机启动没有改成功。
     in property <string> launch-at-login-failed: "Couldn't change the startup setting.";
-    // Windows「通用」页：限帧一组的分节标题。
+    // Windows「帧率与负载」页：限帧一组的分节标题。
     in property <string> frame-cap-section: "Game frame rate";
-    // Windows「通用」页：「限制 EVE 客户端帧率」开关。
+    // Windows「帧率与负载」页：「限制 EVE 客户端帧率」开关。
     in property <string> frame-cap-toggle: "Limit EVE client frame rate";
     // 开关下方的默认说明（NVIDIA）：做法（写 NVIDIA 驱动里 exefile.exe 的「最大帧速率」）与关闭时还原。NVIDIA 控制面板里的名称用该语言的官方叫法。
     in property <string> frame-cap-help: "Sets “Max Frame Rate” for exefile.exe in the NVIDIA driver, for every client. Turning it off restores the previous setting.";
@@ -811,6 +811,68 @@ export global IntelText {
     in property <string> clear-pilot-cache: "Clear Name Cache";
     // 人名缓存一行：已保存的角色名个数（WP-B 增加的一条）。
     pure callback pilot-cache-count(count: int) -> string;
+}
+
+// 「帧率与负载」页的文字。
+export global LoadText {
+    // 侧栏里的页名，也是页标题。侧栏只有约 140 点宽，宜短。
+    in property <string> page-title: "FPS & Load";
+    // 页标题下的一句说明。
+    in property <string> page-subtitle: "Limit how fast clients render and see how much CPU and GPU they use.";
+    // 实时负载一组的分节标题。
+    in property <string> live-header: "Live load";
+    // CPU 曲线的标题：全部客户端相加。
+    in property <string> cpu-total: "CPU, all clients";
+    // GPU 曲线的标题：全部客户端相加。
+    in property <string> gpu-total: "GPU, all clients";
+    // 曲线下方的说明：时间范围、阴影的含义、CPU 百分比的单位（100% 是一个核心）。
+    in property <string> chart-note: "Last 2 minutes. Shaded: the limit was on. For CPU, 100% is one full core.";
+    // 曲线横轴右端「现在」。
+    in property <string> chart-now: "now";
+    // 刚打开页面，还没有数据时的说明。
+    in property <string> collecting: "Collecting data…";
+    // 没有客户端在线时，代替曲线与列表的说明。
+    in property <string> no-clients: "Start an EVE client to see its load here.";
+    // 列表的列名：客户端。
+    in property <string> column-client: "Client";
+    // 列表的列名：内存。
+    in property <string> column-memory: "Memory";
+    // 列表与对比表的合计行。
+    in property <string> total: "Total";
+    // 限制前后对比一组的分节标题。
+    in property <string> compare-header: "Before and after";
+    // 对比按钮旁的说明：先不限制测 10 秒，再限制测 10 秒；期间不要切换客户端。
+    in property <string> compare-help: "Measures 10 seconds without the limit, then 10 seconds with it. Takes about half a minute. Don't switch clients while it runs.";
+    // Windows：接在上一条后面：驱动每改一次设置，运行中的客户端画面会闪一下。
+    in property <string> compare-flicker: "Clients may flicker briefly when the driver setting changes.";
+    // 开始对比的按钮。
+    in property <string> compare-start: "Compare";
+    // 取消对比的按钮。
+    in property <string> compare-cancel: "Cancel";
+    // 进度：已取消限制，等负载稳定。
+    in property <string> phase-settle-before: "Limit lifted, waiting for the load to settle…";
+    // 进度：正在测不限制时的负载。
+    in property <string> phase-before: "Measuring without the limit…";
+    // 进度：已开始限制，等负载稳定。
+    in property <string> phase-settle-after: "Limit on, waiting for the load to settle…";
+    // 进度：正在测限制后的负载。
+    in property <string> phase-after: "Measuring with the limit…";
+    // 中止：用户取消或离开了页面。
+    in property <string> abort-cancelled: "Comparison cancelled.";
+    // 中止：有客户端启动或退出。
+    in property <string> abort-clients-changed: "Stopped: a client was started or closed. Try again.";
+    // 中止：切换了客户端。
+    in property <string> abort-active-changed: "Stopped: you switched clients. Try again.";
+    // 中止：限制没有生效。
+    in property <string> abort-not-applied: "Stopped: the limit could not be changed.";
+    // 对比表的列名：不限制时。
+    in property <string> result-before: "No limit";
+    // 对比表的列名：限制后。
+    in property <string> result-after: "Limited";
+    // 对比表的列名：变化率。
+    in property <string> result-change: "Change";
+    // Windows：前后几乎没有变化时的说明：可能运行中的客户端还没有读到新的驱动设置，或本来就低于这个帧率。
+    in property <string> result-no-change: "Little changed. The clients may already have been below this frame rate, or need a restart to pick up the driver setting.";
 }
 
 // 浮窗与两页共用设置控件的文字。

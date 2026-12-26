@@ -44,6 +44,8 @@ import EVEOPreviewCore
     public let pilotNameCache: any PilotNameCacheStore
     /// 输入法候选框的跟随（docs/design-ime-follow.md 第 5 节）。
     public let imeFollower: any ImeCandidateFollowing
+    /// 「帧率与负载」用到的三个服务（docs/design-fps-limit.md 第 4 节）。
+    public let frameLimit: FrameLimitServices
 
     /// 用各服务的实现组装。真实环境用 `makeLive()`；界面开发与测试可传入假实现。
     public init(windows: any WindowProvider, workspace: any WorkspaceObserver, activator: any WindowActivator,
@@ -52,7 +54,8 @@ import EVEOPreviewCore
                 chatLog: any ChatLogMonitor, staticData: any StaticDataProvider,
                 translationTransport: any TranslationTransport, secrets: any SecretStore,
                 translationCache: any TranslationCacheStore, pilotNames: any PilotNameResolver,
-                pilotNameCache: any PilotNameCacheStore, imeFollower: any ImeCandidateFollowing) {
+                pilotNameCache: any PilotNameCacheStore, imeFollower: any ImeCandidateFollowing,
+                frameLimit: FrameLimitServices) {
         self.windows = windows
         self.workspace = workspace
         self.activator = activator
@@ -70,6 +73,7 @@ import EVEOPreviewCore
         self.pilotNames = pilotNames
         self.pilotNameCache = pilotNameCache
         self.imeFollower = imeFollower
+        self.frameLimit = frameLimit
     }
 
     /// 组装基于 AppKit、ScreenCaptureKit、AX、Carbon 与事件监听的真实实现。
@@ -77,9 +81,11 @@ import EVEOPreviewCore
     /// 窗口枚举与激活器共用一个 `AXWorker`，AX 调用因此在同一个 actor 上串行，
     /// 不会有两个调用同时等待同一个卡住的客户端。
     public static func makeLive() -> PlatformServices {
-        let ax = AXWorker()
+        // 限帧器同时交给 AX 执行者与窗口枚举：它们要先放行受限的客户端才能及时读到窗口状态。
+        let pacer = ProcessPacer()
+        let ax = AXWorker(holder: pacer)
         let workspace = SystemWorkspaceObserver()
-        return PlatformServices(windows: CGWindowProvider(ax: ax),
+        return PlatformServices(windows: CGWindowProvider(ax: ax, holder: pacer),
                                 workspace: workspace,
                                 activator: SystemWindowActivator(ax: ax, workspace: workspace),
                                 hotkeys: SystemHotkeyRegistrar(),
@@ -95,6 +101,25 @@ import EVEOPreviewCore
                                 translationCache: FileTranslationCacheStore(),
                                 pilotNames: ESIPilotNameResolver(),
                                 pilotNameCache: FilePilotNameCacheStore(),
-                                imeFollower: ImeCandidateFollower())
+                                imeFollower: ImeCandidateFollower(),
+                                frameLimit: FrameLimitServices(pacer: pacer, display: DisplayRateController(),
+                                                               load: ProcessLoadSampler()))
+    }
+}
+
+/// 「帧率与负载」用到的平台服务。
+@MainActor public struct FrameLimitServices {
+    /// 后台客户端的脉冲暂停。
+    public let pacer: any ProcessPacing
+    /// 显示器的刷新率。
+    public let display: any DisplayRateControlling
+    /// 进程负载的读取。
+    public let load: any LoadSampling
+
+    /// 用三个服务组装。
+    public init(pacer: any ProcessPacing, display: any DisplayRateControlling, load: any LoadSampling) {
+        self.pacer = pacer
+        self.display = display
+        self.load = load
     }
 }

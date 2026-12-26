@@ -491,11 +491,11 @@ doc = "开关下方的说明：写注册表失败，开机启动没有改成功�
 platforms = ["windows"]
 
 [SettingsStrings.frameCapSection]
-doc = "Windows「通用」页：限帧一组的分节标题。"
+doc = "Windows「帧率与负载」页：限帧一组的分节标题。"
 platforms = ["windows"]
 
 [SettingsStrings.frameCapToggle]
-doc = "Windows「通用」页：「限制 EVE 客户端帧率」开关。"
+doc = "Windows「帧率与负载」页：「限制 EVE 客户端帧率」开关。"
 platforms = ["windows"]
 
 [SettingsStrings.frameCapHelp]
