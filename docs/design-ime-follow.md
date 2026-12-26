@@ -11,9 +11,11 @@
 | I1 | macOS：EVE 的 `CcpContentView` 对 `firstRectForCharacterRange` 固定返回零矩形，输入法把候选框放在主屏左下角 | 反汇编 `_trinity_metal.so`；用返回值相同的测试窗口实测（2026-12-25，微信输入法 3.0.5） |
 | I2 | macOS：候选框是输入法进程自己的窗口。有辅助功能权限的进程可以设它的 `AXPosition`；每次组字开始时移一次，这次组字期间不会被放回。候选框先在左下角停留约 7 毫秒 | 同上；另在真实客户端里实测过（窗口模式、副屏） |
 | I2b | macOS：上次组字的窗口还没销毁就开始下一次组字时，微信输入法重用同一个窗口：不再发 `AXWindowCreated`，只把窗口移回左下角，并发 `AXWindowMoved` | 用测试窗口连续组字 4 次实测（2026-12-25，微信输入法 3.0.5） |
-| I2c | macOS：苹果自带的简体拼音、注音、日语、韩语输入法是 `.appex` 扩展，扩展点是 `com.apple.textinputmethod-services`。候选框的「创建」通知来自扩展进程；窗口归打字的应用所有，后面的「移动」通知里，窗口元素的 PID 也是打字的应用。设 `AXPosition` 有效。简体拼音每次按键都把窗口放回左下角，要重新移动 | 用返回值与 EVE 相同的测试窗口实测（2026-12-26，macOS 27.0.1）；韩语汉字候选框用正常返回选区的测试窗口实测。没有在真实客户端里测过 |
-| I2d | macOS：位置是零矩形时，微信输入法与苹果的日语输入法用主屏左下角；苹果的简体拼音、注音、韩语输入法用打字窗口所在显示器的左下角 | 同上，两台显示器 |
-| I2e | macOS：EVE 把 `ApplePressAndHoldEnabled` 设为 NO，按住字母键不弹出重音字母选择框 | 反汇编 `_trinity_metal.so`；系统文本框里这一项打开时弹出，关闭时不弹出 |
+| I2c | macOS：苹果自带的简体拼音、注音、日语、韩语输入法是 `.appex` 扩展，扩展点是 `com.apple.textinputmethod-services`。候选窗由扩展进程创建，`AXWindowCreated` 的窗口元素属于扩展进程；`CGWindowList` 里窗口归打字的应用所有，层级是 20，多数 `AXWindowMoved` 的窗口元素也属于打字的应用。微信输入法的候选窗归它自己的进程所有 | 用返回值与 EVE 相同的测试窗口实测（2026-12-26，macOS 27.0.1），韩语汉字候选框见 I2g。没有在真实客户端里测过 |
+| I2d | macOS：设苹果候选窗的 `AXPosition` 有效。简体拼音每次按键都把窗口放回左下角，要重新移动，在错误位置约停 5～20 毫秒（主线程每 16 毫秒空一次的测试窗口）。日语按 Tab 展开时放回一次。读输入法进程的 `AXWindows` 得到空列表，只能靠通知拿到窗口 | 同上 |
+| I2e | macOS：位置是零矩形时，微信输入法与苹果的日语输入法用主屏左下角；苹果的简体拼音、注音、韩语输入法用打字窗口所在显示器的左下角。落点见第 5 节的表 | 同上，两台显示器 |
+| I2f | macOS：EVE 把 `ApplePressAndHoldEnabled` 设为 NO，按住字母键应不弹出重音字母选择框 | 反汇编 `_trinity_metal.so`；系统文本框里这一项打开时弹出，关闭时不弹出 |
+| I2g | macOS：在返回值与 EVE 相同的测试窗口里，苹果的韩语 2-Set 把「한」拆成「ㅎ」「ㅏ」「ㄴ」，汉字候选框也不出现。改为正常返回选区、组字区与文字后恢复正常。两种窗口都返回零矩形和空的 `validAttributesForMarkedText`，所以原因不是这两项；`selectedRange`、`markedRange`、`hasMarkedText`、`attributedSubstringForProposedRange` 里是哪一项，没有逐个区分 | 同上，没有在真实客户端里测过 |
 | I2a | EVE 自己在光标处画正在输入的拼音，候选框要让出这一行 | 真实客户端的截图 |
 | I3 | Windows：EVE 吞掉 `WM_IME_SETCONTEXT`，TSF 桥接层以为游戏自己画候选框，所以不显示。向 EVE 的默认 IME 窗口补发 `WM_IME_SETCONTEXT(1, 0x0F)`（`ISC_SHOWUIALLCANDIDATEWINDOW`，全部候选窗口）后会显示 | 2026-11-28 的脚本与日志，已日常使用一个月 |
 | I4 | Windows：EVE 不建系统光标，也不调 `ImmSetCompositionWindow`、`ImmSetCandidateWindow` | 同上 |
@@ -101,7 +103,17 @@ y 夹到 [area.top + margin, area.bottom − height − margin]
 - **输入法进程**：正在运行、bundle id 含 `.inputmethod.` 的应用（输入法必须这样命名）。`.appex` 扩展只收扩展点是 `com.apple.textinputmethod-services` 的（I2c），排除访达扩展。不跟踪「当前输入源」：后台应用读到的不可靠。每个轮询周期核对一次，PID 变了就重建监听。
 - **线程**：`AXObserver` 挂在专用线程的运行循环上（写法同 `MouseEventTap`），主线程忙时不拖慢移动。锚点、客户端 PID 与前台状态放在锁里。
 - **单击**：主线程上用 `NSEvent.addGlobalMonitorForEvents` 只监听左键。它是旁路监听，不拖慢鼠标事件，也收不到发给本应用自己窗口的事件。同时监听左键拖动，累加事件的位移量，任一方向超过 6 点就算拖动，松开时调 `cancel()`。原因是 EVE 的 `_trinity_metal.so` 导入了 `CGAssociateMouseAndMouseCursorPosition`，按着左键转视角时光标可能被定住。这时按下与松开的坐标相同，只看坐标会当成单击。松开点下的窗口用 `NSWindow.windowNumber(at:belowWindowWithWindowNumber:)` 取，再用 `CGWindowListCopyWindowInfo` 现读它的 PID 与矩形，不用登记表里最多旧 1 秒的矩形。
-- **移动**：收到 `kAXWindowCreatedNotification` 或 `kAXWindowMovedNotification`（I2b）时，前台是客户端且 `resolve` 有结果，用一次 `AXUIElementCopyMultipleAttributeValues` 读位置与尺寸，算好后设 `AXPosition`。**只移动落在任一显示器左下角的窗口**（左边距不超过 40 点、下边距不超过 60 点，即 I1、I2d 的回退位置）：我们自己的回复编辑窗口是非激活面板，在里面打字时前台仍是客户端，但输入法拿得到正确位置，不会落在左下角。「创建」到达时窗口没有落在左下角的，再等 4 毫秒、6 毫秒各重读一次，因为位置可能还没设好。已在目标位置（误差 1 点内）时不动，所以自己引起的「移动」通知不会循环；1 秒内移动超过 60 次时停 5 秒，记一条日志。对回调给出的窗口元素设 0.1 秒消息超时。
+- **移动**：收到 `kAXWindowCreatedNotification` 或 `kAXWindowMovedNotification`（I2b）时，前台是客户端且 `resolve` 有结果，用一次 `AXUIElementCopyMultipleAttributeValues` 读位置与尺寸，算好后设 `AXPosition`。**只移动落在任一显示器左下角的窗口**（左边距不超过 40 点、下边距不超过 60 点，即 I1、I2e 的回退位置）：我们自己的回复编辑窗口是非激活面板，在里面打字时前台仍是客户端，但输入法拿得到正确位置，不会落在左下角。「创建」到达时窗口没有落在左下角的，再等 4 毫秒、6 毫秒各重读一次，因为位置可能还没设好。已在目标位置（误差 1 点内）时不动，所以自己引起的「移动」通知不会循环；1 秒内移动超过 60 次时停 5 秒，记一条日志。对回调给出的窗口元素设 0.1 秒消息超时。
+- 各输入法的回退位置，2026-12-26 实测（左上原点，格式是「(x, y) 宽×高」）。主屏是 (0, 0) 1728×1117，副屏是 (-1712, -83) 1712×1070：
+
+  | 输入法 | 打字窗口在主屏 | 打字窗口在副屏 |
+  | --- | --- | --- |
+  | 微信输入法 | (0, 1077) 510×32 | (0, 1077) 510×32 |
+  | 简体拼音 | (5, 1083) 397×28，展开后 (5, 929) 397×182 | (-1712, 959) 397×28 |
+  | 注音 | (5, 817) 248×306 | (-1712, 693) 248×306 |
+  | 日语罗马字 | (6, 971) 156×140，展开后 (6, 831) 304×292 | (6, 971) 124×140 |
+  | 韩语 2-Set 的汉字 | (5, 845) 89×266 | (-1712, 721) 89×266 |
+
 - 坐标用 AX 的全局坐标（左上原点）。`area` 由 `NSScreen` 换算，客户端盖满显示器时用整个屏幕。
 - 在本应用的回复编辑窗口里打字时，协调器不把前台报成客户端，编辑窗口摆在左下角时候选框也不会被移走。
 - 没有客户端在线、停用、失去权限或退出时移除监听、结束线程。
