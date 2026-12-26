@@ -44,7 +44,7 @@ The rest of this document describes the macOS app.
 - Overlays: character name title, a highlight border on the active client (color configurable per character; replaces the light grey border while shown), and a skip-in-cycle marker.
 - Zoom on Hover (9 anchor points) and opacity.
 - Visibility: hide the active client's thumbnail; hide when EVE is not in front (with a delay); hide per character; hide all.
-- Layout: drag to move and resize, snapping to other thumbnails and screen edges, with an optional layout lock. Position and size are saved per character; clients on the login screen use a separate starting position.
+- Layout: drag to move and resize, snapping to other thumbnails and screen edges, with an optional layout lock. Position and size are saved per character; clients on the login screen use a separate starting position. New windows take the size already set for the current ones, and with “Resize all thumbnails together” (off by default) resizing one thumbnail resizes the others too.
 - Cycle groups: forward and backward hotkeys, skip for the current session; per-character hotkeys; a hotkey to cycle through login-screen clients; Hide All and Minimize All hotkeys. Hotkeys can use the middle and side mouse buttons, and each hotkey can be global or EVE-only.
 - Combat alerts (off by default): reads the game logs and flashes a character's thumbnail when that character is attacked.
 - Combat stats (off by default): shows each character's incoming and outgoing DPS, hardest hit with a weapon icon, and optionally remote repairs in the bottom-left corner of its thumbnail. Turn it on in the Alerts page.

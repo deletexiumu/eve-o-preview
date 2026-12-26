@@ -66,6 +66,18 @@ final class ThumbnailWindowManager {
         controllers[id]
     }
 
+    /// 同步缩放：把这些面板直接移到给出的 frame，不经过规划器；隐藏的面板不动，之后的规划会带上新尺寸。
+    /// 返回实际移动了的窗口。
+    func moveVisible(_ frames: [WindowID: ScreenRect]) -> Set<WindowID> {
+        var moved: Set<WindowID> = []
+        for (id, frame) in frames {
+            guard let controller = controllers[id], controller.isVisible else { continue }
+            controller.setLiveFrame(frame)
+            moved.insert(id)
+        }
+        return moved
+    }
+
     /// 其他可见面板当前的 frame，作为吸附目标。
     func visibleFrames(excluding id: WindowID) -> [ScreenRect] {
         controllers.values.filter { $0.id != id && $0.isVisible }.map(\.currentFrame)

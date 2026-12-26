@@ -85,7 +85,11 @@ impl App {
                 self.thumbnails.set_live_frame(id, frame, topmost);
                 self.send(Event::DragBegan(id), runtime);
             }
-            GestureOutput::LiveFrame(frame) => self.thumbnails.set_live_frame(id, frame, topmost),
+            GestureOutput::LiveFrame(frame) => {
+                self.thumbnails.set_live_frame(id, frame, topmost);
+                // 打开了同步缩放时，协调器据此让其他缩略图跟上。
+                self.send(Event::DragMoved { id, frame }, runtime);
+            }
             GestureOutput::DragEnded(frame) => self.send(Event::DragEnded { id, frame }, runtime),
         }
     }

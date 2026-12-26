@@ -118,7 +118,7 @@ export global SettingsText {
     // 缩略图的默认尺寸（宽 × 高）。
     in property <string> default-size: "Default size";
     // Windows「预览与布局」页：默认尺寸一行的说明。
-    in property <string> default-size-help: "Used by thumbnails you have not resized individually, in pixels";
+    in property <string> default-size-help: "Used by thumbnails you have not resized individually, in pixels; new windows take the size already set for the current ones";
     // 缩略图的最小尺寸。
     in property <string> minimum-size: "Minimum size";
     // 缩略图的最大尺寸。
@@ -133,6 +133,10 @@ export global SettingsText {
     in property <string> unify-sizes-to-active: "Match active client";
     // 统一尺寸：全部改回默认尺寸的按钮，宜短。
     in property <string> unify-sizes-to-default: "Use default size";
+    // 「同步缩放」开关的标题：缩放一个缩略图时，其他缩略图跟着变成同样大小。
+    in property <string> sync-resize: "Resize all thumbnails together";
+    // 「同步缩放」开关的说明。
+    in property <string> sync-resize-help: "When you drag an edge to resize one thumbnail, the others change to the same size; positions stay the same";
     // 「外观」组的标题。
     in property <string> appearance-header: "Appearance";
     // 未悬停时缩略图的不透明度。

@@ -255,6 +255,12 @@ doc = "统一尺寸：让全部缩略图都用活动客户端缩略图尺寸的�
 [SettingsStrings.unifySizesToDefault]
 doc = "统一尺寸：全部改回默认尺寸的按钮，宜短。"
 
+[SettingsStrings.syncResize]
+doc = "「同步缩放」开关的标题：缩放一个缩略图时，其他缩略图跟着变成同样大小。"
+
+[SettingsStrings.syncResizeHelp]
+doc = "「同步缩放」开关的说明。"
+
 [SettingsStrings.appearanceHeader]
 doc = "「外观」组的标题。"
 

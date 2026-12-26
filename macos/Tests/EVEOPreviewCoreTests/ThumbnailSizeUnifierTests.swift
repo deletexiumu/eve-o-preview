@@ -51,4 +51,42 @@ struct ThumbnailSizeUnifierTests {
         profile.unifyThumbnailSizes(to: .character("Nobody"))
         #expect(profile == before)
     }
+
+    /// 同步缩放的保存：来源写入新位置与尺寸，其他角色只改尺寸；不同步时其他角色不变。
+    @Test func setLayoutWithAndWithoutSync() {
+        let layout = ThumbnailLayout(x: 50, y: 60, width: 480, height: 270)
+        var synced = profile()
+        synced.setThumbnailLayout(layout, for: "Aria", syncSizes: true)
+        #expect(synced.layouts["Aria"] == layout)
+        #expect(synced.layouts["Kade"] == ThumbnailLayout(x: 600, y: 20, width: 480, height: 270))
+        #expect(synced.layouts["Lin"] == ThumbnailLayout(x: 1200, y: 20, width: 480, height: 270))
+        var single = profile()
+        single.setThumbnailLayout(layout, for: "Aria", syncSizes: false)
+        #expect(single.layouts["Aria"] == layout && single.layouts["Kade"] == profile().layouts["Kade"])
+    }
+
+    /// 新窗口的尺寸：没有在线角色时看全部记录，取最多的（差零点几算同一种）；一样多时取角色名靠前的。
+    /// 在线角色优先的规则由 shared/fixtures/planner 的用例核对。
+    @Test func newSizePicksMostCommon() {
+        #expect(profile().newThumbnailSize(clients: []) == ScreenSize(width: 500, height: 280))
+        var majority = profile()
+        majority.layouts["Mori"] = ThumbnailLayout(x: 0, y: 0, width: 320.3, height: 179.8)
+        #expect(majority.newThumbnailSize(clients: []) == ScreenSize(width: 320, height: 180))
+        var unsized = profile()
+        unsized.setAllThumbnailSizes(width: nil, height: nil)
+        #expect(unsized.newThumbnailSize(clients: []) == nil)
+    }
+
+    /// 拖动中的预览与保存后的规划相同：其他角色与登录界面都变成同样大小，位置不变。
+    @Test func baseFramesMatchPlanAfterCommit() {
+        let clients = [Fixtures.character("Aria", id: 1, pid: 101), Fixtures.character("Kade", id: 2, pid: 102),
+                       Fixtures.client(3, pid: 103, .login)]
+        var synced = profile()
+        synced.setThumbnailLayout(ThumbnailLayout(x: 10, y: 20, width: 480, height: 270), for: "Aria", syncSizes: true)
+        let frames = ThumbnailPlanner.baseFrames(clients: clients, profile: synced, screens: [])
+        let plan = ThumbnailPlanner.plan(Fixtures.plannerInput(clients: clients, profile: synced))
+        #expect(frames[WindowID(rawValue: 2)] == ScreenRect(x: 600, y: 20, width: 480, height: 270))
+        #expect(frames[WindowID(rawValue: 3)]?.size == ScreenSize(width: 480, height: 270))
+        #expect(frames[WindowID(rawValue: 2)] == plan.presentations[1].frame)
+    }
 }

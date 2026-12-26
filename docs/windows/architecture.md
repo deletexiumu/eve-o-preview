@@ -251,6 +251,7 @@ macOS 的协调器在 App 里，没有单元测试。Windows 版把协调器的�
 | 为什么要浮层窗口 | DWM 把缩略图合成在目标窗口的内容之上，同一个窗口里画的标题会被盖住。所以标题、跳过循环标记、受击闪烁的着色画在另一个窗口上 |
 | 浮层窗口 | `WS_POPUP`，由缩略图窗口拥有（保证始终在它上面）；扩展样式 `WS_EX_LAYERED`、`WS_EX_TRANSPARENT`（鼠标穿透到下面的缩略图窗口）、`WS_EX_NOACTIVATE`、`WS_EX_TOOLWINDOW`。内容用 Direct2D 与 DirectWrite 画到内存位图，再 `UpdateLayeredWindow`。只在内容变化时重画（改名、闪烁的每一帧） |
 | 点击与拖动 | 缩略图窗口自己处理鼠标消息：按下时 `SetCapture`，移动量交给 Core 的手势规则区分点击、拖动与边缘缩放，吸附结果由 Core 的 `LayoutResolver` 给出，再 `SetWindowPos(..., SWP_NOACTIVATE)`。不用系统的移动循环（`HTCAPTION`），因为它不支持我们的吸附 |
+| 同步缩放 | 1.11 新增，默认关闭。拖动中应用层送 `DragMoved`，协调器用改过尺寸的配置方案副本算出其他缩略图的 frame，发 `MoveThumbnails` 直接移动窗口；同步的是逻辑尺寸，不同缩放的显示器上看起来一样大。规则与 macOS 相同，见 [macOS 架构文档](../macos/architecture.md) 7.3 节 |
 | 悬停 | `TrackMouseEvent(TME_LEAVE)`；放大时改窗口矩形与目标矩形，锚点规则在 Core |
 | 批量更新 | 一次重算里的多个窗口移动用 `BeginDeferWindowPos`、`DeferWindowPos`、`EndDeferWindowPos` 一起提交，避免先后闪动 |
 | 源窗口失效 | 客户端退出后缩略图句柄失效，`DwmUpdateThumbnailProperties` 返回错误。收到销毁事件或调用失败时注销并关窗口 |

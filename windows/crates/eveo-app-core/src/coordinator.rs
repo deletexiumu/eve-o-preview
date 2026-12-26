@@ -9,10 +9,10 @@
 // - 配置由协调器自己持有（macOS 是 ConfigController），改动后发 ConfigChanged，由执行者延迟写盘。
 // - 激活与最小化是效果，结果以前台事件与下一轮轮询回来；协调器不追踪激活的序号。
 //
-// 分成六个文件：这里是状态、事件分发与重算；actions.rs 是缩略图、右键菜单与托盘的动作；
+// 分成七个文件：这里是状态、事件分发与重算；actions.rs 是缩略图、右键菜单与托盘的动作；
 // hotkeys.rs 是热键的规划与执行；combat.rs 是战斗提醒（游戏日志的启停与受击事件）；
 // stats.rs 是战斗统计（缩略图上的 DPS 提示）；
-// overlays.rs 是预警与翻译浮窗的规划、拖动与右键菜单。
+// overlays.rs 是预警与翻译浮窗的规划、拖动与右键菜单；sync_resize.rs 是同步缩放。
 
 //! 事件驱动的协调器。
 
@@ -21,6 +21,7 @@ mod combat;
 mod hotkeys;
 mod overlays;
 mod stats;
+mod sync_resize;
 #[cfg(test)]
 mod tests;
 
@@ -86,6 +87,8 @@ pub struct Coordinator {
     overlay_plan: Vec<OverlayPresentation>,
     /// 最近一次发给浮窗管理器的内容，没变时不再发。
     last_overlays: Option<AppliedOverlays>,
+    /// 进行中的同步缩放：谁在拖、哪些缩略图跟着改了大小。
+    sync_resize: Option<sync_resize::SyncResize>,
 }
 
 impl Coordinator {
@@ -112,6 +115,7 @@ impl Coordinator {
             stats: stats::CombatStatsState::default(),
             overlay_plan: Vec::new(),
             last_overlays: Some((Vec::new(), None)),
+            sync_resize: None,
         }
     }
 
@@ -233,6 +237,7 @@ impl Coordinator {
                 self.session.interacting_windows.insert(id);
                 self.needs_replan = true;
             }
+            Event::DragMoved { id, frame } => self.drag_moved(id, frame),
             Event::DragEnded { id, frame } => self.drag_ended(id, frame),
             Event::DragCancelled(id) => {
                 self.session.interacting_windows.remove(&id);
@@ -378,6 +383,7 @@ impl Coordinator {
         }
         // 拖动中的缩略图被隐藏或已消失时清掉交互状态，否则以后规划给的 frame 永远不会应用到它上面。
         self.session.interacting_windows.retain(|id| visible.contains(id));
+        self.release_followers();
 
         // 与上一次发出的内容比较，没变就不发：兜底轮询每秒一次，大多数时候什么都没变。
         let applied = (

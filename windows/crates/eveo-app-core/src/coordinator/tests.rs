@@ -16,6 +16,8 @@ mod combat;
 mod overlays;
 // 战斗统计：样本、刷新、预览，以及与战斗提醒共用日志跟踪。
 mod stats;
+// 同步缩放与新窗口的尺寸。
+mod sync_resize;
 use crate::event::{ContextMenuAction, Effect, Event, ForegroundOwner, SettingsPage, TrayAction};
 
 // MARK: 夹具

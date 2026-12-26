@@ -19,6 +19,11 @@ struct PreviewsPage: View {
                 SizeField(label: L10n.settings.minimumSize, size: model.binding(\.thumbnail.minimumSize))
                 SizeField(label: L10n.settings.maximumSize, size: model.binding(\.thumbnail.maximumSize))
                 UnifySizesRow(model: model)
+                // 上一行是一次性的统一，这一行打开后每次拖动边缘都同步，所以挨着放。
+                Toggle(isOn: model.binding(\.thumbnail.syncResize)) {
+                    Text(L10n.settings.syncResize)
+                    Text(L10n.settings.syncResizeHelp).foregroundStyle(.secondary)
+                }
             } header: {
                 PageHeader(title: L10n.settings.pagePreviews, subtitle: L10n.settings.previewsSubtitle)
             }

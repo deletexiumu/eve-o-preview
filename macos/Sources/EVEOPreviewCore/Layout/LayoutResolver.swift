@@ -41,11 +41,16 @@ public enum LayoutResolver {
     ///    尺寸用 `defaultSize`，`isAutoPlaced = false`。
     /// 4. 结果都经过 `clampToScreens(_, screens, minimumVisible: 32)`。
     ///
-    /// - Parameter loginIndex: 该客户端在登录与未知客户端里按 PID 升序的序号，从 0 起；角色客户端忽略它。
+    /// - Parameters:
+    ///   - loginIndex: 该客户端在登录与未知客户端里按 PID 升序的序号，从 0 起；角色客户端忽略它。
+    ///   - newSize: 新窗口沿用的尺寸（`Profile.newThumbnailSize(clients:)`），代替第 2、3 条里的 `defaultSize`；
+    ///     nil 时仍用默认尺寸。有记录的角色不受它影响。
     public static func frame(for client: EVEClient, loginIndex: Int, profile: Profile,
-                             screens: [ScreenInfo], occupied: [ScreenRect]) -> ResolvedLayout {
+                             screens: [ScreenInfo], occupied: [ScreenRect],
+                             newSize wantedNewSize: ScreenSize? = nil) -> ResolvedLayout {
         let settings = profile.thumbnail
         let defaultSize = clampSize(settings.defaultSize, settings: settings, aspectRatio: nil)
+        let newSize = wantedNewSize.map { clampSize($0, settings: settings, aspectRatio: nil) } ?? defaultSize
         let raw: ResolvedLayout
         switch client.identity {
         case .character(let name):
@@ -56,13 +61,13 @@ public enum LayoutResolver {
                 raw = ResolvedLayout(frame: ScreenRect(x: layout.x, y: layout.y, width: size.width,
                                                        height: size.height), isAutoPlaced: false)
             } else {
-                raw = ResolvedLayout(frame: autoPlace(size: defaultSize, screens: screens, occupied: occupied),
+                raw = ResolvedLayout(frame: autoPlace(size: newSize, screens: screens, occupied: occupied),
                                      isAutoPlaced: true)
             }
         case .login, .unknown:
             let offset = loginCascadeOffset * Double(max(loginIndex, 0))
             let origin = ScreenPoint(x: profile.loginPosition.x + offset, y: profile.loginPosition.y + offset)
-            raw = ResolvedLayout(frame: ScreenRect(origin: origin, size: defaultSize), isAutoPlaced: false)
+            raw = ResolvedLayout(frame: ScreenRect(origin: origin, size: newSize), isAutoPlaced: false)
         }
         let clamped = clampToScreens(raw.frame, screens: screens, minimumVisible: minimumVisible)
         return ResolvedLayout(frame: clamped, isAutoPlaced: raw.isAutoPlaced)

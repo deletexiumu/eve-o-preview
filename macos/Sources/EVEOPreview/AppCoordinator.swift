@@ -45,6 +45,8 @@ final class AppCoordinator {
     private(set) var registry = ClientRegistry()
     /// 会话状态（全部隐藏、跳过、悬停、拖动、最近活动的客户端）。
     var session = SessionState()
+    /// 进行中的同步缩放：谁在拖、哪些缩略图跟着改了大小，由 `AppCoordinator+SyncResize.swift` 读写。
+    var syncResize: SyncResizeState?
     /// 当前前台。
     private(set) var frontmost: FrontmostContext = .other
     /// 当前屏幕。
@@ -399,6 +401,7 @@ final class AppCoordinator {
         // 面板控制器隐藏面板时同时取消手势状态机里的拖动，松开鼠标时不会再提交。
         let visibleIDs = Set(plan.presentations.lazy.filter(\.isVisible).map(\.id))
         session.interactingWindows.formIntersection(visibleIDs)
+        releaseSyncResizeFollowers()
         windowManager.apply(plan.presentations, interacting: session.interactingWindows)
         services.capture.countsRenderedFrames = frameLimit.needsFrameCounts
         services.capture.reconcile(frameLimit.adjust(plan.captures), liveWindows: Set(registry.clients.map(\.id)))

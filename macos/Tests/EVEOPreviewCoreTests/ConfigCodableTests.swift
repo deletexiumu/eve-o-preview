@@ -101,7 +101,8 @@ struct ConfigCodableTests {
                                      "combatStats", "intel", "translation"])
         let thumbnail = try #require(object["thumbnail"] as? [String: Any])
         #expect(Set(thumbnail.keys) == ["defaultSize", "minimumSize", "maximumSize", "opacity", "zoomEnabled",
-                                        "zoomFactor", "zoomAnchor", "snapEnabled", "lockAspectRatio"])
+                                        "zoomFactor", "zoomAnchor", "snapEnabled", "lockAspectRatio",
+                                        "syncResize"])
         #expect(Set(try #require(thumbnail["defaultSize"] as? [String: Any]).keys) == ["width", "height"])
         #expect(Set(try #require(object["overlay"] as? [String: Any]).keys)
             == ["showTitle", "titleFontSize", "titleColor", "highlightEnabled", "highlightColor", "highlightThickness",
@@ -127,7 +128,7 @@ struct ConfigCodableTests {
         #expect(t.minimumSize == ScreenSize(width: 192, height: 108))
         #expect(t.maximumSize == ScreenSize(width: 960, height: 540))
         #expect(t.opacity == 0.5 && !t.zoomEnabled && t.zoomFactor == 2 && t.zoomAnchor == .nw)
-        #expect(t.snapEnabled && !t.lockAspectRatio)
+        #expect(t.snapEnabled && !t.lockAspectRatio && !t.syncResize)
         let o = OverlaySettings()
         #expect(o.showTitle && o.titleFontSize == 12 && o.titleColor == "#FFFFFF")
         #expect(o.highlightEnabled && o.highlightColor == "#ADFF2F" && o.highlightThickness == 3)

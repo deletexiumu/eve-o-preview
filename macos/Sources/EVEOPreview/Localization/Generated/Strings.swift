@@ -133,6 +133,10 @@ protocol SettingsStrings: Sendable {
     var unifySizesToActive: String { get }
     /// 统一尺寸：全部改回默认尺寸的按钮，宜短。
     var unifySizesToDefault: String { get }
+    /// 「同步缩放」开关的标题：缩放一个缩略图时，其他缩略图跟着变成同样大小。
+    var syncResize: String { get }
+    /// 「同步缩放」开关的说明。
+    var syncResizeHelp: String { get }
     /// 「外观」组的标题。
     var appearanceHeader: String { get }
     /// 未悬停时缩略图的不透明度。

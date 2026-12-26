@@ -223,6 +223,7 @@ fn resolve_frame_cases() {
             &profile,
             &screens(&case["screens"]),
             &occupied,
+            None,
         );
         assert_eq!(result.frame, rect(&case["expected"]["frame"]), "{}", name(case));
         assert_eq!(

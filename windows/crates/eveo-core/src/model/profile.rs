@@ -85,7 +85,8 @@ impl Profile {
 config_struct! {
     /// 缩略图尺寸、透明度、悬停放大与吸附。
     pub struct ThumbnailSettings via ThumbnailSettingsRaw {
-        /// 没有尺寸记录的缩略图使用的尺寸，默认 384×216。
+        /// 没有尺寸记录的缩略图使用的尺寸，默认 384×216。新窗口优先沿用已调好的尺寸，
+        /// 见 [`crate::layout::size_sync::new_window_size`]。
         req default_size: ScreenSize = ScreenSize::new(384.0, 216.0), "defaultSize";
         /// 缩放下限，默认 192×108。
         req minimum_size: ScreenSize = ScreenSize::new(192.0, 108.0), "minimumSize";
@@ -103,6 +104,8 @@ config_struct! {
         req snap_enabled: bool = true, "snapEnabled";
         /// 缩放时是否保持宽高比，默认 false。
         req lock_aspect_ratio: bool = false, "lockAspectRatio";
+        /// 同步缩放：拖动边缘缩放一个缩略图时，其他缩略图跟着变成同样大小，默认 false。
+        req sync_resize: bool = false, "syncResize";
     }
 }
 
