@@ -146,7 +146,9 @@ struct PulseMathTests {
     @Test("几秒里一帧都没画完时调高，不当成没有数据")
     func noFrames() {
         var estimator = FrameCostEstimator()
-        #expect(!estimator.observe(actual: 0, target: 10, captureFPS: 60, isAtFloor: false))
+        // observe 会修改自身，不能直接写在 #expect 里。
+        let isSettled = estimator.observe(actual: 0, target: 10, captureFPS: 60, isAtFloor: false)
+        #expect(!isSettled)
         #expect(estimator.cost == FrameCostEstimator.initialCost * 2)
     }
 }
