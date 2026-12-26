@@ -41,13 +41,17 @@ public enum PulseMath {
 
 /// 一个客户端的每帧成本估计。
 public struct FrameCostEstimator: Sendable, Equatable {
-    /// 初值，单位毫秒。远大于不受限时每帧的 CPU 时间：每次只运行不到几毫秒，
-    /// 大部分用在重新唤醒线程、等 GPU 与等屏幕刷新上。
-    public static let initialCost = 30.0
+    /// 初值，单位毫秒：2026-12-26 在 M4 Pro 上三开时，两个客户端校准后分别是 24 与 21。
+    /// 每周期运行不到约 2 毫秒时，同样的一帧要花更多时间（1.08 毫秒时 34，0.54 毫秒时 45），由校准补上。
+    public static let initialCost = 22.0
     /// 成本的范围。上限同时是保险：测量出错时占空比也不会一路涨到等于不限。
     public static let costRange: ClosedRange<Double> = 2...80
-    /// 误差在这个比例以内时不调，免得来回抖动。
-    static let tolerance = 0.1
+    /// 误差在这个比例以内时不调，免得来回抖动。目标 10 帧时一段测量只数到约 40 帧，
+    /// 实测各段之间本来就有一成多的波动，再严就会追着波动调。
+    static let tolerance = 0.15
+    /// 按误差的几次方调整。运行时间很短时，帧数掉得比运行时间快（约 1.6～1.9 次方），
+    /// 按误差原样调会过头，在目标上下来回跳。
+    static let damping = 0.6
     /// 收敛之前与之后，单次调整最多几倍。
     static let coarseStep = 2.0
     static let fineStep = 1.25
@@ -90,12 +94,12 @@ public struct FrameCostEstimator: Sendable, Equatable {
                 isConverged = true
                 return true
             }
-            adjust(by: 1 / min(ratio, step))
+            adjust(by: 1 / min(pow(ratio, Self.damping), step))
         } else if ratio < 1 - Self.tolerance {
             guard Double(target) < Double(captureFPS) * Self.measurableShare else { return false }
             lowStreak += 1
             // 收敛之后要连续两个窗口都偏低才调高，偶尔一次卡顿不算。
-            if lowStreak >= (isConverged ? 2 : 1) { adjust(by: min(1 / ratio, step)) }
+            if lowStreak >= (isConverged ? 2 : 1) { adjust(by: min(pow(1 / ratio, Self.damping), step)) }
         } else {
             lowStreak = 0
             isConverged = true

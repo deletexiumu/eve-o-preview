@@ -849,7 +849,7 @@ App 按 `general.pollIntervalMs` 调用它，收到 `applicationsChanged` 时立
 能耗：
 
 - 捕获分辨率跟随缩略图，不跟随源窗口。384×216 点、scale 2.0 时每帧是 768×432 像素。
-- ScreenCaptureKit 只在画面变化时产出 `.complete` 帧，静止的客户端不产生图层更新。
+- ScreenCaptureKit 每次合成都可能产出 `.complete` 帧，客户端没画新画面时也一样（2026-12-26 实测，见 [design-fps-limit.md](../design-fps-limit.md) 4.2 节），所以不能用它的个数当作客户端的帧率。
 - 隐藏的缩略图 3 秒后停流。全部隐藏时没有任何流在运行。
 - 默认 15 帧每秒。帧率在设置里可调，上限 60。
 

@@ -85,8 +85,29 @@ struct PulseMathTests {
     @Test("成本估高或估低时几个窗口内收敛", arguments: [8, 15, 30, 45, 70])
     func converges(trueCost: Double) throws {
         let result = try #require(converge(trueCost: trueCost, fps: 10))
-        #expect(abs(result.cost - trueCost) / trueCost < 0.12)
+        #expect(abs(result.cost - trueCost) / trueCost < 0.18)
         #expect(result.windows <= 5)
+    }
+
+    /// 真实客户端每周期运行多少毫秒、每秒画出多少帧（2026-12-26 实测，设计文档 4.2 节的表）。
+    private static let measured: [(run: Double, fps: Double)] = [(0, 0), (0.54, 1.3), (1.08, 3.5), (2.25, 12), (3.6, 19), (5.4, 28.1), (9, 42.1)]
+
+    /// 在实测的点之间按直线取值。
+    private static func measuredFPS(run: Double) -> Double {
+        guard let index = measured.indices.dropFirst().first(where: { measured[$0].run >= run }) else { return 42.1 }
+        let (low, high) = (measured[index - 1], measured[index])
+        return low.fps + (high.fps - low.fps) * (run - low.run) / (high.run - low.run)
+    }
+
+    @Test("按真实客户端的曲线，三段测量内收敛，不来回振荡", arguments: [5, 8, 10, 15, 20, 28])
+    func convergesOnMeasuredCurve(fps: Int) throws {
+        var estimator = FrameCostEstimator()
+        for _ in 0..<3 where !estimator.isConverged {
+            let plan = try #require(PulseMath.plan(fps: fps, costMilliseconds: estimator.cost))
+            estimator.observe(actual: Self.measuredFPS(run: plan.runMilliseconds), target: fps, captureFPS: 60,
+                              isAtFloor: plan.isAtFloor)
+        }
+        #expect(estimator.isConverged)
     }
 
     @Test("成本被误调到上限后，高目标帧数下也能降回来")
@@ -101,7 +122,7 @@ struct PulseMathTests {
             let actual = min(plan.runMilliseconds / PulseMath.periodMilliseconds * 1000 / 15, 60)
             estimator.observe(actual: actual, target: 20, captureFPS: 60, isAtFloor: plan.isAtFloor)
         }
-        #expect(abs(estimator.cost - 15) / 15 < 0.12)
+        #expect(abs(estimator.cost - 15) / 15 < 0.18)
     }
 
     @Test("压在下限时算作收敛，成本不再往下调")
@@ -170,33 +191,32 @@ struct FrameCalibratorTests {
     @Test("达标后提前结束本轮，一分钟后再测一轮")
     func rounds() {
         var calibrator = FrameCalibrator(now: 0)
-        #expect(calibrator.captureFPS(target: 10, now: 0) == 30)
-        #expect(calibrator.captureFPS(target: 30, now: 0) == 60)
-        run(&calibrator, from: 0, seconds: 3, rendered: 10)
+        #expect(calibrator.captureFPS(now: 0) == 60)
+        run(&calibrator, from: 0, seconds: 4, rendered: 10)
         #expect(calibrator.estimator.isConverged)
-        #expect(calibrator.captureFPS(target: 10, now: 3) == nil)
+        #expect(calibrator.captureFPS(now: 4) == nil)
         // 间隔期内不提高捕获帧率，到点后重新开始。
-        calibrator.advance(nil, target: 10, isAtFloor: false, now: 62)
-        #expect(!calibrator.isMeasuring(now: 62))
         calibrator.advance(nil, target: 10, isAtFloor: false, now: 63)
-        #expect(calibrator.isMeasuring(now: 63))
+        #expect(!calibrator.isMeasuring(now: 63))
+        calibrator.advance(nil, target: 10, isAtFloor: false, now: 64)
+        #expect(calibrator.isMeasuring(now: 64))
     }
 
     @Test("一直不达标时，本轮到期也结束")
     func roundExpires() {
         var calibrator = FrameCalibrator(now: 0)
-        run(&calibrator, from: 0, seconds: 20, rendered: 1)
-        #expect(!calibrator.isMeasuring(now: 20))
+        run(&calibrator, from: 0, seconds: 30, rendered: 1)
+        #expect(!calibrator.isMeasuring(now: 30))
         #expect(calibrator.estimator.cost == FrameCostEstimator.costRange.upperBound)
     }
 
     @Test("流没有出帧时忽略；流在出帧而客户端没画完时调高")
     func received() {
         var stalled = FrameCalibrator(now: 0)
-        run(&stalled, from: 0, seconds: 9, rendered: 0, received: 0)
+        run(&stalled, from: 0, seconds: 12, rendered: 0, received: 0)
         #expect(stalled.estimator.cost == FrameCostEstimator.initialCost)
         var starved = FrameCalibrator(now: 0)
-        run(&starved, from: 0, seconds: 3, rendered: 0)
+        run(&starved, from: 0, seconds: 4, rendered: 0)
         #expect(starved.estimator.cost == FrameCostEstimator.initialCost * 2)
     }
 
@@ -214,7 +234,7 @@ struct FrameCalibratorTests {
         // 作废后重新起算，成本不变。
         var calibrator = FrameCalibrator(now: 0)
         calibrator.advance(begun, target: 10, isAtFloor: false, now: 0)
-        calibrator.advance(held, target: 10, isAtFloor: false, now: 3)
+        calibrator.advance(held, target: 10, isAtFloor: false, now: 4)
         #expect(calibrator.estimator.cost == FrameCostEstimator.initialCost)
     }
 }

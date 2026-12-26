@@ -348,7 +348,7 @@ final class FrameLimitController {
             if monitorTask != nil {
                 spec.framesPerSecond = 60
             } else if runs[client.pid] != nil,
-                      let needed = calibrators[client.pid]?.captureFPS(target: context.settings.backgroundFPS, now: now) {
+                      let needed = calibrators[client.pid]?.captureFPS(now: now) {
                 spec.framesPerSecond = max(spec.framesPerSecond, needed)
             }
             result[client.id] = spec

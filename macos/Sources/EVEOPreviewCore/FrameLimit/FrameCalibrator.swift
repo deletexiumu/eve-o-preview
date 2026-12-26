@@ -46,9 +46,11 @@ public struct FrameCalibrator: Sendable {
     }
 
     /// 一段测量多久，单位秒。
-    public static let windowSeconds = 3.0
+    public static let windowSeconds = 4.0
     /// 一轮校准最多多久。期间捕获帧率提高，有额外开销，所以要有期限。
-    public static let roundSeconds = 20.0
+    public static let roundSeconds = 30.0
+    /// 校准期间的捕获帧率。
+    static let measuringFPS = 60
     /// 两轮校准之间隔多久。场景变了（出站、进入战斗）每帧成本会变，要定期重测。
     public static let recheckSeconds = 60.0
 
@@ -74,11 +76,9 @@ public struct FrameCalibrator: Sendable {
 
     /// 本轮校准需要的捕获帧率；不在校准时返回 nil。
     ///
-    /// 取目标的 3 倍：被限的客户端出帧时刻不均匀，两帧落进同一个捕获间隔就只数到一帧，
-    /// 捕获帧率只比目标高一点时会明显少数。
-    public func captureFPS(target: Int, now: Double) -> Int? {
-        isMeasuring(now: now) ? min(max(target * 3, 30), 60) : nil
-    }
+    /// 固定用 60：被限的客户端出帧时刻不均匀，两帧落进同一个捕获间隔就只数到一帧，
+    /// 捕获帧率越低少数得越多。一轮通常几秒就结束，开销不大。
+    public func captureFPS(now: Double) -> Int? { isMeasuring(now: now) ? Self.measuringFPS : nil }
 
     /// 用最新的读数推进一步。约每 0.5 秒调用一次；`reading` 为 nil 表示此刻测不到。
     ///
