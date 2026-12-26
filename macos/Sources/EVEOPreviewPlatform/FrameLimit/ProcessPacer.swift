@@ -27,7 +27,7 @@ protocol ProcessHolding: Sendable {
 }
 
 /// 用 SIGSTOP 与 SIGCONT 限帧。
-public final class ProcessPacer: ProcessPacing, ProcessHolding {
+public final class ProcessPacer: ProcessHolding {
     /// 一个受限的客户端。
     private struct Entry {
         /// 每个周期运行多久，mach 时间。
@@ -292,3 +292,6 @@ public final class ProcessPacer: ProcessPacing, ProcessHolding {
         }
     }
 }
+
+/// 遵循写在扩展里：写在类的声明上时，编译器会把整个类当成主线程隔离，限帧线程就调用不了 `loop()`。
+extension ProcessPacer: ProcessPacing {}

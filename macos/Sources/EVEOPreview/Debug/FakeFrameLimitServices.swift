@@ -4,6 +4,7 @@
 // 用来在没有 EVE 客户端的机器上查看页面、走一遍对比。
 
 import EVEOPreviewCore
+import EVEOPreviewPlatform
 import Foundation
 import os
 
