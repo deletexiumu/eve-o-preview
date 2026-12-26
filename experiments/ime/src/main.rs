@@ -146,12 +146,16 @@ fn shot(name: &str) {
 fn send(h: HWND, m: u32, w: usize, l: isize) -> (isize, usize) {
     unsafe { let mut r = 0usize; let ok = SendMessageTimeoutW(h, m, WPARAM(w), LPARAM(l), SMTO_ABORTIFHUNG, 3000, Some(&mut r)); (ok.0, r) }
 }
-fn place(ime: HWND, x: i32, y: i32) {
-    println!("  place {x},{y}"); let c = COMPOSITIONFORM { dwStyle: CFS_POINT | CFS_FORCE_POSITION, ptCurrentPos: POINT { x, y }, rcArea: RECT::default() };
-    let r1 = send(ime, WM_IME_CONTROL, 0x0C, &c as *const _ as isize);
-    let k = CANDIDATEFORM { dwIndex: 0, dwStyle: CFS_EXCLUDE, ptCurrentPos: POINT { x, y }, rcArea: RECT { left: x, top: y - 10, right: x + 200, bottom: y + 20 } };
-    let r2 = send(ime, WM_IME_CONTROL, 0x08, &k as *const _ as isize);
-    println!("  place -> comp {r1:?} cand {r2:?}");
+/// what: 1 只设组字位置，2 只设候选位置，3 都设。(x, y) 是单击点，矩形按正式版的间距算。
+fn place(ime: HWND, x: i32, y: i32, what: u32) {
+    let c = COMPOSITIONFORM { dwStyle: CFS_POINT | CFS_FORCE_POSITION, ptCurrentPos: POINT { x: x - 16, y: y + 10 }, rcArea: RECT::default() };
+    let k = CANDIDATEFORM { dwIndex: 0, dwStyle: CFS_EXCLUDE, ptCurrentPos: POINT { x: x - 16, y: y + 26 }, rcArea: RECT { left: x - 16, top: y - 65, right: x + 184, bottom: y + 26 } };
+    let r1 = if what & 1 != 0 { send(ime, WM_IME_CONTROL, 0x0C, &c as *const _ as isize) } else { (0, 0) };
+    let r2 = if what & 2 != 0 { send(ime, WM_IME_CONTROL, 0x08, &k as *const _ as isize) } else { (0, 0) };
+    // 读回：跨进程的 GET 能不能用
+    let mut gc = COMPOSITIONFORM::default(); let g1 = send(ime, WM_IME_CONTROL, 0x0B, &mut gc as *mut _ as isize);
+    let mut gk = CANDIDATEFORM::default(); let g2 = send(ime, WM_IME_CONTROL, 0x07, &mut gk as *mut _ as isize);
+    println!("  place {x},{y} set {r1:?} {r2:?} get {g1:?} {},{} {g2:?} {},{} {:?}", gc.ptCurrentPos.x, gc.ptCurrentPos.y, gk.ptCurrentPos.x, gk.ptCurrentPos.y, gk.rcArea);
 }
 fn drive() {
     unsafe {
@@ -165,7 +169,7 @@ fn drive() {
             if ![4, 0x11, 0x12].contains(&lang) { continue; }
             if !filter.is_empty() && !filter.iter().any(|f| name.to_lowercase().contains(f)) { continue; }
             let n: String = name.chars().filter(|c| c.is_alphanumeric()).collect();
-            for mode in ["context", "both"] {
+            for mode in ["comp", "cand", "both", "bottom", "resend"] {
                 println!("=== {i} {name} {:x} mode={mode}", p.langid);
                 let mut child = Command::new(std::env::current_exe().unwrap()).args(["game", &key_of(p)]).spawn().unwrap();
                 sleep(Duration::from_millis(1200));
@@ -178,22 +182,27 @@ fn drive() {
                 println!("  fg={} ime={ime:?} client origin {},{}", GetForegroundWindow() == h, o.x, o.y);
                 if GetForegroundWindow() != h { println!("  not foreground, skip"); let _ = child.kill(); continue; }
                 println!("  ctx {:?}", send(ime, WM_IME_SETCONTEXT, 1, 0x0F));
-                if mode == "both" { place(ime, 400, 200); }
+                let sh = GetSystemMetrics(SM_CYSCREEN);
+                let (px, py) = if mode == "bottom" { (400, sh - o.y - 60) } else { (400, 200) };
+                println!("  anchor on screen {},{}", px + o.x, py + o.y);
+                place(ime, px, py, match mode { "comp" => 1, "cand" => 2, _ => 3 });
                 let a = snap();
                 let keys: &[u8] = match (lang, p.langid) { (0x11, _) => b"NIHONGO", (0x12, _) => b"GKS", (_, 0x404) => b"SU3CL3", _ => b"NIHAO" };
                 // 每个键之后都看一次：候选窗有没有回到角落
                 let mut last = a.clone();
-                for k in keys { key(*k as u16, false); for _ in 0..12 { sleep(Duration::from_millis(12)); let n = snap(); diff("key", &last, &n); last = n; } }
+                for k in keys { key(*k as u16, false);
+                    if mode == "resend" { println!("  key resend"); send(ime, WM_IME_SETCONTEXT, 1, 0x0F); place(ime, px, py, 3); }
+                    for _ in 0..12 { sleep(Duration::from_millis(12)); let n = snap(); diff("key", &last, &n); last = n; } }
                 match lang { 0x11 => { key(VK_SPACE.0, false); sleep(Duration::from_millis(400)); key(VK_SPACE.0, false); } 0x12 => key(VK_HANJA.0, true), _ if p.langid == 0x404 => key(VK_DOWN.0, true), _ => {} }
                 sleep(Duration::from_millis(900));
                 let c = snap(); diff("cand", &last, &c); send(h, DUMP, 0, 0);
                 shot(&format!("{n}-{:x}-{mode}", p.langid));
-                if mode == "both" {
-                    place(ime, 150, 350); sleep(Duration::from_millis(500)); let d = snap(); diff("moved", &c, &d);
-                    // 靠近屏幕底部：看输入法会不会自己翻到上方
-                    let sh = GetSystemMetrics(SM_CYSCREEN);
-                    place(ime, 200, sh - o.y - 40); sleep(Duration::from_millis(500)); diff("bottom", &d, &snap()); shot(&format!("{n}-{:x}-bottom", p.langid));
+                if mode == "resend" { // 候选窗显示着时再发一次，密集采样看有没有闪
+                    let mut last = c.clone();
+                    for _ in 0..3 { send(ime, WM_IME_SETCONTEXT, 1, 0x0F); place(ime, px, py, 3);
+                        for _ in 0..25 { let n = snap(); for h in last.keys() { if !n.contains_key(h) { println!("  key gone {h:x}"); } } diff("key", &last, &n); last = n; sleep(Duration::from_millis(4)); } }
                 }
+                for (h, x) in snap() { if !a.contains_key(&h) { println!("  final {h:x} {x:?}"); } }
                 key(VK_ESCAPE.0, false); key(VK_ESCAPE.0, false);
                 let _ = child.kill(); let _ = child.wait(); sleep(Duration::from_millis(300));
             }
