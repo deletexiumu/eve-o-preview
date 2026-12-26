@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 输入法候选框跟随（docs/design-ime-follow.md 第 5 节）的移动部分：在专用线程 EVEOPreview.ImeFollow 上
-// 监听输入法进程的窗口，候选框落在主屏左下角时把它移到锚点旁边。
+// 监听输入法进程的窗口，候选框落在显示器左下角时把它移到锚点旁边。
 // 放在专用线程上：主线程忙时不耽误移动，输入法卡住时 AX 调用也不会拖住主线程。
 //
 // 监听两种通知（2026-12-25 用微信输入法 3.0.5 实测）：
@@ -153,7 +153,7 @@ final class ImeCandidateMover: @unchecked Sendable {
 
     // MARK: - 移动
 
-    /// 输入法的窗口刚创建或移动过：落在主屏左下角、前台又是客户端时，移到锚点旁边。
+    /// 输入法的窗口刚创建或移动过：落在显示器左下角、前台又是客户端时，移到锚点旁边。
     fileprivate func windowChanged(_ element: AXUIElement, created: Bool) {
         // 在其他应用里打字时到此为止，连位置都不读。
         guard state.withLock({ $0.context?.frontmost }) != nil else { return }
@@ -178,7 +178,7 @@ final class ImeCandidateMover: @unchecked Sendable {
         }
     }
 
-    /// 读窗口的矩形，落在主屏左下角时返回它。`retries` 是每次读之前等待的毫秒数。
+    /// 读窗口的矩形，落在显示器左下角时返回它。`retries` 是每次读之前等待的毫秒数。
     private func fallbackRect(_ element: AXUIElement, retries: [UInt32]) -> ScreenRect? {
         let screens = state.withLock { $0.context?.screens ?? [] }
         for delay in retries {

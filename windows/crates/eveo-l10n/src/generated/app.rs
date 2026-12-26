@@ -858,7 +858,7 @@ impl SettingsStrings for SettingsStringsEn {
         "Move the input method window next to where you type"
     }
     fn ime_follow_help(&self) -> &'static str {
-        "When you type in EVE with an input method (IME), the candidate window appears next to the spot you last clicked in that client. Opening a text box with the keyboard doesn't update the spot. On Windows, only WeChat Input (WeType) is supported so far."
+        "When you type in EVE with an input method (IME), the candidate window appears next to the spot you last clicked in that client. Opening a text box with the keyboard doesn't update the spot."
     }
     fn launch_at_login(&self) -> &'static str {
         "Start when I sign in to Windows"
@@ -1485,7 +1485,7 @@ impl SettingsStrings for SettingsStringsZh {
         "输入法候选框跟随输入位置"
     }
     fn ime_follow_help(&self) -> &'static str {
-        "在 EVE 里用输入法打字时，把候选框移到你在该客户端里最后一次单击的位置旁边。用键盘打开输入框时，位置不会更新。Windows 版目前只支持微信输入法。"
+        "在 EVE 里用输入法打字时，把候选框移到你在该客户端里最后一次单击的位置旁边。用键盘打开输入框时，位置不会更新。"
     }
     fn launch_at_login(&self) -> &'static str {
         "登录 Windows 时启动"
@@ -2109,7 +2109,7 @@ impl SettingsStrings for SettingsStringsRu {
         "Показывать окно метода ввода рядом с местом ввода"
     }
     fn ime_follow_help(&self) -> &'static str {
-        "Когда вы печатаете в EVE с помощью метода ввода (IME), окно вариантов появляется рядом с местом последнего щелчка в этом клиенте. Если открыть поле ввода с клавиатуры, место не обновляется. В Windows пока поддерживается только WeChat Input (WeType)."
+        "Когда вы печатаете в EVE с помощью метода ввода (IME), окно вариантов появляется рядом с местом последнего щелчка в этом клиенте. Если открыть поле ввода с клавиатуры, место не обновляется."
     }
     fn launch_at_login(&self) -> &'static str {
         "Запускать при входе в Windows"
@@ -2737,7 +2737,7 @@ impl SettingsStrings for SettingsStringsJa {
         "入力候補ウィンドウを入力位置に合わせる"
     }
     fn ime_follow_help(&self) -> &'static str {
-        "EVE で IME を使って入力するとき、候補ウィンドウをそのクライアントで最後にクリックした場所の近くに表示します。キーボードで入力欄を開いた場合、位置は更新されません。Windows 版は現在、WeChat 入力（WeType）のみに対応しています。"
+        "EVE で IME を使って入力するとき、候補ウィンドウをそのクライアントで最後にクリックした場所の近くに表示します。キーボードで入力欄を開いた場合、位置は更新されません。"
     }
     fn launch_at_login(&self) -> &'static str {
         "Windows へのサインイン時に起動"
@@ -3361,7 +3361,7 @@ impl SettingsStrings for SettingsStringsKo {
         "입력기 후보 창을 입력 위치로 이동"
     }
     fn ime_follow_help(&self) -> &'static str {
-        "EVE에서 입력기(IME)로 입력할 때 후보 창을 해당 클라이언트에서 마지막으로 클릭한 위치 옆에 표시합니다. 키보드로 입력란을 열면 위치가 갱신되지 않습니다. Windows 버전은 현재 WeChat 입력기(WeType)만 지원합니다."
+        "EVE에서 입력기(IME)로 입력할 때 후보 창을 해당 클라이언트에서 마지막으로 클릭한 위치 옆에 표시합니다. 키보드로 입력란을 열면 위치가 갱신되지 않습니다."
     }
     fn launch_at_login(&self) -> &'static str {
         "Windows에 로그인할 때 시작"
@@ -3985,7 +3985,7 @@ impl SettingsStrings for SettingsStringsFr {
         "Placer la fenêtre de la méthode de saisie près du texte"
     }
     fn ime_follow_help(&self) -> &'static str {
-        "Quand vous saisissez du texte dans EVE avec une méthode de saisie (IME), la fenêtre des candidats s'affiche près de votre dernier clic dans ce client. Ouvrir un champ au clavier ne met pas cette position à jour. Sous Windows, seul WeChat Input (WeType) est pris en charge pour l'instant."
+        "Quand vous saisissez du texte dans EVE avec une méthode de saisie (IME), la fenêtre des candidats s'affiche près de votre dernier clic dans ce client. Ouvrir un champ au clavier ne met pas cette position à jour."
     }
     fn launch_at_login(&self) -> &'static str {
         "Démarrer à l'ouverture de session Windows"
@@ -4612,7 +4612,7 @@ impl SettingsStrings for SettingsStringsDe {
         "Fenster der Eingabemethode an der Eingabestelle anzeigen"
     }
     fn ime_follow_help(&self) -> &'static str {
-        "Wenn Sie in EVE mit einer Eingabemethode (IME) schreiben, erscheint das Vorschlagsfenster neben Ihrem letzten Klick in diesem Client. Wird ein Eingabefeld per Tastatur geöffnet, ändert sich die Stelle nicht. Unter Windows wird bisher nur WeChat Input (WeType) unterstützt."
+        "Wenn Sie in EVE mit einer Eingabemethode (IME) schreiben, erscheint das Vorschlagsfenster neben Ihrem letzten Klick in diesem Client. Wird ein Eingabefeld per Tastatur geöffnet, ändert sich die Stelle nicht."
     }
     fn launch_at_login(&self) -> &'static str {
         "Beim Anmelden bei Windows starten"
@@ -5239,7 +5239,7 @@ impl SettingsStrings for SettingsStringsEs {
         "Mostrar la ventana del método de entrada junto al texto"
     }
     fn ime_follow_help(&self) -> &'static str {
-        "Cuando escribes en EVE con un método de entrada (IME), la ventana de candidatos aparece junto al último lugar en el que hiciste clic en ese cliente. Si abres un campo con el teclado, la posición no se actualiza. En Windows, por ahora solo es compatible con WeChat Input (WeType)."
+        "Cuando escribes en EVE con un método de entrada (IME), la ventana de candidatos aparece junto al último lugar en el que hiciste clic en ese cliente. Si abres un campo con el teclado, la posición no se actualiza."
     }
     fn launch_at_login(&self) -> &'static str {
         "Iniciar al iniciar sesión en Windows"

@@ -1,6 +1,6 @@
 # 输入法候选框跟随用例
 
-规则见 [设计文档](../../../docs/design-ime-follow.md) 第 3 节。坐标是左上角为原点、y 向下的全局坐标。`cases.json` 有三组：
+规则见 [设计文档](../../../docs/design-ime-follow.md) 第 3 节。坐标是左上角为原点、y 向下的全局坐标。`cases.json` 有三组，`anchors` 两端都跑，`placement` 与 `area` 只有 macOS 跑（Windows 由输入法自己摆放候选框）：
 
 ```json
 {
