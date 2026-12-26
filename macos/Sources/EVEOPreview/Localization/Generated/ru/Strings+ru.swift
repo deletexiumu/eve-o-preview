@@ -73,6 +73,8 @@ struct SettingsStringsRU: SettingsStrings {
     func unifySizesHelpActive(_ name: String) -> String { "Всем миниатюрам — размер миниатюры активного клиента \(name) (подсвеченной) или размер по умолчанию выше; положение не изменится" }
     var unifySizesToActive: String { "Как у активного" }
     var unifySizesToDefault: String { "По умолчанию" }
+    var syncResize: String { "Менять размер всех миниатюр вместе" }
+    var syncResizeHelp: String { "Когда вы тянете край одной миниатюры, остальные принимают тот же размер; положение не меняется" }
     var appearanceHeader: String { "Внешний вид" }
     var opacity: String { "Непрозрачность" }
     var showTitle: String { "Показывать имя персонажа" }

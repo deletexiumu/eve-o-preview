@@ -48,6 +48,8 @@ export global PreviewsModel {
     // thumbnail.snapEnabled、lockAspectRatio 与 behavior.lockLayout。
     in-out property <bool> snap-enabled: true;
     in-out property <bool> lock-aspect: false;
+    // thumbnail.syncResize：缩放一个缩略图时其他的跟着变成同样大小。
+    in-out property <bool> sync-resize: false;
     in-out property <bool> lock-layout: false;
     // 用户改了本页的任何一项。不带参数：Rust 读回整页，比逐项回调简单，
     // 一次读回的开销也可以忽略（几十个属性）。
@@ -172,6 +174,8 @@ export component PreviewsPage inherits VerticalLayout {
     SettingRow {
         title: SettingsText.default-size;
         description: SettingsText.default-size-help;
+        // 说明在长语言里会折成三行，行高跟着加。
+        min-height: 76px;
         SpinBox {
             value <=> PreviewsModel.default-width;
             minimum: 64;
@@ -208,6 +212,18 @@ export component PreviewsPage inherits VerticalLayout {
         Button {
             text: SettingsText.unify-sizes-to-default;
             clicked => { PreviewsModel.unify-sizes-to-default(); }
+        }
+    }
+    RowGap { }
+    // thumbnail.syncResize。上一行是一次性的统一，这一行打开后每次拖动边缘都同步，所以挨着放。
+    SettingRow {
+        title: SettingsText.sync-resize;
+        description: SettingsText.sync-resize-help;
+        // 说明在长语言里会折行，行高跟着加。
+        min-height: 68px;
+        Switch {
+            checked <=> PreviewsModel.sync-resize;
+            toggled => { PreviewsModel.edited(); }
         }
     }
 

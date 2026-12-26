@@ -73,6 +73,8 @@ struct SettingsStringsJA: SettingsStrings {
     func unifySizesHelpActive(_ name: String) -> String { "すべてのサムネイルを、アクティブなクライアント \(name)（ハイライト中）と同じサイズ、または上のデフォルトのサイズにします。位置は変わりません" }
     var unifySizesToActive: String { "アクティブに揃える" }
     var unifySizesToDefault: String { "デフォルトに戻す" }
+    var syncResize: String { "すべてのサムネイルを同時にサイズ変更" }
+    var syncResizeHelp: String { "端をドラッグして1つのサイズを変えると、ほかのサムネイルも同じサイズになります。位置は変わりません" }
     var appearanceHeader: String { "外観" }
     var opacity: String { "不透明度" }
     var showTitle: String { "キャラクター名を表示" }

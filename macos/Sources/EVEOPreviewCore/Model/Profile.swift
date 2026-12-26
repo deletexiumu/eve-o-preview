@@ -130,7 +130,7 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
 
 /// 缩略图尺寸、透明度、悬停放大与吸附。尺寸单位都是点。
 public struct ThumbnailSettings: Sendable, Equatable, Codable {
-    /// 没有尺寸记录的缩略图使用的尺寸，默认 384×216。
+    /// 没有尺寸记录的缩略图使用的尺寸，默认 384×216。新窗口优先沿用已调好的尺寸，见 `Profile.newThumbnailSize(clients:)`。
     public var defaultSize: ScreenSize
     /// 缩放下限，默认 192×108。
     public var minimumSize: ScreenSize
@@ -148,13 +148,16 @@ public struct ThumbnailSettings: Sendable, Equatable, Codable {
     public var snapEnabled: Bool
     /// 缩放时是否保持宽高比，默认 false。
     public var lockAspectRatio: Bool
+    /// 同步缩放：拖动边缘缩放一个缩略图时，其他缩略图跟着变成同样大小，默认 false。
+    public var syncResize: Bool
 
     /// 用各字段建缩略图设置，默认值见各属性。
     public init(defaultSize: ScreenSize = ScreenSize(width: 384, height: 216),
                 minimumSize: ScreenSize = ScreenSize(width: 192, height: 108),
                 maximumSize: ScreenSize = ScreenSize(width: 960, height: 540),
                 opacity: Double = 0.5, zoomEnabled: Bool = false, zoomFactor: Int = 2,
-                zoomAnchor: ZoomAnchor = .nw, snapEnabled: Bool = true, lockAspectRatio: Bool = false) {
+                zoomAnchor: ZoomAnchor = .nw, snapEnabled: Bool = true, lockAspectRatio: Bool = false,
+                syncResize: Bool = false) {
         self.defaultSize = defaultSize
         self.minimumSize = minimumSize
         self.maximumSize = maximumSize
@@ -164,6 +167,7 @@ public struct ThumbnailSettings: Sendable, Equatable, Codable {
         self.zoomAnchor = zoomAnchor
         self.snapEnabled = snapEnabled
         self.lockAspectRatio = lockAspectRatio
+        self.syncResize = syncResize
     }
 
     /// 解码时缺失的键取默认值；无法识别的锚点名取默认锚点，不把整个文件判为损坏。
@@ -180,6 +184,7 @@ public struct ThumbnailSettings: Sendable, Equatable, Codable {
         zoomAnchor = anchorName.flatMap(ZoomAnchor.init(rawValue:)) ?? d.zoomAnchor
         snapEnabled = try c.decodeIfPresent(Bool.self, forKey: .snapEnabled) ?? d.snapEnabled
         lockAspectRatio = try c.decodeIfPresent(Bool.self, forKey: .lockAspectRatio) ?? d.lockAspectRatio
+        syncResize = try c.decodeIfPresent(Bool.self, forKey: .syncResize) ?? d.syncResize
     }
 }
 

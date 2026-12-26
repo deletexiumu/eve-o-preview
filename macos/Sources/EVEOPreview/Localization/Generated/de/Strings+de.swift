@@ -73,6 +73,8 @@ struct SettingsStringsDE: SettingsStrings {
     func unifySizesHelpActive(_ name: String) -> String { "Alle Miniaturen erhalten die Größe der Miniatur des aktiven Clients \(name) (hervorgehoben) oder die Standardgröße oben; die Position bleibt" }
     var unifySizesToActive: String { "Wie aktiver Client" }
     var unifySizesToDefault: String { "Standardgröße" }
+    var syncResize: String { "Alle Miniaturen gemeinsam skalieren" }
+    var syncResizeHelp: String { "Wenn Sie eine Miniatur am Rand skalieren, erhalten die anderen dieselbe Größe; die Position bleibt" }
     var appearanceHeader: String { "Darstellung" }
     var opacity: String { "Deckkraft" }
     var showTitle: String { "Charaktername anzeigen" }

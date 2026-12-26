@@ -161,6 +161,10 @@ pub trait SettingsStrings: Sync {
     fn unify_sizes_to_active(&self) -> &'static str;
     /// 统一尺寸：全部改回默认尺寸的按钮，宜短。
     fn unify_sizes_to_default(&self) -> &'static str;
+    /// 「同步缩放」开关的标题：缩放一个缩略图时，其他缩略图跟着变成同样大小。
+    fn sync_resize(&self) -> &'static str;
+    /// 「同步缩放」开关的说明。
+    fn sync_resize_help(&self) -> &'static str;
     /// 「外观」组的标题。
     fn appearance_header(&self) -> &'static str;
     /// 未悬停时缩略图的不透明度。
@@ -619,7 +623,7 @@ impl SettingsStrings for SettingsStringsEn {
         "Default size"
     }
     fn default_size_help(&self) -> &'static str {
-        "Used by thumbnails you have not resized individually, in pixels"
+        "Used by thumbnails you have not resized individually, in pixels; new windows take the size already set for the current ones"
     }
     fn minimum_size(&self) -> &'static str {
         "Minimum size"
@@ -641,6 +645,12 @@ impl SettingsStrings for SettingsStringsEn {
     }
     fn unify_sizes_to_default(&self) -> &'static str {
         "Use default size"
+    }
+    fn sync_resize(&self) -> &'static str {
+        "Resize all thumbnails together"
+    }
+    fn sync_resize_help(&self) -> &'static str {
+        "When you drag an edge to resize one thumbnail, the others change to the same size; positions stay the same"
     }
     fn appearance_header(&self) -> &'static str {
         "Appearance"
@@ -1240,7 +1250,7 @@ impl SettingsStrings for SettingsStringsZh {
         "默认尺寸"
     }
     fn default_size_help(&self) -> &'static str {
-        "没有单独调过大小的缩略图用这个尺寸，单位是像素"
+        "没有单独调过大小的缩略图用这个尺寸，单位是像素；新开的窗口沿用当前已调好的尺寸"
     }
     fn minimum_size(&self) -> &'static str {
         "最小尺寸"
@@ -1262,6 +1272,12 @@ impl SettingsStrings for SettingsStringsZh {
     }
     fn unify_sizes_to_default(&self) -> &'static str {
         "按默认尺寸"
+    }
+    fn sync_resize(&self) -> &'static str {
+        "同步缩放全部缩略图"
+    }
+    fn sync_resize_help(&self) -> &'static str {
+        "拖动边缘缩放一个缩略图时，其他缩略图同时变成同样大小；位置不变"
     }
     fn appearance_header(&self) -> &'static str {
         "外观"
@@ -1858,7 +1874,7 @@ impl SettingsStrings for SettingsStringsRu {
         "Размер по умолчанию"
     }
     fn default_size_help(&self) -> &'static str {
-        "Для миниатюр, размер которых не меняли отдельно, в пикселях"
+        "Для миниатюр, размер которых не меняли отдельно, в пикселях; новые окна получают уже заданный размер текущих"
     }
     fn minimum_size(&self) -> &'static str {
         "Минимальный размер"
@@ -1880,6 +1896,12 @@ impl SettingsStrings for SettingsStringsRu {
     }
     fn unify_sizes_to_default(&self) -> &'static str {
         "По умолчанию"
+    }
+    fn sync_resize(&self) -> &'static str {
+        "Менять размер всех миниатюр вместе"
+    }
+    fn sync_resize_help(&self) -> &'static str {
+        "Когда вы тянете край одной миниатюры, остальные принимают тот же размер; положение не меняется"
     }
     fn appearance_header(&self) -> &'static str {
         "Внешний вид"
@@ -2480,7 +2502,7 @@ impl SettingsStrings for SettingsStringsJa {
         "デフォルトのサイズ"
     }
     fn default_size_help(&self) -> &'static str {
-        "個別にサイズを変えていないサムネイルに使うサイズ（ピクセル）"
+        "個別にサイズを変えていないサムネイルに使うサイズ（ピクセル）。新しく開いたウィンドウは、現在設定済みのサイズを引き継ぎます"
     }
     fn minimum_size(&self) -> &'static str {
         "最小サイズ"
@@ -2502,6 +2524,12 @@ impl SettingsStrings for SettingsStringsJa {
     }
     fn unify_sizes_to_default(&self) -> &'static str {
         "デフォルトに戻す"
+    }
+    fn sync_resize(&self) -> &'static str {
+        "すべてのサムネイルを同時にサイズ変更"
+    }
+    fn sync_resize_help(&self) -> &'static str {
+        "端をドラッグして1つのサイズを変えると、ほかのサムネイルも同じサイズになります。位置は変わりません"
     }
     fn appearance_header(&self) -> &'static str {
         "外観"
@@ -3098,7 +3126,7 @@ impl SettingsStrings for SettingsStringsKo {
         "기본 크기"
     }
     fn default_size_help(&self) -> &'static str {
-        "따로 크기를 바꾸지 않은 썸네일에 쓰는 크기(픽셀)"
+        "따로 크기를 바꾸지 않은 썸네일에 쓰는 크기(픽셀). 새로 연 창은 현재 설정된 크기를 따릅니다"
     }
     fn minimum_size(&self) -> &'static str {
         "최소 크기"
@@ -3120,6 +3148,12 @@ impl SettingsStrings for SettingsStringsKo {
     }
     fn unify_sizes_to_default(&self) -> &'static str {
         "기본 크기로"
+    }
+    fn sync_resize(&self) -> &'static str {
+        "모든 썸네일 크기 함께 조절"
+    }
+    fn sync_resize_help(&self) -> &'static str {
+        "가장자리를 드래그해 썸네일 하나의 크기를 바꾸면 나머지도 같은 크기가 됩니다. 위치는 그대로입니다"
     }
     fn appearance_header(&self) -> &'static str {
         "모양"
@@ -3716,7 +3750,7 @@ impl SettingsStrings for SettingsStringsFr {
         "Taille par défaut"
     }
     fn default_size_help(&self) -> &'static str {
-        "Taille des vignettes que vous n'avez pas redimensionnées une à une, en pixels"
+        "Taille des vignettes que vous n'avez pas redimensionnées une à une, en pixels ; les nouvelles fenêtres reprennent la taille déjà réglée"
     }
     fn minimum_size(&self) -> &'static str {
         "Taille minimale"
@@ -3738,6 +3772,12 @@ impl SettingsStrings for SettingsStringsFr {
     }
     fn unify_sizes_to_default(&self) -> &'static str {
         "Taille par défaut"
+    }
+    fn sync_resize(&self) -> &'static str {
+        "Redimensionner toutes les vignettes ensemble"
+    }
+    fn sync_resize_help(&self) -> &'static str {
+        "Quand vous redimensionnez une vignette par son bord, les autres prennent la même taille ; leur position ne change pas"
     }
     fn appearance_header(&self) -> &'static str {
         "Apparence"
@@ -4337,7 +4377,7 @@ impl SettingsStrings for SettingsStringsDe {
         "Standardgröße"
     }
     fn default_size_help(&self) -> &'static str {
-        "Gilt für Miniaturen, deren Größe nicht einzeln geändert wurde, in Pixeln"
+        "Gilt für Miniaturen, deren Größe nicht einzeln geändert wurde, in Pixeln; neue Fenster übernehmen die bereits eingestellte Größe"
     }
     fn minimum_size(&self) -> &'static str {
         "Mindestgröße"
@@ -4359,6 +4399,12 @@ impl SettingsStrings for SettingsStringsDe {
     }
     fn unify_sizes_to_default(&self) -> &'static str {
         "Standardgröße"
+    }
+    fn sync_resize(&self) -> &'static str {
+        "Alle Miniaturen gemeinsam skalieren"
+    }
+    fn sync_resize_help(&self) -> &'static str {
+        "Wenn Sie eine Miniatur am Rand skalieren, erhalten die anderen dieselbe Größe; die Position bleibt"
     }
     fn appearance_header(&self) -> &'static str {
         "Darstellung"
@@ -4958,7 +5004,7 @@ impl SettingsStrings for SettingsStringsEs {
         "Tamaño predeterminado"
     }
     fn default_size_help(&self) -> &'static str {
-        "Tamaño de las miniaturas que no has redimensionado una a una, en píxeles"
+        "Tamaño de las miniaturas que no has redimensionado una a una, en píxeles; las ventanas nuevas toman el tamaño ya ajustado"
     }
     fn minimum_size(&self) -> &'static str {
         "Tamaño mínimo"
@@ -4980,6 +5026,12 @@ impl SettingsStrings for SettingsStringsEs {
     }
     fn unify_sizes_to_default(&self) -> &'static str {
         "Tamaño predeterminado"
+    }
+    fn sync_resize(&self) -> &'static str {
+        "Redimensionar todas las miniaturas a la vez"
+    }
+    fn sync_resize_help(&self) -> &'static str {
+        "Al arrastrar un borde para redimensionar una miniatura, las demás toman el mismo tamaño; la posición no cambia"
     }
     fn appearance_header(&self) -> &'static str {
         "Aspecto"

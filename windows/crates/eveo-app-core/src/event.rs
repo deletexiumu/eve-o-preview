@@ -121,6 +121,13 @@ pub enum Event {
     },
     /// 开始拖动或缩放缩略图。
     DragBegan(WindowId),
+    /// 拖动中，关联值是刚设给窗口的 frame（已吸附与约束）。只有「同步缩放」用它，不触发重算。
+    DragMoved {
+        /// 缩略图对应的客户端窗口。
+        id: WindowId,
+        /// 当前的 frame，全局屏幕坐标。
+        frame: ScreenRect,
+    },
     /// 松开鼠标，关联值是最终的 frame（已吸附与约束）。
     DragEnded {
         /// 缩略图对应的客户端窗口。
@@ -196,6 +203,8 @@ pub enum Effect {
         /// 正在拖动的窗口：缩略图窗口管理器不改它们的 frame。
         interacting: HashSet<WindowId>,
     },
+    /// 同步缩放：把这些缩略图窗口直接移到给出的 frame，不改外观与 DWM 注册。
+    MoveThumbnails(Vec<(WindowId, ScreenRect)>),
     /// 用这份绑定替换全部已注册的热键。热键服务换一个代数重新注册。
     RegisterHotkeys(Vec<HotkeyBinding>),
     /// 前台是否是 EVE 客户端变了：作用范围是 `game` 的热键据此启用或停用。

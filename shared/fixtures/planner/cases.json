@@ -2564,6 +2564,386 @@
           2
         ]
       }
+    },
+    {
+      "name": "新窗口沿用当前窗口已调好的尺寸：取在线角色里最多的一种，登录界面同样；没调过的在线角色仍用默认尺寸",
+      "clients": [
+        {
+          "id": 1,
+          "pid": 100,
+          "identity": {
+            "kind": "character",
+            "name": "Alpha"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        },
+        {
+          "id": 2,
+          "pid": 200,
+          "identity": {
+            "kind": "character",
+            "name": "Bravo"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        },
+        {
+          "id": 3,
+          "pid": 300,
+          "identity": {
+            "kind": "character",
+            "name": "Charlie"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        },
+        {
+          "id": 4,
+          "pid": 400,
+          "identity": {
+            "kind": "character",
+            "name": "Delta"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        },
+        {
+          "id": 5,
+          "pid": 500,
+          "identity": {
+            "kind": "login"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        },
+        {
+          "id": 6,
+          "pid": 600,
+          "identity": {
+            "kind": "character",
+            "name": "Echo"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        }
+      ],
+      "frontmost": "other",
+      "profile": {
+        "layouts": {
+          "Alpha": {
+            "x": 1000,
+            "y": 16,
+            "width": 300,
+            "height": 170
+          },
+          "Bravo": {
+            "x": 1400,
+            "y": 16,
+            "width": 480,
+            "height": 270
+          },
+          "Charlie": {
+            "x": 1400,
+            "y": 400,
+            "width": 480,
+            "height": 270
+          },
+          "Delta": {
+            "x": 1000,
+            "y": 700
+          },
+          "Zulu": {
+            "x": 0,
+            "y": 0,
+            "width": 600,
+            "height": 300
+          }
+        }
+      },
+      "session": {},
+      "screens": [
+        {
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "visibleFrame": [
+            0,
+            0,
+            1920,
+            1040
+          ],
+          "scale": 1,
+          "isMain": true
+        }
+      ],
+      "now": 100,
+      "expect": {
+        "presentations": [
+          {
+            "frame": [
+              1000,
+              16,
+              300,
+              170
+            ]
+          },
+          {
+            "frame": [
+              1400,
+              16,
+              480,
+              270
+            ]
+          },
+          {
+            "frame": [
+              1400,
+              400,
+              480,
+              270
+            ]
+          },
+          {
+            "frame": [
+              1000,
+              700,
+              384,
+              216
+            ]
+          },
+          {
+            "frame": [
+              5,
+              40,
+              480,
+              270
+            ]
+          },
+          {
+            "frame": [
+              16,
+              572,
+              480,
+              270
+            ]
+          }
+        ],
+        "layoutsToPersist": {
+          "Echo": {
+            "x": 16,
+            "y": 572,
+            "width": 480,
+            "height": 270
+          }
+        }
+      }
+    },
+    {
+      "name": "在线角色都没调过大小：新窗口用默认尺寸，不看不在线的记录",
+      "clients": [
+        {
+          "id": 1,
+          "pid": 100,
+          "identity": {
+            "kind": "character",
+            "name": "Alpha"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        },
+        {
+          "id": 2,
+          "pid": 200,
+          "identity": {
+            "kind": "login"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        }
+      ],
+      "frontmost": "other",
+      "profile": {
+        "layouts": {
+          "Alpha": {
+            "x": 1000,
+            "y": 16
+          },
+          "Zulu": {
+            "x": 0,
+            "y": 0,
+            "width": 600,
+            "height": 300
+          }
+        }
+      },
+      "session": {},
+      "screens": [
+        {
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "visibleFrame": [
+            0,
+            0,
+            1920,
+            1040
+          ],
+          "scale": 1,
+          "isMain": true
+        }
+      ],
+      "now": 100,
+      "expect": {
+        "presentations": [
+          {
+            "frame": [
+              1000,
+              16,
+              384,
+              216
+            ]
+          },
+          {
+            "frame": [
+              5,
+              40,
+              384,
+              216
+            ]
+          }
+        ],
+        "layoutsToPersist": {}
+      }
+    },
+    {
+      "name": "没有在线角色有记录（第一个客户端）：沿用保存过的尺寸",
+      "clients": [
+        {
+          "id": 1,
+          "pid": 100,
+          "identity": {
+            "kind": "login"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        },
+        {
+          "id": 2,
+          "pid": 200,
+          "identity": {
+            "kind": "character",
+            "name": "Alpha"
+          },
+          "frame": [
+            0,
+            0,
+            1280,
+            720
+          ]
+        }
+      ],
+      "frontmost": "other",
+      "profile": {
+        "layouts": {
+          "Zulu": {
+            "x": 0,
+            "y": 0,
+            "width": 600,
+            "height": 300
+          }
+        }
+      },
+      "session": {},
+      "screens": [
+        {
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "visibleFrame": [
+            0,
+            0,
+            1920,
+            1040
+          ],
+          "scale": 1,
+          "isMain": true
+        }
+      ],
+      "now": 100,
+      "expect": {
+        "presentations": [
+          {
+            "frame": [
+              5,
+              40,
+              600,
+              300
+            ]
+          },
+          {
+            "frame": [
+              16,
+              632,
+              600,
+              300
+            ]
+          }
+        ],
+        "layoutsToPersist": {
+          "Alpha": {
+            "x": 16,
+            "y": 632,
+            "width": 600,
+            "height": 300
+          }
+        }
+      }
     }
   ]
 }

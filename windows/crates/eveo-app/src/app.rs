@@ -544,6 +544,13 @@ impl App {
                 self.sync_reply_editor(runtime);
             }
             // 热键服务自己处理代数与作用范围，这里只转交。
+            // 与用户正在拖的那个一样直接移动，不碰外观、叠加层与 DWM 注册。
+            Effect::MoveThumbnails(moves) => {
+                let topmost = self.coordinator.profile().behavior.always_on_top;
+                for (id, frame) in moves {
+                    self.thumbnails.set_live_frame(id, frame, topmost);
+                }
+            }
             Effect::RegisterHotkeys(bindings) => self.hotkeys.replace(bindings),
             Effect::SetGameForeground(game) => self.hotkeys.set_game_foreground(game),
             // 配置变化：推迟写盘，连续改动（例如拖动后又改设置）只写一次。

@@ -111,6 +111,7 @@
                 },
                 "opacity": 0.5,
                 "snapEnabled": true,
+                "syncResize": false,
                 "zoomAnchor": "nw",
                 "zoomEnabled": false,
                 "zoomFactor": 2

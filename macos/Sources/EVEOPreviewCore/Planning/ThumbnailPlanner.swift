@@ -11,11 +11,11 @@ public enum ThumbnailPlanner {
     ///
     /// - 布局：先给有记录的角色与登录客户端定位，再按客户端顺序给没有记录的角色自动排位，
     ///   使自动排位避开全部已知缩略图；每个自动排位的 frame 立即加入 occupied。
-    /// - `layoutsToPersist` 只含自动排位的角色（宽高写 nil，表示用默认尺寸）；
+    /// - `layoutsToPersist` 只含自动排位的角色（沿用了别的窗口的尺寸时带宽高，否则宽高写 nil，表示用默认尺寸）；
     ///   被 `clampToScreens` 拉回的有记录布局不写回，避免拔掉显示器后覆盖保存的位置。
     /// - 外观、占位与捕获规格的规则见架构文档 5.6 节与各字段的说明。
     public static func plan(_ input: PlannerInput) -> ThumbnailPlan {
-        let layout = resolveLayouts(input)
+        let layout = resolveLayouts(clients: input.clients, profile: input.profile, screens: input.screens)
         var presentations: [ThumbnailPresentation] = []
         var captures: [WindowID: CaptureSpec] = [:]
         for client in input.clients {
@@ -30,6 +30,13 @@ public enum ThumbnailPlanner {
         }
         return ThumbnailPlan(presentations: presentations, captures: captures,
                              layoutsToPersist: layout.toPersist, nextWakeAt: nextWakeAt(input))
+    }
+
+    /// 每个客户端的基准 frame（不含悬停放大），与 `plan` 用的是同一套规则。
+    /// 「同步缩放」拖动中用改过尺寸的配置方案调它，得到其他缩略图松手后会在的位置与大小。
+    public static func baseFrames(clients: [EVEClient], profile: Profile,
+                                  screens: [ScreenInfo]) -> [WindowID: ScreenRect] {
+        resolveLayouts(clients: clients, profile: profile, screens: screens).frames
     }
 
     /// 下一次定时重算的时刻：隐藏期限与最早的提醒到期时刻中较小的一个（反馈文档 7.7 节）。
@@ -49,30 +56,33 @@ public enum ThumbnailPlanner {
     }
 
     /// 两遍定位：第一遍是有记录的角色与登录客户端，第二遍是需要自动排位的角色。
-    private static func resolveLayouts(_ input: PlannerInput) -> LayoutPass {
+    /// 没有记录的角色与登录客户端沿用当前窗口已调好的尺寸（`Profile.newThumbnailSize(clients:)`）。
+    private static func resolveLayouts(clients: [EVEClient], profile: Profile, screens: [ScreenInfo]) -> LayoutPass {
         var pass = LayoutPass()
         var occupied: [ScreenRect] = []
-        let loginIndex = loginIndices(input.clients)
+        let loginIndex = loginIndices(clients)
+        let newSize = profile.newThumbnailSize(clients: clients)
         var pending: [EVEClient] = []
-        for client in input.clients {
-            if let name = client.characterName, input.profile.layouts[name] == nil {
+        for client in clients {
+            if let name = client.characterName, profile.layouts[name] == nil {
                 pending.append(client)
                 continue
             }
             let resolved = LayoutResolver.frame(for: client, loginIndex: loginIndex[client.id] ?? 0,
-                                                profile: input.profile, screens: input.screens,
-                                                occupied: occupied)
+                                                profile: profile, screens: screens,
+                                                occupied: occupied, newSize: newSize)
             pass.frames[client.id] = resolved.frame
             occupied.append(resolved.frame)
         }
         for client in pending {
-            let resolved = LayoutResolver.frame(for: client, loginIndex: 0, profile: input.profile,
-                                                screens: input.screens, occupied: occupied)
+            let resolved = LayoutResolver.frame(for: client, loginIndex: 0, profile: profile,
+                                                screens: screens, occupied: occupied, newSize: newSize)
             pass.frames[client.id] = resolved.frame
             occupied.append(resolved.frame)
             // 同名的多个客户端只持久化第一个的位置。
             if resolved.isAutoPlaced, let name = client.characterName, pass.toPersist[name] == nil {
-                pass.toPersist[name] = ThumbnailLayout(x: resolved.frame.x, y: resolved.frame.y)
+                pass.toPersist[name] = ThumbnailLayout(x: resolved.frame.x, y: resolved.frame.y,
+                                                       width: newSize?.width, height: newSize?.height)
             }
         }
         return pass

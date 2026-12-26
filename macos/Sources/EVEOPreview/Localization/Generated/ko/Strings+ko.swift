@@ -73,6 +73,8 @@ struct SettingsStringsKO: SettingsStrings {
     func unifySizesHelpActive(_ name: String) -> String { "모든 썸네일을 활성 클라이언트 \(name)(강조 표시된 것)의 크기나 위의 기본 크기로 맞춥니다. 위치는 그대로입니다" }
     var unifySizesToActive: String { "활성 클라이언트에 맞추기" }
     var unifySizesToDefault: String { "기본 크기로" }
+    var syncResize: String { "모든 썸네일 크기 함께 조절" }
+    var syncResizeHelp: String { "가장자리를 드래그해 썸네일 하나의 크기를 바꾸면 나머지도 같은 크기가 됩니다. 위치는 그대로입니다" }
     var appearanceHeader: String { "모양" }
     var opacity: String { "불투명도" }
     var showTitle: String { "캐릭터 이름 보기" }
