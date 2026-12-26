@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread;
+use std::time::Instant;
 
 use eveo_core::load::{
     AbortReason, LoadComparison, LoadCounters, LoadHistory, LoadMeter, LoadPoint, LoadSample, Outcome, Phase,
@@ -22,6 +23,12 @@ use crate::log::Logger;
 
 /// 采样的间隔，单位秒。
 const SAMPLE_INTERVAL: f64 = 1.0;
+
+/// 一次读数最多等多久，单位秒。系统的计数器卡住时放弃这个线程，另起一个。
+const SAMPLE_TIMEOUT: f64 = 10.0;
+
+/// 采样线程起不来时，隔多久再试，单位秒。
+const SPAWN_RETRY: f64 = 5.0;
 
 /// 监视器的日志。
 const LOG: Logger = Logger::new("Load");
@@ -49,17 +56,19 @@ pub struct LoadContext {
 struct Worker {
     /// 发请求：要读哪些进程。
     requests: Sender<Vec<Pid>>,
-    /// 收结果。
-    results: Receiver<BTreeMap<Pid, LoadCounters>>,
-    /// 有请求还没收到结果。
-    waiting: bool,
+    /// 收结果：读完的时刻与读数。
+    results: Receiver<(Instant, BTreeMap<Pid, LoadCounters>)>,
+    /// 还没收到结果的那次请求的发出时刻。
+    waiting_since: Option<f64>,
 }
 
 /// 监视器，由应用持有，在主线程上调用。
 pub struct LoadMonitor {
     /// 建采样函数。
     factory: SamplerFactory,
-    /// 采样线程；页面不可见时为 `None`。
+    /// 页面是否可见。
+    visible: bool,
+    /// 采样线程；页面不可见时为 `None`，起不来时也是。
     worker: Option<Worker>,
     /// 下次采样的时刻（单调时钟秒数）。
     due: f64,
@@ -82,6 +91,7 @@ impl LoadMonitor {
     pub fn new(factory: SamplerFactory) -> Self {
         Self {
             factory,
+            visible: false,
             worker: None,
             due: 0.0,
             meter: LoadMeter::default(),
@@ -125,9 +135,10 @@ impl LoadMonitor {
 
     /// 页面变为可见或不可见。离开页面时进行中的对比作废。
     pub fn set_visible(&mut self, visible: bool, now: f64) {
-        if visible == self.worker.is_some() {
+        if visible == self.visible {
             return;
         }
+        self.visible = visible;
         if !visible {
             self.worker = None;
             self.cancel();
@@ -141,7 +152,7 @@ impl LoadMonitor {
         self.worker = self.spawn();
     }
 
-    /// 起采样线程；起不来（系统资源耗尽）时只记日志，下次推进再试。
+    /// 起采样线程；起不来（系统资源耗尽）时只记日志，过几秒由推进时再试。
     fn spawn(&self) -> Option<Worker> {
         let (requests, inbox) = mpsc::channel::<Vec<Pid>>();
         let (outbox, results) = mpsc::channel();
@@ -150,7 +161,9 @@ impl LoadMonitor {
             let mut sample = factory();
             // 请求通道关闭（页面不可见）或结果没人收时结束。
             while let Ok(pids) = inbox.recv() {
-                if outbox.send(sample(&pids)).is_err() {
+                let counters = sample(&pids);
+                // 时刻在读完时取：主线程要到下一次定时器才收到，用那时的时刻会让占用偏离几个百分点。
+                if outbox.send((Instant::now(), counters)).is_err() {
                     break;
                 }
             }
@@ -159,7 +172,7 @@ impl LoadMonitor {
             Ok(_) => Some(Worker {
                 requests,
                 results,
-                waiting: false,
+                waiting_since: None,
             }),
             Err(error) => {
                 LOG.error(format_args!("建不了负载采样的后台线程：{error}"));
@@ -193,29 +206,53 @@ impl LoadMonitor {
     /// 在主循环的定时器里调用：到点就发一次采样请求，收到结果就算出占用并推进对比。
     /// 有新样本时返回 true（调用方刷新页面，并按 limit_override 核对限帧）。
     pub fn tick(&mut self, context: &LoadContext, now: f64) -> bool {
+        if !self.visible {
+            return false;
+        }
         let Some(worker) = &mut self.worker else {
+            if now >= self.due {
+                self.restart(now + SPAWN_RETRY);
+            }
             return false;
         };
         // 上一次还没读完就不再发：读得慢时宁可少几个点，也不排队。
-        if now >= self.due && !worker.waiting {
+        if now >= self.due && worker.waiting_since.is_none() {
             self.due = now + SAMPLE_INTERVAL;
-            worker.waiting = worker
-                .requests
-                .send(context.clients.iter().copied().collect())
-                .is_ok();
+            let pids = context.clients.iter().copied().collect();
+            worker.waiting_since = worker.requests.send(pids).is_ok().then_some(now);
         }
-        let counters = match worker.results.try_recv() {
-            Ok(counters) => counters,
-            Err(TryRecvError::Empty) => return false,
-            // 线程异常结束：重新起一个。
-            Err(TryRecvError::Disconnected) => {
-                self.worker = self.spawn();
+        let (read_at, counters) = match worker.results.try_recv() {
+            Ok(result) => result,
+            Err(TryRecvError::Empty) => {
+                // 读数一直不回来：对比没有样本就推进不了，要中止，否则驱动会停在对比用的值上。
+                if worker
+                    .waiting_since
+                    .is_some_and(|since| now - since > SAMPLE_TIMEOUT)
+                {
+                    LOG.error("读负载超时，重新起采样线程");
+                    self.stop(AbortReason::NotApplied);
+                    self.restart(now + SAMPLE_INTERVAL);
+                    return true;
+                }
                 return false;
             }
+            // 线程异常结束：重新起一个，过几秒再读，免得一直失败时不停地重来。
+            Err(TryRecvError::Disconnected) => {
+                self.stop(AbortReason::NotApplied);
+                self.restart(now + SPAWN_RETRY);
+                return true;
+            }
         };
-        worker.waiting = false;
-        self.record(&counters, context, now);
+        worker.waiting_since = None;
+        // 换算到调用方的时钟：减去结果在通道里等的时间。
+        self.record(&counters, context, now - read_at.elapsed().as_secs_f64());
         true
+    }
+
+    /// 换一个新的采样线程，到 `due` 再读。旧线程（可能还卡着）在下次收发时发现通道已关闭，自己结束。
+    fn restart(&mut self, due: f64) {
+        self.worker = self.spawn();
+        self.due = due;
     }
 
     /// 记一次读数：算出占用、加一个点、推进对比。

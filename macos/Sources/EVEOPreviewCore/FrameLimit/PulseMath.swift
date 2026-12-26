@@ -27,15 +27,15 @@ public enum PulseMath {
     public static let periodMilliseconds = 9.0
     /// 每个周期最少运行多久：再短的话，进程刚被唤醒就又停下，音频回调也可能来不及执行。
     public static let minimumRun = 0.45
-    /// 超过这个值就不暂停了：停下的时间太短，省不了什么。
+    /// 每个周期最多运行多久。算出的值更长时也压在这里，不改成不限：成本偏高时要靠继续测量才降得回来。
     public static let maximumRun = 8.2
 
-    /// 目标帧数与每帧成本对应的脉冲。返回 nil 表示不用暂停。
+    /// 目标帧数与每帧成本对应的脉冲。算不出来（成本不是有效的数）时返回 nil，不暂停。
     public static func plan(fps: Int, costMilliseconds: Double) -> PulsePlan? {
         // 占空比 = 每秒要出的帧数 × 每帧要运行的毫秒数 ÷ 1000。
         let run = periodMilliseconds * Double(fps) * costMilliseconds / 1000
-        guard run.isFinite, run <= maximumRun else { return nil }
-        return PulsePlan(runMilliseconds: max(run, minimumRun), isAtFloor: run < minimumRun)
+        guard run.isFinite else { return nil }
+        return PulsePlan(runMilliseconds: min(max(run, minimumRun), maximumRun), isAtFloor: run < minimumRun)
     }
 }
 

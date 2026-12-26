@@ -236,7 +236,13 @@ public final class ProcessPacer: ProcessHolding {
                 guard var entry = state.entries[pid] else { continue }
                 // 主线程没有续期，或正在临时放行：保持运行。
                 if isExpired || state.holds[pid] != nil {
-                    if entry.isStopped { kill(pid, SIGCONT) }
+                    // 0 号信号只探测：进程已退出就移除，免得 PID 被别的进程接着用时误发信号。
+                    guard kill(pid, entry.isStopped ? SIGCONT : 0) == 0 else {
+                        state.entries[pid] = nil
+                        continue
+                    }
+                    // 没有续期时客户端是全速的，这段时间的帧数不能拿来校准，与临时放行一样记一次。
+                    if isExpired { state.holdTotals[pid, default: 0] += 1 }
                     entry.isStopped = false
                     entry.nextAt = limit
                     state.entries[pid] = entry

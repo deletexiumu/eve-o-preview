@@ -35,6 +35,11 @@ fn context() -> LoadContext {
     }
 }
 
+/// 相差一成以内。样本的时刻由后台线程取真实时间，与用例的时钟差几毫秒。
+fn near(actual: f64, expected: f64) -> bool {
+    (actual - expected).abs() < expected * 0.1
+}
+
 /// 在时刻 `now` 推进，直到后台线程交回这一次的样本。
 fn sample(monitor: &mut LoadMonitor, context: &LoadContext, now: f64) {
     let deadline = Instant::now() + Duration::from_secs(5);
@@ -61,10 +66,9 @@ fn samples_only_while_visible() {
     assert!(!monitor.tick(&context(), 0.5));
     sample(&mut monitor, &context(), 1.0);
     let one = monitor.samples()[&101];
-    assert!((one.cpu - 50.0).abs() < 1e-9);
-    assert_eq!(one.gpu, Some(25.0));
+    assert!(near(one.cpu, 50.0) && near(one.gpu.expect("GPU"), 25.0));
     let point = monitor.history().points()[0];
-    assert!((point.cpu - 100.0).abs() < 1e-9);
+    assert!(near(point.cpu, 100.0));
     assert!(point.limited);
 
     // 离开再回来：中间没有采样，旧的点已经过时，历史从头开始。
@@ -101,7 +105,7 @@ fn comparison_runs_to_the_end() {
     assert_eq!(monitor.abort_reason(), None);
     let outcome = monitor.outcome().expect("结果");
     assert_eq!(outcome.clients.len(), 2);
-    assert!((outcome.total.before.cpu - 100.0).abs() < 1e-9);
+    assert!(near(outcome.total.before.cpu, 100.0));
 }
 
 /// 离开页面、客户端增减都会中止对比，中止后不再覆盖配置。
@@ -125,4 +129,42 @@ fn comparison_aborts() {
     sample(&mut monitor, &fewer, 2.0);
     assert_eq!(monitor.abort_reason(), Some(AbortReason::ClientsChanged));
     assert!(monitor.outcome().is_none());
+}
+
+/// 读数一直不回来：对比中止（驱动才会改回配置的值），并换一个线程接着采样。
+#[test]
+fn stuck_sampler_is_replaced() {
+    let created = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&created);
+    // 第一个线程的第二次读数卡住，之后的线程正常。
+    let (release, gate) = mpsc::channel::<()>();
+    let gate = std::sync::Mutex::new(Some(gate));
+    let factory: SamplerFactory = Arc::new(move || {
+        counter.fetch_add(1, Ordering::SeqCst);
+        let mut gate = gate.lock().expect("锁").take();
+        let mut reads = 0;
+        Box::new(move |pids: &[Pid]| {
+            reads += 1;
+            if reads == 2
+                && let Some(gate) = gate.take()
+            {
+                let _ = gate.recv();
+            }
+            pids.iter().map(|&pid| (pid, LoadCounters::default())).collect()
+        })
+    });
+    let mut monitor = LoadMonitor::new(factory);
+    monitor.set_visible(true, 0.0);
+    sample(&mut monitor, &context(), 0.0);
+    monitor.start(&context(), 0.0);
+    // 第二次读数发出后没有回来：没到期限时照常等。
+    assert!(!monitor.tick(&context(), 1.0));
+    assert!(!monitor.tick(&context(), 10.0));
+    assert_eq!(monitor.limit_override(), Some(false));
+    assert!(monitor.tick(&context(), 11.5));
+    assert_eq!(monitor.limit_override(), None);
+    assert_eq!(monitor.abort_reason(), Some(AbortReason::NotApplied));
+    sample(&mut monitor, &context(), 13.0);
+    assert_eq!(created.load(Ordering::SeqCst), 2);
+    drop(release);
 }

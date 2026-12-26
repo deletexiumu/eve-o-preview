@@ -60,6 +60,11 @@ import Foundation
 
     public func systemDidWake() {
         leftAlone = []
+        // 睡眠期间模式被系统改回的：忘掉旧记录，下次核对时重新切。不能留给 dropOverridden 处理，
+        // 它会当成用户自己改的，从此不再切。还是我们设的模式就留着记录，恢复时要用。
+        switched = switched.filter { display, record in
+            CGDisplayCopyDisplayMode(display)?.ioDisplayModeID == record.applied.ioDisplayModeID
+        }
     }
 
     // MARK: - 私有

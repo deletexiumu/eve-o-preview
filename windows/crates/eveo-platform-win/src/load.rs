@@ -171,6 +171,10 @@ impl GpuQuery {
         let (mut bytes, mut count) = (0u32, 0u32);
         // SAFETY: 不给缓冲区时只返回需要的字节数。
         let status = unsafe { PdhGetRawCounterArrayW(self.counter, &mut bytes, &mut count, None) };
+        // 此刻没有任何进程在用 GPU：查询本身没有问题，不必重建。
+        if status == ERROR_SUCCESS.0 && count == 0 {
+            return Some(BTreeMap::new());
+        }
         if status != PDH_MORE_DATA {
             return None;
         }

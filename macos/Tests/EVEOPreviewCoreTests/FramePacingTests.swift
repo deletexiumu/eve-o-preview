@@ -59,12 +59,13 @@ struct PulseMathTests {
         #expect(!plan.isAtFloor)
     }
 
-    @Test("太短时压在下限，太长时不暂停")
+    @Test("太短时压在下限，太长时压在上限")
     func bounds() throws {
         let floor = try #require(PulseMath.plan(fps: 5, costMilliseconds: 3))
         #expect(floor.runMilliseconds == PulseMath.minimumRun)
         #expect(floor.isAtFloor)
-        #expect(PulseMath.plan(fps: 60, costMilliseconds: 25) == nil)
+        // 不能变成不限：不在名单里就不再测量，偏高的成本永远降不回来。
+        #expect(PulseMath.plan(fps: 60, costMilliseconds: 25)?.runMilliseconds == PulseMath.maximumRun)
         #expect(PulseMath.plan(fps: 60, costMilliseconds: .nan) == nil)
     }
 
@@ -86,6 +87,21 @@ struct PulseMathTests {
         let result = try #require(converge(trueCost: trueCost, fps: 20))
         #expect(abs(result.cost - trueCost) / trueCost < 0.12)
         #expect(result.windows <= 4)
+    }
+
+    @Test("成本被误调到上限后，高目标帧数下也能降回来")
+    func recoversFromUpperBound() throws {
+        var estimator = FrameCostEstimator()
+        // 画面静止：数到的帧数一直很少，成本涨到上限。
+        for _ in 0..<50 { estimator.observe(actual: 0.5, target: 40, captureFPS: 60, isAtFloor: false) }
+        #expect(estimator.cost == FrameCostEstimator.costRange.upperBound)
+        // 画面动起来后按真实成本 6 毫秒出帧，捕获流最多数到 60。
+        for _ in 0..<20 {
+            let plan = try #require(PulseMath.plan(fps: 40, costMilliseconds: estimator.cost))
+            let actual = min(plan.runMilliseconds / PulseMath.periodMilliseconds * 1000 / 6, 60)
+            estimator.observe(actual: actual, target: 40, captureFPS: 60, isAtFloor: plan.isAtFloor)
+        }
+        #expect(abs(estimator.cost - 6) / 6 < 0.12)
     }
 
     @Test("压在下限时算作收敛，成本不再往下调")

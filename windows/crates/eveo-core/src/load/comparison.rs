@@ -255,5 +255,5 @@ fn average(samples: &[LoadSample]) -> Option<LoadSample> {
 /// 变化率，-0.4 表示降了四成。原来就接近 0（小于 0.5）时没有意义，返回 `None`。
 pub fn change(before: Option<f64>, after: Option<f64>) -> Option<f64> {
     let (before, after) = before.zip(after)?;
-    (before >= 0.5).then(|| (after - before) / before)
+    (before >= 0.5).then_some((after - before) / before)
 }
