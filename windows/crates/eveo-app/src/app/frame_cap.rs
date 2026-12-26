@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 「通用」页「游戏帧率」一组与应用之间的连接：用显卡驱动给 EVE 客户端限帧。
+// 「帧率与负载」页「游戏帧率」一组与应用之间的连接：用显卡驱动给 EVE 客户端限帧。
 // 调度在 eveo_app_core::frame_cap（后台线程、排队、还原记录），规则在 eveo_core::frame_cap，
 // 读写驱动在平台层（nvidia、amd、intel 模块）；这里只把它们接起来：
 // - 一次同步先试 NVIDIA（进程内，已实测）；没有 NVIDIA 时起子进程试 AMD 与 Intel（见 frame_cap_helper）；
@@ -16,7 +16,7 @@ use eveo_app_core::frame_cap::{FrameCapController, run_nvidia};
 use eveo_app_core::paths::DataPaths;
 use eveo_core::frame_cap::{DriverState, Plan, SyncError, SyncReport, Vendor};
 use eveo_platform_win::nvidia;
-use eveo_ui::general;
+use eveo_ui::load;
 
 use super::App;
 
@@ -55,14 +55,20 @@ impl App {
         self.frame_cap.sync_later(desired, std::time::Instant::now());
     }
 
-    /// 配置里想要的帧数：打开时是夹到范围内的帧数，关闭或没设置过时为 `None`。
-    fn desired_frame_cap(&self) -> Option<u32> {
-        self.coordinator
+    /// 此刻想要的帧数：打开时是夹到范围内的帧数，关闭或没设置过时为 `None`。
+    /// 限制前后对比期间听对比的：先不限，再按设置的帧数限，不管开关是开是关。
+    pub(super) fn desired_frame_cap(&self) -> Option<u32> {
+        let mut settings = self
+            .coordinator
             .config()
             .general
             .frame_cap
-            .as_ref()
-            .and_then(|settings| settings.desired_fps())
+            .clone()
+            .unwrap_or_default();
+        if let Some(limited) = self.load.limit_override() {
+            settings.enabled = limited;
+        }
+        settings.desired_fps()
     }
 
     /// 定时器里调用：同步跑完且状态变了时刷新设置页。
@@ -76,7 +82,7 @@ impl App {
 
     /// 按控制器的状态与显卡厂商填「游戏帧率」一组：开关能否拨、说明、AMD 的红字警告（当前界面语言）。
     pub(super) fn show_frame_cap(&self, window: &eveo_ui::SettingsWindow) {
-        general::show_frame_cap_status(
+        load::show_frame_cap_status(
             window,
             self.frame_cap.status(),
             self.frame_cap.vendor(),

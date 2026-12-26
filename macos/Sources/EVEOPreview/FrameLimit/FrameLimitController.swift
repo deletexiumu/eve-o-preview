@@ -175,18 +175,13 @@ final class FrameLimitController {
         replan()
     }
 
-    /// 在别处按下了鼠标左键。点到露在外面的后台客户端窗口时先放行它，不等前台变化的通知。
+    /// 在别处的窗口上按下了鼠标左键。点到后台客户端的窗口时先放行它，不等前台变化的通知。
     ///
-    /// 几个客户端常常叠在同一位置。点在前台客户端的窗口里时，点到的就是它，不放行下面的：
-    /// 否则在游戏里每点一下，后台客户端都会全速跑一秒。
-    func mousePressed(at point: ScreenPoint) {
-        guard !limited.isEmpty else { return }
-        if case .client(let pid) = context.frontmost,
-           context.clients.contains(where: { $0.pid == pid && $0.windowFrame.contains(point) }) { return }
-        for client in context.clients where limited.contains(client.pid) && client.isOnScreen
-            && client.windowFrame.contains(point) {
-            grant(client.pid)
-        }
+    /// 只认点到的最上层窗口，不按坐标找：几个客户端常常叠在同一位置，上面还可能盖着别的应用，
+    /// 按坐标找会在每次点击时让被挡住的客户端也全速跑一秒。
+    func mousePressed(on window: WindowID) {
+        guard let client = context.clients.first(where: { $0.id == window }), limited.contains(client.pid) else { return }
+        grant(client.pid)
     }
 
     /// 系统唤醒：显示模式可能已被系统改回，重新核对。

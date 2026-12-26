@@ -14,6 +14,7 @@ import { CharacterRow, ClientsModel, ClientsPage } from "clients.slint";
 import { CycleGroupData, HotkeyRow, HotkeySlotData, MemberRow, SwitchingModel, SwitchingPage } from "switching.slint";
 import { ProfileRow, ProfilesModel, ProfilesPage } from "profiles.slint";
 import { GeneralModel, GeneralPage } from "general.slint";
+import { ChartData, LimitedSpan, LoadModel, LoadPage, LoadRow, OutcomeRow } from "load.slint";
 import { AboutModel, AboutPage } from "about.slint";
 import { AlertsModel, AlertsPage } from "alerts.slint";
 import { IntelLocationRow, IntelModel, IntelPage } from "intel.slint";
@@ -22,7 +23,7 @@ import { EnvironmentModel, EnvironmentPage } from "environment.slint";
 import { OverlayReplyData, OverlayRowData, OverlayWindow } from "overlay.slint";
 import { ProblemReportWindow, ReportFileRow, ReportModel } from "report.slint";
 import { NotesBlock, UpdateModel, UpdateWindow } from "update.slint";
-import { CombatText, DiagnosticsText, HotkeyText, IntelText, OverlayText, SettingsText, TranslationText, UpdateText } from "generated/l10n.slint";
+import { CombatText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, SettingsText, TranslationText, UpdateText } from "generated/l10n.slint";
 
 // 浮窗是另一个窗口，与设置窗口一起编译，共用主题与字体的约定。
 export { OverlayReplyData, OverlayRowData, OverlayWindow }
@@ -30,9 +31,9 @@ export { OverlayReplyData, OverlayRowData, OverlayWindow }
 export { ProblemReportWindow, ReportFileRow, ReportModel }
 // 软件更新窗口（M7c3）。
 export { NotesBlock, UpdateModel, UpdateWindow }
-export { AboutModel, AlertsModel, CharacterRow, ClientsModel, CycleGroupData, EnvironmentModel, GeneralModel, HotkeyRow, HotkeySlotData, IntelLocationRow, IntelModel, MemberRow, PreviewsModel, ProfileRow, ProfilesModel, SwitchingModel, TranslationModel }
+export { AboutModel, AlertsModel, CharacterRow, ChartData, ClientsModel, CycleGroupData, EnvironmentModel, GeneralModel, HotkeyRow, HotkeySlotData, IntelLocationRow, IntelModel, LimitedSpan, LoadModel, LoadRow, MemberRow, OutcomeRow, PreviewsModel, ProfileRow, ProfilesModel, SwitchingModel, TranslationModel }
 // 界面文字的全局，由 Rust 的 l10n::apply 按界面语言填值。
-export { CombatText, DiagnosticsText, HotkeyText, IntelText, OverlayText, SettingsText, TranslationText, UpdateText }
+export { CombatText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, SettingsText, TranslationText, UpdateText }
 
 // 设置窗口。
 export component SettingsWindow inherits Window {
@@ -40,7 +41,7 @@ export component SettingsWindow inherits Window {
     in-out property <bool> dark <=> Theme.dark;
     // 已设 Mica 背景，见 Theme.mica。
     in-out property <bool> mica <=> Theme.mica;
-    // 当前页：0 客户端，1 预览与布局，2 切换与热键，3 提醒，4 预警，5 翻译，6 配置方案，7 通用，8 关于，9 环境检查（导航里排在「通用」之后，编号放在最后，已有的编号不变）。
+    // 当前页：0 客户端，1 预览与布局，2 切换与热键，3 提醒，4 预警，5 翻译，6 配置方案，7 通用，8 关于，9 环境检查，10 帧率与负载（后两页在导航里排在中间，编号放在最后，已有的编号不变）。
     in-out property <int> page: 1;
     // 切页时回到顶部：各页共用这一个滚动区，不重置的话新页会停在上一页滚到的位置（例如在长页滚到底再切过去，
     // 新页一打开就在下半截）。
@@ -116,6 +117,7 @@ export component SettingsWindow inherits Window {
             NavItem { icon: Icons.intel; text: SettingsText.page-intel; selected: page == 4; clicked => { page = 4; } }
             NavItem { icon: Icons.translation; text: SettingsText.page-translation; selected: page == 5; clicked => { page = 5; } }
             NavItem { icon: Icons.profiles; text: SettingsText.page-profiles; selected: page == 6; clicked => { page = 6; } }
+            NavItem { icon: Icons.load; text: LoadText.page-title; selected: page == 10; clicked => { page = 10; } }
             NavItem { icon: Icons.general; text: SettingsText.page-general; selected: page == 7; clicked => { page = 7; } }
             NavItem { icon: Icons.environment; text: SettingsText.page-environment; selected: page == 9; clicked => { page = 9; } }
             // 弹性空白，把「关于」推到底部。
@@ -165,6 +167,7 @@ export component SettingsWindow inherits Window {
                 if page == 7: GeneralPage { }
                 if page == 8: AboutPage { }
                 if page == 9: EnvironmentPage { }
+                if page == 10: LoadPage { }
             }
         }
     }

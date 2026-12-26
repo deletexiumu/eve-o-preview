@@ -47,10 +47,10 @@ extension AppCoordinator {
         }
     }
 
-    /// 在别的应用的窗口上按下了左键。
+    /// 在别的应用的窗口上按下了左键：问系统点到的最上层窗口是哪个。
     private func mousePressedElsewhere() {
-        let height = NSScreen.screens.first?.frame.height ?? 0
-        frameLimit.mousePressed(at: CoordinateConversion.screenPoint(appKitPoint: NSEvent.mouseLocation,
-                                                                     primaryScreenHeight: height))
+        let number = NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)
+        guard let id = UInt32(exactly: number) else { return }
+        frameLimit.mousePressed(on: WindowID(rawValue: id))
     }
 }

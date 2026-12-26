@@ -1,0 +1,402 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// 「帧率与负载」页，对应 macOS 的 LoadPage（docs/design-fps-limit.md 第 6 节），从上到下三组：
+// - 游戏帧率：开关与帧数在配置的 general.frameCap，改了照常读回；应用在后台线程里写显卡驱动，
+//   结果（检测中、不支持、已设好、要管理员权限、失败）写回说明。对比进行中时整组不能改。
+// - 实时负载：两条曲线（全部客户端的 CPU、GPU 之和）与每个客户端一行。
+// - 限制前后对比：按钮、进度与结果。
+// 曲线的路径与各处数值都由 Rust 拼好；鼠标移到图上时按横坐标向 Rust 要那一刻的值。
+
+import { Button, ProgressIndicator, SpinBox, Switch } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Footnote, Notice, PageHeader, RowGap, SectionHeader, SettingRow } from "components.slint";
+import { LoadText, SettingsText } from "generated/l10n.slint";
+
+// 实时负载表的一行。
+export struct LoadRow {
+    // 客户端的名字，或「合计」。
+    name: string,
+    cpu: string,
+    gpu: string,
+    memory: string,
+}
+
+// 对比结果的一行：一个客户端（或合计）的一项。
+export struct OutcomeRow {
+    // 名字，只写在每个客户端的第一行。
+    name: string,
+    // CPU 或 GPU。
+    item: string,
+    before: string,
+    after: string,
+    change: string,
+    // 合计的行加粗。
+    strong: bool,
+}
+
+// 曲线上限帧生效的一段，数值是横轴上的比例（0～1）。
+export struct LimitedSpan {
+    start: float,
+    end: float,
+}
+
+// 一条曲线。
+export struct ChartData {
+    // 最新的数值。
+    current: string,
+    // 纵轴上端与中间的刻度。
+    top: string,
+    middle: string,
+}
+
+// 本页的数据。
+export global LoadModel {
+    // general.frameCap.enabled。
+    in-out property <bool> frame-cap-enabled;
+    // general.frameCap.fps，范围同配置校验（10～1000）。
+    in-out property <int> frame-cap-fps: 60;
+    // 能不能拨开关：检测中与没有支持限帧的显卡驱动时为假。
+    in property <bool> frame-cap-available;
+    // 开关下方的说明（按状态与显卡厂商拼好）：空串时显示 NVIDIA 的默认说明（第一次检测完成之前）。
+    in property <string> frame-cap-note;
+    // 开关下方的红字警告：AMD 只能全局限帧，会影响所有游戏；其他厂商为空串。
+    in property <string> frame-cap-warning;
+    // 是否显示「AMD、Intel 尚未实测，欢迎反馈」的脚注。
+    in property <bool> frame-cap-untested;
+    // 用户改了开关或帧数：Rust 读回这两个值。
+    callback edited();
+
+    // 有没有客户端在线。
+    in property <bool> has-clients;
+    // 有没有收到过样本。
+    in property <bool> has-samples;
+    // 每个客户端一行，超过一个时最后是合计。
+    in property <[LoadRow]> rows;
+    // 两条曲线。
+    in property <ChartData> cpu;
+    in property <ChartData> gpu;
+    // 限帧生效的时段，两张图共用。
+    in property <[LimitedSpan]> limited;
+    // 每次有新样本加 1：曲线的路径由回调算出，靠它触发重算。
+    in property <int> revision;
+    // 曲线的路径：第几张图（0 CPU，1 GPU）、修订号、图的宽高（逻辑像素）。
+    pure callback line(int, int, float, float) -> string;
+    // 鼠标处的数值：第几张图、修订号、横坐标的比例。没有数据时是空串。
+    pure callback value-at(int, int, float) -> string;
+
+    // 正在对比。
+    in property <bool> comparing;
+    // 进度（0～1）与阶段的说明。
+    in property <float> compare-fraction;
+    in property <string> compare-phase;
+    // 上次中止的原因；空串表示没有。
+    in property <string> compare-abort;
+    // 上次的结果。
+    in property <[OutcomeRow]> outcome;
+    // 前后几乎没有变化，显示说明。
+    in property <bool> outcome-unchanged;
+    // 开始与取消。
+    callback compare();
+    callback cancel();
+}
+
+// 表格里的一格：数字右对齐。
+component Cell inherits Text {
+    // 次要的文字（表头）。
+    in property <bool> header;
+    in property <bool> strong;
+    width: 88px;
+    color: header ? Theme.text-secondary : Theme.text;
+    font-size: header ? 12px : 14px;
+    font-weight: strong ? 600 : 400;
+    horizontal-alignment: right;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// 表格里的名字：占满剩余的宽度，放不下时省略。
+component NameCell inherits Text {
+    in property <bool> header;
+    in property <bool> strong;
+    color: header ? Theme.text-secondary : Theme.text;
+    font-size: header ? 12px : 14px;
+    font-weight: strong ? 600 : 400;
+    horizontal-stretch: 1;
+    min-width: 80px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// 横轴的一个刻度。
+component AxisLabel inherits Text {
+    x: 0px;
+    color: Theme.text-secondary;
+    font-size: 11px;
+}
+
+// 一条负载曲线：标题与当前值在上，图在下。横轴是最近两分钟，右端是现在。
+component LoadChart inherits VerticalLayout {
+    in property <string> title;
+    in property <ChartData> data;
+    // 第几张图：0 CPU，1 GPU。
+    in property <int> index;
+    // 悬停处的横坐标比例。
+    property <float> hovered: touch.has-hover && plot.width > 0px ? touch.mouse-x / plot.width : -1;
+    property <string> hovered-value: hovered >= 0 ? LoadModel.value-at(index, LoadModel.revision, hovered) : "";
+    spacing: 6px;
+    horizontal-stretch: 1;
+    // 标题一行不用布局：数值随悬停位置变，放进布局会让图的宽度反过来依赖它（Slint 报绑定循环）。
+    Rectangle {
+        height: 26px;
+        Text {
+            x: 0px;
+            width: parent.width - 140px;
+            height: 100%;
+            text: title;
+            color: Theme.text-secondary;
+            font-size: 12px;
+            vertical-alignment: bottom;
+            overflow: elide;
+        }
+        // 悬停时换成那一刻的值。右端与图的右端对齐。
+        Text {
+            x: parent.width - 46px - self.width;
+            width: 90px;
+            height: 100%;
+            text: hovered-value != "" ? hovered-value : data.current;
+            color: Theme.text;
+            font-size: 18px;
+            font-weight: 600;
+            horizontal-alignment: right;
+            vertical-alignment: bottom;
+        }
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        plot := Rectangle {
+            height: 100px;
+            clip: true;
+            // 限帧生效的时段：浅灰底色。
+            for span in LoadModel.limited: Rectangle {
+                x: span.start * plot.width;
+                width: (span.end - span.start) * plot.width;
+                height: 100%;
+                background: Theme.text-secondary.with-alpha(0.14);
+            }
+            // 网格线：上端、中间与底部。
+            Rectangle { y: 0px; height: 1px; background: Theme.divider; }
+            Rectangle { y: parent.height / 2; height: 1px; background: Theme.divider; }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.divider; }
+            // 路径直接用逻辑像素，不设视图框：按视图框缩放会保持宽高比。
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: self.width / 1px;
+                viewbox-height: self.height / 1px;
+                commands: LoadModel.line(index, LoadModel.revision, plot.width / 1px, plot.height / 1px);
+                fill: transparent;
+                stroke: Theme.accent;
+                stroke-width: 2px;
+                stroke-line-cap: round;
+            }
+            // 悬停处的竖线。
+            if hovered-value != "": Rectangle {
+                x: touch.mouse-x;
+                width: 1px;
+                height: 100%;
+                background: Theme.text-secondary;
+            }
+            touch := TouchArea { }
+        }
+        // 纵轴刻度，贴着三条网格线。
+        VerticalLayout {
+            width: 40px;
+            alignment: space-between;
+            Text { text: data.top; color: Theme.text-secondary; font-size: 11px; }
+            Text { text: data.middle; color: Theme.text-secondary; font-size: 11px; }
+            Text { text: "0%"; color: Theme.text-secondary; font-size: 11px; }
+        }
+    }
+    // 横轴刻度。右边空出纵轴刻度的宽度；三个刻度叠在同一宽度里各自对齐，中间的才正好在中点。
+    axis := Rectangle {
+        height: 14px;
+        AxisLabel { width: axis.width - 46px; text: "−120 s"; }
+        AxisLabel { width: axis.width - 46px; text: "−60 s"; horizontal-alignment: center; }
+        AxisLabel { width: axis.width - 46px; text: LoadText.chart-now; horizontal-alignment: right; }
+    }
+}
+
+// 一张卡片，外观与 SettingRow 相同，内容自定。
+component Card inherits Rectangle {
+    background: Theme.card;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    VerticalLayout {
+        padding: 16px;
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 10px;
+        @children
+    }
+}
+
+// 「帧率与负载」页。
+export component LoadPage inherits VerticalLayout {
+    // 限帧一组能不能改。
+    property <bool> editable: LoadModel.frame-cap-available && !LoadModel.comparing;
+    alignment: start;
+    PageHeader {
+        title: LoadText.page-title;
+        subtitle: LoadText.page-subtitle;
+    }
+
+    // 游戏帧率：对整台电脑生效的驱动设置。
+    SectionHeader { text: SettingsText.frame-cap-section; }
+    SettingRow {
+        title: SettingsText.frame-cap-toggle;
+        description: LoadModel.frame-cap-note != "" ? LoadModel.frame-cap-note : SettingsText.frame-cap-help;
+        enabled: editable;
+        Switch {
+            checked <=> LoadModel.frame-cap-enabled;
+            enabled: editable;
+            toggled => {
+                LoadModel.edited();
+            }
+        }
+    }
+    // AMD：开关下方用红字讲明会影响所有游戏（开关照样可以拨，用户知情后自己决定）。
+    Notice {
+        text: LoadModel.frame-cap-warning;
+        danger: true;
+    }
+    RowGap { }
+    // 开关关着时也能改帧数：对比用的就是这个值。
+    SettingRow {
+        title: SettingsText.frame-cap-fps;
+        enabled: editable;
+        SpinBox {
+            value <=> LoadModel.frame-cap-fps;
+            minimum: 10;
+            maximum: 1000;
+            width: 120px;
+            enabled: editable;
+            edited(v) => {
+                LoadModel.edited();
+            }
+        }
+    }
+    Footnote {
+        text: SettingsText.frame-cap-note;
+    }
+    if LoadModel.frame-cap-untested: Footnote {
+        text: SettingsText.frame-cap-untested;
+    }
+
+    // 实时负载：没有客户端或还没有样本时只写一句说明。
+    SectionHeader { text: LoadText.live-header; }
+    Card {
+        if !LoadModel.has-clients || !LoadModel.has-samples: Text {
+            text: LoadModel.has-clients ? LoadText.collecting : LoadText.no-clients;
+            color: Theme.text-secondary;
+            wrap: word-wrap;
+        }
+        if LoadModel.has-clients && LoadModel.has-samples: HorizontalLayout {
+            spacing: 20px;
+            LoadChart { title: LoadText.cpu-total; data: LoadModel.cpu; index: 0; }
+            LoadChart { title: LoadText.gpu-total; data: LoadModel.gpu; index: 1; }
+        }
+        if LoadModel.has-clients && LoadModel.has-samples: VerticalLayout {
+            padding-top: 6px;
+            spacing: 8px;
+            HorizontalLayout {
+                NameCell { text: LoadText.column-client; header: true; }
+                Cell { text: "CPU"; header: true; }
+                Cell { text: "GPU"; header: true; }
+                Cell { text: LoadText.column-memory; header: true; }
+            }
+            for row[i] in LoadModel.rows: HorizontalLayout {
+                NameCell { text: row.name; }
+                Cell { text: row.cpu; }
+                Cell { text: row.gpu; }
+                Cell { text: row.memory; }
+            }
+        }
+    }
+    if LoadModel.has-clients: Footnote { text: LoadText.chart-note; }
+
+    // 限制前后对比。
+    SectionHeader { text: LoadText.compare-header; }
+    Card {
+        HorizontalLayout {
+            spacing: 16px;
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                horizontal-stretch: 1;
+                Text {
+                    text: LoadModel.comparing ? LoadModel.compare-phase : LoadText.compare-help;
+                    color: LoadModel.comparing ? Theme.text : Theme.text-secondary;
+                    font-size: LoadModel.comparing ? 14px : 12px;
+                    wrap: word-wrap;
+                }
+                // 改驱动时画面会闪一下，开始之前先说。
+                if !LoadModel.comparing: Text {
+                    text: LoadText.compare-flicker;
+                    color: Theme.text-secondary;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                if LoadModel.comparing: ProgressIndicator {
+                    progress: LoadModel.compare-fraction;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: LoadModel.comparing ? LoadText.compare-cancel : LoadText.compare-start;
+                    enabled: LoadModel.comparing || (LoadModel.frame-cap-available && LoadModel.has-samples && LoadModel.has-clients);
+                    clicked => {
+                        if LoadModel.comparing {
+                            LoadModel.cancel();
+                        } else {
+                            LoadModel.compare();
+                        }
+                    }
+                }
+            }
+        }
+        if !LoadModel.comparing && LoadModel.compare-abort != "": Text {
+            text: LoadModel.compare-abort;
+            color: Theme.caution;
+            wrap: word-wrap;
+        }
+        // 结果：合计在前，之后每个客户端 CPU、GPU 各一行。
+        if !LoadModel.comparing && LoadModel.outcome.length > 0: VerticalLayout {
+            padding-top: 6px;
+            spacing: 8px;
+            HorizontalLayout {
+                NameCell { text: LoadText.column-client; header: true; }
+                Cell { text: ""; header: true; }
+                Cell { text: LoadText.result-before; header: true; }
+                Cell { text: LoadText.result-after; header: true; }
+                Cell { text: LoadText.result-change; header: true; }
+            }
+            for row in LoadModel.outcome: HorizontalLayout {
+                NameCell { text: row.name; strong: row.strong; }
+                Cell { text: row.item; header: true; }
+                Cell { text: row.before; strong: row.strong; }
+                Cell { text: row.after; strong: row.strong; }
+                Cell { text: row.change; strong: row.strong; }
+            }
+        }
+        if !LoadModel.comparing && LoadModel.outcome-unchanged: Text {
+            text: LoadText.result-no-change;
+            color: Theme.text-secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+    // 页底留白，滚到底时最后一行不贴着窗口边。
+    Rectangle { height: 24px; }
+}

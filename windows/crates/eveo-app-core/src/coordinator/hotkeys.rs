@@ -67,7 +67,7 @@ impl Coordinator {
     }
 
     /// 活动客户端的 PID：前台是客户端时取它，否则取最近一次处于前台的客户端。
-    pub(super) fn active_pid(&self) -> Option<Pid> {
+    pub fn active_pid(&self) -> Option<Pid> {
         match self.frontmost {
             FrontmostContext::Client(pid) => Some(pid),
             FrontmostContext::SelfApp | FrontmostContext::Other => self.session.last_active_pid,

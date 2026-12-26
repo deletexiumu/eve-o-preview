@@ -129,12 +129,15 @@ pub fn settings_png(options: &ShotOptions) -> Result<Vec<u8>, String> {
         fps: 60,
     });
     crate::general::show_general(&ui, &config.general, logs);
-    crate::general::show_frame_cap_status(
+    crate::load::show_frame_cap(&ui, &config.general);
+    crate::load::show_frame_cap_status(
         &ui,
         eveo_core::frame_cap::FrameCapStatus::Applied(60),
         Some(eveo_core::frame_cap::Vendor::Nvidia),
         options.language,
     );
+    // 「帧率与负载」页：示例的曲线、占用与对比结果。
+    crate::load::show_sample(&ui, &clients, options.language);
     crate::general::show_about(&ui);
     // 「提醒」页：默认值，日志目录自动查找。
     let automatic = r"C:\Users\Pilot\Documents\EVE\logs";

@@ -97,6 +97,8 @@ impl FrameCapController {
     /// 让驱动跟上配置：`desired` 是想要的帧数（关闭时为 `None`）。与上一次想要的值相同时什么都不做；
     /// 正在同步时记下来，等这次跑完再同步。
     pub fn sync(&mut self, desired: Option<u32>) {
+        // 推迟中的是更早的值，不能让它之后再盖掉这一次。
+        self.deferred = None;
         if self.running.is_some() {
             // 跑着的那次正好是这个值时不用再排队。
             self.queued = (self.requested != Some(desired)).then_some(desired);
@@ -119,6 +121,40 @@ impl FrameCapController {
             return;
         }
         self.deferred = Some((desired, now + DEBOUNCE));
+    }
+
+    /// 驱动是否已经是想要的样子：没有同步在进行或排队，最近一次同步的就是这个值并且成功了。
+    pub fn is_applied(&self, desired: Option<u32>) -> bool {
+        self.is_settled(desired)
+            && match self.status {
+                // AMD、Intel 会把帧数夹到驱动的范围内，所以只看有没有设上，不比较数值。
+                FrameCapStatus::Applied(_) => desired.is_some(),
+                FrameCapStatus::Ready => desired.is_none(),
+                _ => false,
+            }
+    }
+
+    /// 想要的值已经同步过并失败了；不会自己好转。
+    pub fn has_failed(&self, desired: Option<u32>) -> bool {
+        self.is_settled(desired) && !self.is_applied(desired)
+    }
+
+    /// 最近一次同步的就是这个值，并且没有别的同步在进行、排队或推迟。
+    fn is_settled(&self, desired: Option<u32>) -> bool {
+        self.running.is_none()
+            && self.queued.is_none()
+            && self.deferred.is_none()
+            && self.requested == Some(desired)
+    }
+
+    /// 同步到这个值并等它完成，最多等 `timeout`。只在退出时用：对比途中退出时驱动里是对比用的值，要改回配置的值。
+    pub fn finish(&mut self, desired: Option<u32>, timeout: Duration) {
+        let deadline = Instant::now() + timeout;
+        self.sync(desired);
+        while self.running.is_some() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+            self.tick(Instant::now());
+        }
     }
 
     /// 在后台线程里同步一次。线程建不起来（系统资源耗尽）时按失败处理。

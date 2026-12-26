@@ -303,9 +303,9 @@ pub trait SettingsStrings: Sync {
     fn launch_at_login_disabled_by_system(&self) -> &'static str;
     /// 开关下方的说明：写注册表失败，开机启动没有改成功。
     fn launch_at_login_failed(&self) -> &'static str;
-    /// Windows「通用」页：限帧一组的分节标题。
+    /// Windows「帧率与负载」页：限帧一组的分节标题。
     fn frame_cap_section(&self) -> &'static str;
-    /// Windows「通用」页：「限制 EVE 客户端帧率」开关。
+    /// Windows「帧率与负载」页：「限制 EVE 客户端帧率」开关。
     fn frame_cap_toggle(&self) -> &'static str;
     /// 开关下方的默认说明（NVIDIA）：做法（写 NVIDIA 驱动里 exefile.exe 的「最大帧速率」）与关闭时还原。NVIDIA 控制面板里的名称用该语言的官方叫法。
     fn frame_cap_help(&self) -> &'static str;

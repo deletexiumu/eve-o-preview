@@ -53,6 +53,7 @@ mod general;
 mod ime_follow;
 mod intel;
 mod intel_page;
+mod load_page;
 mod logging;
 mod profiles;
 mod reply;
@@ -104,6 +105,8 @@ enum Input {
     Profiles(profiles::ProfilesInput),
     /// 「通用」与「关于」页的操作。
     General(general::GeneralInput),
+    /// 「帧率与负载」页的操作。
+    Load(load_page::LoadInput),
     /// 「提醒」页的操作。
     Alerts(alerts::AlertsInput),
     /// 「预警」与「翻译」页的输入。
@@ -211,8 +214,10 @@ struct App {
     update_launch: update_launch::UpdateLaunch,
     /// 自动更新。
     updates: updates::Updates,
-    /// NVIDIA 驱动限帧。
+    /// 显卡驱动限帧。
     frame_cap: eveo_app_core::frame_cap::FrameCapController,
+    /// 客户端负载的监视与限制前后对比。
+    load: eveo_app_core::load_monitor::LoadMonitor,
     /// 输入法候选框跟随；「通用」页关掉时为 `None`。
     ime_follow: Option<eveo_platform_win::ime_follow::ImeFollow>,
 }
@@ -316,6 +321,7 @@ pub fn run() -> ExitCode {
         update_launch,
         updates,
         frame_cap: frame_cap::controller(&paths),
+        load: load_page::monitor(),
         ime_follow: None,
     };
     let runtime = Rc::new(Runtime {
@@ -357,6 +363,7 @@ pub fn run() -> ExitCode {
         .unwrap_or_else(|| logging::QuitTimer::start("主循环结束"));
     quit.mark("主循环返回");
     quit.step("写配置", || app.flush());
+    quit.step("核对限帧", || app.load_quit());
     app.chat_stop(&mut quit);
     quit.step("停止游戏日志", || app.stop_game_logs());
     quit.step("销毁缩略图", || app.thumbnails.clear());
@@ -425,6 +432,7 @@ impl App {
             Input::Record(slot, text) => self.toggle_recording(&slot, text),
             Input::Profiles(input) => self.profiles_input(input, runtime),
             Input::General(input) => self.general_input(input, runtime),
+            Input::Load(input) => self.load_input(input, runtime),
             Input::Alerts(input) => self.alerts_input(input, runtime),
             Input::Chat(input) => self.chat_input(input, runtime),
             Input::Translation(action) => self.translation_action(action),
@@ -557,9 +565,10 @@ impl App {
                 self.ime_follow_config_changed();
                 // 「详细日志」可能变了：立即生效。
                 logging::apply_level(&config);
-                // 「通用」「提醒」「预警」「翻译」页同样只随配置变化；「环境检查」页的日志目录可能改了。
+                // 「通用」「帧率与负载」「提醒」「预警」「翻译」页同样只随配置变化；「环境检查」页的日志目录可能改了。
                 if let Some(window) = &self.settings {
                     self.show_general(window);
+                    self.show_load_page(window);
                     self.show_alerts(window);
                     self.show_chat(window);
                     self.show_environment(window);
@@ -620,6 +629,7 @@ impl App {
         self.report_tick();
         self.updates_tick(runtime);
         self.frame_cap_tick();
+        self.load_tick();
         self.ime_follow_tick();
         self.debug_panic_check();
         // 战斗提醒闪烁与锁定布局特效随定时器逐帧推进（每 50 毫秒一帧）；两者皆无时立即返回。
@@ -805,6 +815,7 @@ impl App {
             switching_page::connect(&window, runtime);
             profiles::connect(&window, runtime);
             general::connect(&window, runtime);
+            load_page::connect(&window, runtime);
             alerts::connect(&window, runtime);
             chat::connect(&window, runtime);
             translation::connect(&window, runtime);

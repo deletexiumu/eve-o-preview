@@ -17,6 +17,10 @@ struct LoadPage: View {
 
     var body: some View {
         Form {
+            // 页头单独一组，下面三组的标题才是同一种样式。
+            Section {} header: {
+                PageHeader(title: L10n.load.pageTitle, subtitle: L10n.load.pageSubtitle)
+            }
             limitSection
             liveSection
             compareSection
@@ -28,7 +32,7 @@ struct LoadPage: View {
 
     /// 开关、后台帧率、刷新率与状态。对比进行中时整组不能改，否则前后测的不是同一个设置。
     private var limitSection: some View {
-        Section {
+        Section(L10n.load.limitHeader) {
             Toggle(isOn: model.framePacingBinding(\.enabled)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.load.paceToggle)
@@ -52,9 +56,6 @@ struct LoadPage: View {
                 }
                 .font(.callout)
             }
-        } header: {
-            PageHeader(title: L10n.load.pageTitle, subtitle: L10n.load.pageSubtitle)
-            Text(L10n.load.limitHeader)
         }
         .disabled(controller.comparison != nil)
     }
@@ -125,6 +126,8 @@ struct LoadPage: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                // 说明只有一两行时，分组表单会把它靠右放。
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
