@@ -28,12 +28,12 @@ pub fn show_manifest(ui: &SettingsWindow, manifest: &Manifest) {
     let text = eveo_l10n::overview(crate::language());
     let packs = [text.pack_steady(), text.pack_flashing()];
     let tabs = [
-        text.tab_ratting(),
+        text.tab_travel(),
         text.tab_skirmish(),
         text.tab_fleet(),
         text.tab_logi(),
         text.tab_pod(),
-        text.tab_travel(),
+        text.tab_ratting(),
         text.tab_special(),
     ];
     model.set_version(manifest.version.as_str().into());

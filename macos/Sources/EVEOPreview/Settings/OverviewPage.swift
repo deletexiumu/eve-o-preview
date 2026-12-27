@@ -108,8 +108,8 @@ struct OverviewPage: View {
     private func tabSection(_ strings: any OverviewStrings) -> some View {
         Section {
             rows(names: controller.manifest.tabs,
-                 details: [strings.tabRatting, strings.tabSkirmish, strings.tabFleet, strings.tabLogi,
-                           strings.tabPod, strings.tabTravel, strings.tabSpecial])
+                 details: [strings.tabTravel, strings.tabSkirmish, strings.tabFleet, strings.tabLogi,
+                           strings.tabPod, strings.tabRatting, strings.tabSpecial])
             Text(strings.tabsNote).font(.callout).foregroundStyle(.secondary)
         } header: {
             Text(strings.tabsHeader)

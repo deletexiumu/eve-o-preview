@@ -3036,13 +3036,13 @@ tabSetup:
   - - - bracket
       - 9 图标·常规
     - - color
-      - - 0.45
-        - 0.8
-        - 1.0
+      - - 0.55
+        - 0.95
+        - 0.9
     - - name
-      - 刷怪
+      - 航行
     - - overview
-      - 1 刷怪
+      - 4 航行
     - - tabColumnOrder
       - - ICON
         - TAG
@@ -3063,8 +3063,6 @@ tabSetup:
         - DISTANCE
         - TYPE
         - NAME
-        - VELOCITY
-        - ANGULARVELOCITY
 - - 1
   - - - bracket
       - 9 图标·常规
@@ -3203,13 +3201,13 @@ tabSetup:
   - - - bracket
       - 9 图标·常规
     - - color
-      - - 0.55
-        - 0.95
-        - 0.9
+      - - 0.45
+        - 0.8
+        - 1.0
     - - name
-      - 航行
+      - 刷怪
     - - overview
-      - 4 航行
+      - 1 刷怪
     - - tabColumnOrder
       - - ICON
         - TAG
@@ -3230,6 +3228,8 @@ tabSetup:
         - DISTANCE
         - TYPE
         - NAME
+        - VELOCITY
+        - ANGULARVELOCITY
 - - 6
   - - - bracket
       - 9 图标·常规
