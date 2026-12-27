@@ -1,12 +1,12 @@
 {
-  "version": "2026.12.27.2",
+  "version": "2026.12.27.3",
   "tabs": [
-    "刷怪",
+    "航行",
     "交战",
     "会战",
     "后勤",
     "跑蛋",
-    "航行",
+    "刷怪",
     "特殊"
   ],
   "packs": [
@@ -16,7 +16,8 @@
       "released": [
         "477f78690d2e8c884f1dde3123ec1c7aebc8cff1ca1249877efcc70e8af048a2",
         "f59ba94a4d166b224e487e77a71bcb36f0b6df3aaab82d973a84bcacae84ffcd",
-        "6df595fbfa1e4360f216af6f5e708fd06f18850e5cdaab0036da28bd05d1b247"
+        "6df595fbfa1e4360f216af6f5e708fd06f18850e5cdaab0036da28bd05d1b247",
+        "d29f8ad74d8a7e1be1aafda60890ebd432ed6bf1788912b48f27a3b85621dcc0"
       ]
     },
     {
@@ -24,7 +25,8 @@
       "file": "deathknowing-flashing.yaml",
       "released": [
         "bae75c9c84bdc41fa6f85b2c3a4092064e8873744f914ba6e13c06c28c74c360",
-        "99f9375f597acba07b0dbbf5fe9f3b7abc93b6f239c5619e58ba893de5127c4a"
+        "99f9375f597acba07b0dbbf5fe9f3b7abc93b6f239c5619e58ba893de5127c4a",
+        "55bdfca85cc8c1e56c6eed4d1eeb165990c864927e93761f86742c7e8d82f754"
       ]
     }
   ]
