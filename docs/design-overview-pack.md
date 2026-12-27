@@ -1,6 +1,6 @@
 # 自带总览的设计
 
-应用自带一份 EVE 总览「DeathKnowing 专用总览」，自动放进 EVE 的总览文件夹并保持最新，用户在游戏里导入后使用。两端行为相同，本文是共用的规格。总览本身在独立仓库 `deletexiumu/eve-overview` 里维护，这里只放它的成品。
+应用自带两份 EVE 总览「DeathKnowing 专用总览」与「DeathKnowing 专用总览 闪烁版」，自动放进 EVE 的总览文件夹并保持最新，用户在游戏里选一份导入后使用。两份只有闪烁规则不同：常规版只闪正在和你有限交战的人，闪烁版让所有不是自己人的整行闪烁。两端行为相同，本文是共用的规格。总览本身在独立仓库 `deletexiumu/eve-overview` 里维护，这里只放它的成品。
 
 相关文档：[macOS 版架构](macos/architecture.md)、[Windows 版架构方案](windows/architecture.md)。
 
@@ -19,7 +19,7 @@
 | 编号 | 决定 |
 | --- | --- |
 | D1 | 配置 `general.installOverview`（布尔，默认 `true`）：自动放进总览文件夹并保持最新 |
-| D2 | 只写自己的那一个文件。同名文件的内容不是我们发布过的任何一版时，视为用户的，不碰 |
+| D2 | 只写自己的那两个文件，各自独立判断。同名文件的内容不是我们发布过的任何一版时，视为用户的，不碰 |
 | D3 | 只在 `EVE` 文件夹已经存在时才建 `Overview`，不给没装 EVE 的机器建文件夹 |
 | D4 | 不删除用户能看到的文件，关掉开关只是不再写。唯一的例外是自己写到一半的临时文件 |
 | D5 | 同名文件是用户自己的时，只说明情况并提供「在访达中显示」。用户改名或删掉它以后，下一次检查自动放入自带的版本。不做「覆盖」按钮，也就不用留备份 |
@@ -31,9 +31,9 @@
 
 `shared/static/overview/`：
 
-- `deathknowing.yaml`：成品，字节与 `eve-overview` 仓库的 `dist/DeathKnowing 专用总览.yaml` 相同。`.gitattributes` 标 `-text`，Windows 上检出时不改换行，否则散列对不上。
-- `manifest.json`：`name`（写进总览文件夹时的文件名，不含扩展名）、`version`（日期）、`tabs`（标签名，按顺序）、`released`（发布过的每一版的 SHA-256，最后一项是当前这一版）。
-- `shared/tools/update_overview.py <成品路径>` 换成新版并在 `released` 末尾加一项；`--check` 核对散列、标签名与文件名，在两端的 CI 里跑。
+- `deathknowing.yaml`、`deathknowing-flashing.yaml`：两份成品，字节与 `eve-overview` 仓库 `dist/` 下的两个文件相同。`.gitattributes` 标 `-text`，Windows 上检出时不改换行，否则散列对不上。
+- `manifest.json`：`version`（日期）、`tabs`（六个标签名，按顺序，两份相同）、`packs`。每一份有 `name`（写进总览文件夹时的文件名，不含扩展名）、`file`（上面的文件名）、`released`（发布过的每一版的 SHA-256，最后一项是当前这一版）。`released` 只加不删，否则装过那一版的用户再也升不上来。
+- `shared/tools/update_overview.py <dist 目录> <版本>` 换成新版并在 `released` 末尾加一项；`--check` 核对散列、标签名与文件名，在两端的 CI 里跑。
 
 macOS 由 `build-app.sh` 复制进应用包的 `Resources/overview/`（保留子目录，与仓库里的相对位置一致），用 `BundleStaticDataProvider.bundledFile` 找；Windows 用 `include_bytes!` 嵌进 exe。
 
@@ -60,6 +60,8 @@ macOS 由 `build-app.sh` 复制进应用包的 `Resources/overview/`（保留子
 
 读写出错（云盘上的文件取不回来、文件正被占用、磁盘满）时是 `failed`，等下一个时机再试，不循环重试。日志记错误的种类，不记完整路径。用例在 `shared/fixtures/overview/cases.json`，两端跑同一份。
 
+两份总览各判断一次，页上只显示一个状态，取最需要用户留意的一份：`noEVEFolder`、`noAccess`、`failed`、`modified`（写明是哪个文件）、`outdated`、`missing`、`current`，从前到后。前两种对两份总是同时出现。
+
 macOS 上「文稿」的权限被拒后，`fileExists` 对 `EVE` 文件夹返回假，与文件夹不存在分不开。所以用 `opendir` 判断：`EPERM`、`EACCES` 是 `noAccess`，`ENOENT` 是 `noEVEFolder`。
 
 ### 4.3 写入
@@ -71,12 +73,12 @@ macOS 上「文稿」的权限被拒后，`fileExists` 对 `EVE` 文件夹返回
 
 ## 5 时机
 
-启动时（macOS 受 D6 约束）、打开「总览」页时、开关或日志目录变化时。都在后台线程做，不占主线程；上一次没做完时不重复开始，做完后用最新的输入再做一次。演示模式不碰磁盘。
+启动时（macOS 受 D6 约束）、打开「总览」页或从别的窗口切回这一页时、开关或日志目录变化时。都在后台线程做，不占主线程；上一次没做完时不重复开始，做完后用最新的输入再做一次。演示模式不碰磁盘。
 
 ## 6 页面
 
 从上到下：
 
-1. 名称、版本与状态行；开关；文件夹路径与「在访达中显示」（Windows 是「打开文件夹」）。`noAccess` 时另有「打开系统设置」。
-2. 五个标签各一行：标签名与什么时候用。
-3. 游戏里的导入步骤：备份、重置、导入、重新登录；每个账号各导入一次；应用更新带来新版后要重新导入。
+1. 开关；两份总览各一行（名字与区别）；状态；文件夹路径与「在访达中显示」（Windows 是「在资源管理器中显示」）。`noAccess` 时另有「打开系统设置」。
+2. 游戏里的导入步骤：备份、重置、导入、重新登录；每个账号各导入一次；应用更新带来新版后要重新导入；列宽不在总览文件里，要在游戏里拖一次。
+3. 六个标签各一行：标签名与什么时候用。

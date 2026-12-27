@@ -75,6 +75,10 @@ jobs:
       - name: 行话对照表生成结果
         run: python3 shared/tools/gen_glossary.py --check
 
+      # 自带总览的成品与清单里的散列对不上，或标签名与成品不一致时，在这里拦下（docs/design-overview-pack.md 第 3 节）。
+      - name: 自带总览
+        run: python3 shared/tools/update_overview.py --check
+
       # 只查 macOS 的 Swift 代码；windows/ 的 Rust 与 Slint 由 windows.yml 查。
       - name: 质量门禁
         run: python3 scripts/check_quality.py macos/Sources macos/Tests

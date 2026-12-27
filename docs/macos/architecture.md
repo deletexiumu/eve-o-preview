@@ -1083,6 +1083,7 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 | `Permissions/SystemPermissionService.swift` | 6.6 节的权限 |
 | `Hotkeys/CarbonHotkeyRegistrar.swift` | 6.5 节 |
 | `ImeFollow/ImeCandidateFollower.swift`、`ImeCandidateMover.swift` | 输入法候选框跟随：主线程上的单击监听与启停，专用线程上的窗口监听与移动 |
+| `OverviewPack/OverviewInstaller.swift` | 自带总览的核对与写入（[设计文档](../design-overview-pack.md)） |
 | `Capture/CaptureTypes.swift` | `CapturedFrame`、`CaptureService` |
 | `Capture/SCKCaptureService.swift` | `reconcile`、会话表、宽限期与防抖 |
 | `Capture/WindowCaptureSession.swift` | 单条流的建立、更新、停止、重试 |
@@ -1106,6 +1107,7 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 | `Settings/ClientsPage.swift`、`PreviewsPage.swift`、`SwitchingPage.swift`、`ProfilesPage.swift`、`PermissionsPage.swift`、`AboutPage.swift` | 6 个页 |
 | `FrameLimit/FrameLimitController.swift`、`FrameLimitController+Monitor.swift`、`AppCoordinator+FrameLimit.swift` | 后台限帧与负载对比的总控 |
 | `Settings/LoadPage.swift`、`LoadChart.swift` | 「帧率与负载」页 |
+| `OverviewPack/OverviewController.swift`、`AppCoordinator+Overview.swift`、`Settings/OverviewPage.swift` | 自带总览：什么时候核对，「总览」页（[设计文档](../design-overview-pack.md)） |
 | `Settings/HotkeyRecorderView.swift`、`Settings/FormComponents.swift` | 热键录制、公用表单控件 |
 | `Support/L10n.swift`、`Support/NSColor+Hex.swift` | 界面文字（第一轮反馈后迁到 `Localization/`）、颜色换算 |
 | `Debug/FakeServices.swift` | `EVEO_FAKE=1` 时的假服务 |
@@ -1118,6 +1120,7 @@ v1.1 起菜单新增「检查更新…」「报告问题…」，有可用更新
 
 1. 运行 `swift build -c release --product EVEOPreview`。环境变量 `UNIVERSAL=1` 时改为按 `arm64-apple-macosx14.0` 与 `x86_64-apple-macosx14.0` 两个三元组各编译一次，再用 `lipo -create` 合成通用二进制。不用 `swift build --arch arm64 --arch x86_64`，因为那条路径依赖 Xcode 的 xcbuild，只装 Command Line Tools 时不可用。
 2. 建 `dist/EVE-O Preview.app/Contents/{MacOS,Resources}`，把可执行文件复制为 `Contents/MacOS/EVEOPreview`。
+   随后把 `shared/static/` 的星图、武器数据与 `overview/` 目录（自带总览）复制进 `Contents/Resources`。
 3. 用 `macos/packaging/Info.plist` 生成 `Contents/Info.plist`，把版本号换成环境变量 `VERSION`（默认取仓库根目录 `VERSION` 文件的内容），并用 `plutil -lint` 检查。
 4. 如果存在 `macos/packaging/AppIcon.png`，用 `sips` 与 `iconutil` 生成 `Contents/Resources/AppIcon.icns`。随后写入两个附加键：`EVEOBuildLabel` 取环境变量 `LABEL`（默认等于 `VERSION`）；`EVEOBuildCommit` 取 `git rev-parse --short=7 HEAD`，不在 git 仓库里时不写。自动更新用这两个键区分正式版与 PR、`main` 的构建（v1.1 设计 8.3 节）。
 5. 选签名身份：`SIGN_IDENTITY` 有值时用它；否则钥匙串里有 `EVEO Preview Dev` 时用它；都没有时用 `-`（ad-hoc）。运行 `codesign --force --sign "$身份" --identifier io.github.deletexiumu.eveopreview-macos "dist/EVE-O Preview.app"`，再用 `codesign --verify --strict` 检查。
