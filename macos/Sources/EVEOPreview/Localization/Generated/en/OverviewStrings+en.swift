@@ -28,7 +28,7 @@ struct OverviewStringsEN: OverviewStrings {
     var statusFailed: String { "The overview folder could not be read or written. The app tries again the next time you open this page." }
     // MARK: 标签
     var tabsHeader: String { "The seven tabs" }
-    var tabsNote: String { "Tab and preset names are in Chinese. The number at the start of a preset shows which tab it belongs to; right-click a tab to switch presets. For looting, switch to “5 打捞”." }
+    var tabsNote: String { "Tab and preset names are in Chinese. Presets that start with the same number belong together; right-click a tab to switch presets. For looting, switch to “5 打捞”." }
     var tabRatting: String { "Ratting: belts, combat sites, deadspace and abyssals." }
     var tabSkirmish: String { "Skirmish: defending nullsec, ESS, lowsec and small gangs." }
     var tabFleet: String { "Fleet battle: fights with hundreds of pilots and capitals. Lists only key targets to reduce lag." }

@@ -28,7 +28,7 @@ struct OverviewStringsDE: OverviewStrings {
     var statusFailed: String { "Der Übersichtsordner konnte nicht gelesen oder beschrieben werden. Beim nächsten Öffnen dieser Seite wird es erneut versucht." }
     // MARK: 标签
     var tabsHeader: String { "Die sieben Tabs" }
-    var tabsNote: String { "Die Namen der Tabs und Voreinstellungen sind chinesisch. Die Ziffer am Anfang einer Voreinstellung zeigt, zu welchem Tab sie gehört; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“." }
+    var tabsNote: String { "Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“." }
     var tabRatting: String { "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss." }
     var tabSkirmish: String { "Gefecht: Verteidigung im Nullsec, ESS, Lowsec und kleine Gruppen." }
     var tabFleet: String { "Flottenschlacht: Kämpfe mit Hunderten Piloten und Capitals. Zeigt nur wichtige Ziele, damit es weniger ruckelt." }

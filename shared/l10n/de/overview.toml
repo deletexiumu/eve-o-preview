@@ -25,7 +25,7 @@ statusFailed = "Der Übersichtsordner konnte nicht gelesen oder beschrieben werd
 
 # 标签。
 tabsHeader = "Die sieben Tabs"
-tabsNote = "Die Namen der Tabs und Voreinstellungen sind chinesisch. Die Ziffer am Anfang einer Voreinstellung zeigt, zu welchem Tab sie gehört; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
+tabsNote = "Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
 tabRatting = "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss."
 tabSkirmish = "Gefecht: Verteidigung im Nullsec, ESS, Lowsec und kleine Gruppen."
 tabFleet = "Flottenschlacht: Kämpfe mit Hunderten Piloten und Capitals. Zeigt nur wichtige Ziele, damit es weniger ruckelt."

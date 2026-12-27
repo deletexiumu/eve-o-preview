@@ -134,7 +134,7 @@ impl OverviewStrings for OverviewStringsEn {
         "The seven tabs"
     }
     fn tabs_note(&self) -> &'static str {
-        "Tab and preset names are in Chinese. The number at the start of a preset shows which tab it belongs to; right-click a tab to switch presets. For looting, switch to “5 打捞”."
+        "Tab and preset names are in Chinese. Presets that start with the same number belong together; right-click a tab to switch presets. For looting, switch to “5 打捞”."
     }
     fn tab_ratting(&self) -> &'static str {
         "Ratting: belts, combat sites, deadspace and abyssals."
@@ -233,7 +233,7 @@ impl OverviewStrings for OverviewStringsZh {
         "七个标签"
     }
     fn tabs_note(&self) -> &'static str {
-        "名字开头的数字表示预设属于哪个标签，右键标签可以换预设。要捡货时换成「5 打捞」。"
+        "开头数字相同的预设是同一类，右键标签可以换预设。要捡货时换成「5 打捞」。"
     }
     fn tab_ratting(&self) -> &'static str {
         "刷标、战斗信号、死亡空间、深渊。"
@@ -332,7 +332,7 @@ impl OverviewStrings for OverviewStringsRu {
         "Семь вкладок"
     }
     fn tabs_note(&self) -> &'static str {
-        "Названия вкладок и наборов на китайском. Цифра в начале названия набора показывает, к какой вкладке он относится; сменить набор можно правым щелчком по вкладке. Для сбора лута выберите «5 打捞»."
+        "Названия вкладок и наборов на китайском. Наборы с одинаковой цифрой в начале относятся к одной группе; сменить набор можно правым щелчком по вкладке. Для сбора лута выберите «5 打捞»."
     }
     fn tab_ratting(&self) -> &'static str {
         "Фарм: пояса, боевые аномалии, дедспейс и бездна."
@@ -431,7 +431,7 @@ impl OverviewStrings for OverviewStringsJa {
         "7 つのタブ"
     }
     fn tabs_note(&self) -> &'static str {
-        "タブとプリセットの名前は中国語です。プリセット名の先頭の数字は、どのタブのものかを表します。タブを右クリックするとプリセットを切り替えられます。回収のときは「5 打捞」に切り替えてください。"
+        "タブとプリセットの名前は中国語です。先頭の数字が同じプリセットは同じ種類です。タブを右クリックするとプリセットを切り替えられます。回収のときは「5 打捞」に切り替えてください。"
     }
     fn tab_ratting(&self) -> &'static str {
         "ラッティング：ベルト、戦闘サイト、デッドスペース、アビス。"
@@ -530,7 +530,7 @@ impl OverviewStrings for OverviewStringsKo {
         "일곱 개의 탭"
     }
     fn tabs_note(&self) -> &'static str {
-        "탭과 프리셋 이름은 중국어입니다. 프리셋 이름 앞의 숫자는 어느 탭의 것인지 나타냅니다. 탭을 오른쪽 클릭하면 프리셋을 바꿀 수 있습니다. 루팅할 때는 '5 打捞'로 바꾸십시오."
+        "탭과 프리셋 이름은 중국어입니다. 앞의 숫자가 같은 프리셋은 같은 종류입니다. 탭을 오른쪽 클릭하면 프리셋을 바꿀 수 있습니다. 루팅할 때는 '5 打捞'로 바꾸십시오."
     }
     fn tab_ratting(&self) -> &'static str {
         "래팅: 벨트, 전투 사이트, 데드스페이스, 어비스."
@@ -629,7 +629,7 @@ impl OverviewStrings for OverviewStringsFr {
         "Les sept onglets"
     }
     fn tabs_note(&self) -> &'static str {
-        "Les noms des onglets et des préréglages sont en chinois. Le chiffre au début d'un préréglage indique son onglet ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »."
+        "Les noms des onglets et des préréglages sont en chinois. Les préréglages qui commencent par le même chiffre vont ensemble ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »."
     }
     fn tab_ratting(&self) -> &'static str {
         "Ratting : ceintures, sites de combat, deadspace et abysses."
@@ -728,7 +728,7 @@ impl OverviewStrings for OverviewStringsDe {
         "Die sieben Tabs"
     }
     fn tabs_note(&self) -> &'static str {
-        "Die Namen der Tabs und Voreinstellungen sind chinesisch. Die Ziffer am Anfang einer Voreinstellung zeigt, zu welchem Tab sie gehört; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
+        "Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
     }
     fn tab_ratting(&self) -> &'static str {
         "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss."
@@ -827,7 +827,7 @@ impl OverviewStrings for OverviewStringsEs {
         "Las siete pestañas"
     }
     fn tabs_note(&self) -> &'static str {
-        "Los nombres de las pestañas y los preajustes están en chino. El número al principio de un preajuste indica a qué pestaña pertenece; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”."
+        "Los nombres de las pestañas y los preajustes están en chino. Los preajustes que empiezan por el mismo número son del mismo tipo; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”."
     }
     fn tab_ratting(&self) -> &'static str {
         "Ratting: cinturones, sitios de combate, deadspace y abismos."

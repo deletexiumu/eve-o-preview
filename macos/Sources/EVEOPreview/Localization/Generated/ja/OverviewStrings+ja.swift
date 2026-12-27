@@ -28,7 +28,7 @@ struct OverviewStringsJA: OverviewStrings {
     var statusFailed: String { "オーバービューフォルダの読み書きに失敗しました。次にこのページを開いたときに再試行します。" }
     // MARK: 标签
     var tabsHeader: String { "7 つのタブ" }
-    var tabsNote: String { "タブとプリセットの名前は中国語です。プリセット名の先頭の数字は、どのタブのものかを表します。タブを右クリックするとプリセットを切り替えられます。回収のときは「5 打捞」に切り替えてください。" }
+    var tabsNote: String { "タブとプリセットの名前は中国語です。先頭の数字が同じプリセットは同じ種類です。タブを右クリックするとプリセットを切り替えられます。回収のときは「5 打捞」に切り替えてください。" }
     var tabRatting: String { "ラッティング：ベルト、戦闘サイト、デッドスペース、アビス。" }
     var tabSkirmish: String { "小規模戦：ヌルセクの防衛、ESS、ローセク、少人数での戦闘。" }
     var tabFleet: String { "艦隊戦：数百人規模の戦闘や主力艦戦。重要な目標だけを表示し、動作の重さを抑えます。" }
