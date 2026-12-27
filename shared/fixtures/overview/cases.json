@@ -1,0 +1,42 @@
+{
+  "folders": {
+    "macos": [
+      {"name": "没有设置日志目录", "configured": null, "documents": "/Users/a/Documents", "expected": "/Users/a/Documents/EVE/Overview"},
+      {"name": "只有空白算没有设置", "configured": "  ", "documents": "/Users/a/Documents", "expected": "/Users/a/Documents/EVE/Overview"},
+      {"name": "EVE 文件夹搬了家", "configured": "/Volumes/Games/EVE/logs", "documents": "/Users/a/Documents", "expected": "/Volumes/Games/EVE/Overview"},
+      {"name": "填成子文件夹，大小写不同，末尾有斜杠", "configured": "/Volumes/Games/eve/Logs/chatlogs/", "documents": "/Users/a/Documents", "expected": "/Volumes/Games/eve/Overview"},
+      {"name": "日志的备份，上一级不是 EVE", "configured": "/Volumes/Backup/logs", "documents": "/Users/a/Documents", "expected": "/Users/a/Documents/EVE/Overview"},
+      {"name": "最后一段不是 logs", "configured": "/Volumes/Games/EVE", "documents": "/Users/a/Documents", "expected": "/Users/a/Documents/EVE/Overview"},
+      {"name": "只有一段", "configured": "/logs", "documents": "/Users/a/Documents", "expected": "/Users/a/Documents/EVE/Overview"}
+    ],
+    "windows": [
+      {"name": "没有设置日志目录", "configured": null, "documents": "C:\\Users\\a\\Documents", "expected": "C:\\Users\\a\\Documents\\EVE\\Overview"},
+      {"name": "只有空白算没有设置", "configured": "  ", "documents": "C:\\Users\\a\\Documents", "expected": "C:\\Users\\a\\Documents\\EVE\\Overview"},
+      {"name": "EVE 文件夹搬了家", "configured": "D:\\Games\\EVE\\logs", "documents": "C:\\Users\\a\\Documents", "expected": "D:\\Games\\EVE\\Overview"},
+      {"name": "填成子文件夹，大小写不同，用正斜杠", "configured": "D:/Games/eve/Logs/gamelogs/", "documents": "C:\\Users\\a\\Documents", "expected": "D:/Games/eve\\Overview"},
+      {"name": "日志的备份，上一级不是 EVE", "configured": "D:\\Backup\\logs", "documents": "C:\\Users\\a\\Documents", "expected": "C:\\Users\\a\\Documents\\EVE\\Overview"},
+      {"name": "最后一段不是 logs", "configured": "D:\\Games\\EVE", "documents": "C:\\Users\\a\\Documents", "expected": "C:\\Users\\a\\Documents\\EVE\\Overview"},
+      {"name": "盘符下的 logs", "configured": "D:\\logs", "documents": "C:\\Users\\a\\Documents", "expected": "C:\\Users\\a\\Documents\\EVE\\Overview"}
+    ]
+  },
+  "plans": [
+    {"name": "没有 EVE 文件夹", "folder": "missing", "file": null, "enabled": true, "released": ["a", "b"], "status": "noEVEFolder", "write": "none"},
+    {"name": "没有权限", "folder": "denied", "file": null, "enabled": true, "released": ["a", "b"], "status": "noAccess", "write": "none"},
+    {"name": "没有文件，开关开", "folder": "found", "file": null, "enabled": true, "released": ["a", "b"], "status": "missing", "write": "create"},
+    {"name": "没有文件，开关关", "folder": "found", "file": null, "enabled": false, "released": ["a", "b"], "status": "missing", "write": "none"},
+    {"name": "是当前版", "folder": "found", "file": "b", "enabled": true, "released": ["a", "b"], "status": "current", "write": "none"},
+    {"name": "是当前版，开关关", "folder": "found", "file": "b", "enabled": false, "released": ["a", "b"], "status": "current", "write": "none"},
+    {"name": "是旧版，开关开", "folder": "found", "file": "a", "enabled": true, "released": ["a", "b"], "status": "outdated", "write": "replace"},
+    {"name": "是旧版，开关关", "folder": "found", "file": "a", "enabled": false, "released": ["a", "b"], "status": "outdated", "write": "none"},
+    {"name": "用户自己的同名文件", "folder": "found", "file": "x", "enabled": true, "released": ["a", "b"], "status": "modified", "write": "none"},
+    {"name": "用户自己的同名文件，开关关", "folder": "found", "file": "x", "enabled": false, "released": ["a", "b"], "status": "modified", "write": "none"}
+  ],
+  "worst": [
+    {"name": "都是当前版", "statuses": ["current", "current"], "index": 0},
+    {"name": "有一份是用户自己的", "statuses": ["current", "modified"], "index": 1},
+    {"name": "用户自己的比没放进去更要留意", "statuses": ["modified", "missing"], "index": 0},
+    {"name": "旧版比没放进去更要留意", "statuses": ["missing", "outdated"], "index": 1},
+    {"name": "读写失败最先显示", "statuses": ["modified", "failed"], "index": 1},
+    {"name": "一样时取前面的", "statuses": ["missing", "missing"], "index": 0}
+  ]
+}

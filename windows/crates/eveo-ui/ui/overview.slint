@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// 「总览」页，对应 macOS 的 OverviewPage（docs/design-overview-pack.md 第 6 节），从上到下三组：
+// - 自带的总览：开关在配置的 general.installOverview；两份总览各一行；状态与文件夹由 Rust 核对后填；
+// - 六个标签：名字取自清单（游戏里就是这个名字，不随界面语言变），说明取自文字表；
+// - 在游戏里导入的步骤：应用不能替用户点游戏里的按钮，只能写清楚怎么做。
+
+import { Button, Switch } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Footnote, PageHeader, RowGap, SectionHeader, SettingRow } from "components.slint";
+import { OverviewText, SettingsText } from "generated/l10n.slint";
+
+// 名字加一句说明：一份总览，或一个标签。
+export struct OverviewItem {
+    name: string,
+    detail: string,
+}
+
+// 本页的数据。
+export global OverviewModel {
+    // general.installOverview。
+    in-out property <bool> install: true;
+    // 自带的两份总览。
+    in property <[OverviewItem]> packs;
+    // 总览的六个标签，从左到右。
+    in property <[OverviewItem]> tabs;
+    // 自带总览的版本。
+    in property <string> version;
+    // 状态的说明，已按界面语言拼好。
+    in property <string> status;
+    // 总览文件夹。
+    in property <string> folder;
+    // 用户改了开关：Rust 读回。
+    callback edited();
+    // 在资源管理器里打开总览文件夹。
+    callback reveal();
+}
+
+// 导入的一步：左边是序号，右边是说明，可以换行。
+component Step inherits HorizontalLayout {
+    in property <int> number;
+    in property <string> text;
+    spacing: 12px;
+    Text {
+        width: 16px;
+        text: number;
+        color: Theme.text-secondary;
+        font-size: 14px;
+        horizontal-alignment: right;
+    }
+    Text {
+        text: root.text;
+        color: Theme.text;
+        font-size: 14px;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+// 「总览」页。
+export component OverviewPage inherits VerticalLayout {
+    alignment: start;
+    PageHeader {
+        title: OverviewText.page-title;
+        subtitle: OverviewText.page-subtitle;
+    }
+
+    // 第 1 组：开关、两份总览、状态与文件夹。
+    SettingRow {
+        title: OverviewText.auto-toggle;
+        description: OverviewText.auto-help;
+        Switch {
+            checked <=> OverviewModel.install;
+            toggled => { OverviewModel.edited(); }
+        }
+    }
+    for pack in OverviewModel.packs: VerticalLayout {
+        RowGap { }
+        SettingRow {
+            title: pack.name;
+            description: pack.detail;
+        }
+    }
+    RowGap { }
+    SettingRow {
+        title: OverviewText.status-label;
+        description: OverviewModel.status;
+    }
+    RowGap { }
+    SettingRow {
+        title: OverviewText.folder-label;
+        description: OverviewModel.folder;
+        Button {
+            text: SettingsText.reveal-config;
+            clicked => { OverviewModel.reveal(); }
+        }
+    }
+    Footnote { text: OverviewText.version(OverviewModel.version); }
+
+    // 第 2 组：导入步骤。放在标签说明前面：第一次打开这一页的人先要知道下一步做什么。
+    SectionHeader { text: OverviewText.import-header; }
+    Rectangle {
+        background: Theme.card;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Theme.card-border;
+        VerticalLayout {
+            padding: 18px;
+            spacing: 10px;
+            Step { number: 1; text: OverviewText.step-backup; }
+            Step { number: 2; text: OverviewText.step-reset; }
+            Step { number: 3; text: OverviewText.step-import; }
+            Step { number: 4; text: OverviewText.step-relog; }
+        }
+    }
+    Footnote { text: OverviewText.import-note; }
+
+    // 第 3 组：每个标签什么时候用。
+    SectionHeader { text: OverviewText.tabs-header; }
+    for tab[i] in OverviewModel.tabs: VerticalLayout {
+        // 第一行前面不留缝，分组标题自己带间距。
+        if i > 0: RowGap { }
+        SettingRow {
+            title: tab.name;
+            description: tab.detail;
+        }
+    }
+    Footnote { text: OverviewText.tabs-note; }
+
+    // 页底留白。
+    Rectangle { height: 24px; }
+}

@@ -9,6 +9,7 @@ mod hotkey;
 mod intel;
 mod load;
 mod overlay;
+mod overview;
 mod translation;
 mod update;
 
@@ -19,5 +20,6 @@ pub use hotkey::*;
 pub use intel::*;
 pub use load::*;
 pub use overlay::*;
+pub use overview::*;
 pub use translation::*;
 pub use update::*;

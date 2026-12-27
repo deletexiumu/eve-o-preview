@@ -162,6 +162,7 @@ impl App {
         self.show_profiles(window);
         self.show_general(window);
         self.show_load_page(window);
+        self.show_overview(window);
         self.show_alerts(window);
         self.show_chat(window);
         self.show_environment(window);

@@ -44,6 +44,7 @@ pub fn config_summary(config: &AppConfig, load_error: Option<&str>, warnings: &[
             "autoInstallUpdates": general.auto_install_updates,
             "logLevel": to_value(&general.log_level),
             "imeFollow": general.ime_follow,
+            "installOverview": general.install_overview,
             "eveLogDirectory": if custom_log_directory { "custom" } else { "default" },
         },
     })

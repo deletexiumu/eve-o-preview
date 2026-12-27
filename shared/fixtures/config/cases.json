@@ -17,6 +17,7 @@
             "autoInstallUpdates": true,
             "checkForUpdates": true,
             "imeFollow": true,
+            "installOverview": true,
             "language": "en",
             "logLevel": "info",
             "onboardingCompleted": false,

@@ -967,6 +967,70 @@ export global OverlayText {
     in property <string> menu-recent-channels-header: "Recent Channels (24h)";
 }
 
+// 「总览」页的文字。
+export global OverviewText {
+    // 侧栏里的页名，也是页标题。侧栏只有约 140 点宽，宜短。
+    in property <string> page-title: "Overview";
+    // 页标题下的一句说明。
+    in property <string> page-subtitle: "Two ready-made EVE overviews with one tab per situation. Import one in the game to use it.";
+    // 总览名字下方的版本，如「版本 2026.12.27」。
+    pure callback version(version: string) -> string;
+    // 常规版的一句说明：只有正在和你有限交战的人闪，大型会战用它。
+    in property <string> pack-steady: "Only pilots in a limited engagement with you flash. Recommended for large fights.";
+    // 闪烁版的一句说明：不是自己人的整行闪，包括中立。
+    in property <string> pack-flashing: "Everyone who isn't friendly flashes across the whole row, including neutrals.";
+    // 开关：自动放进 EVE 的总览文件夹并保持最新。
+    in property <string> auto-toggle: "Keep it in EVE's overview folder";
+    // 开关下方的说明：只写自带的两个文件，不碰用户自己的总览。
+    in property <string> auto-help: "Also replaced with the new version when the app updates. Only the two files below are written; your own overviews are never touched.";
+    // 状态一行的标签，宜短。
+    in property <string> status-label: "Status";
+    // 总览文件夹一行的标签。
+    in property <string> folder-label: "Overview folder";
+    // 状态：正在检查。
+    in property <string> status-checking: "Checking…";
+    // 状态：总览文件夹里已是最新版，可以在游戏里导入。
+    in property <string> status-current: "Up to date and ready to import in the game.";
+    // 状态：总览文件夹里没有，因为开关关着。
+    in property <string> status-missing: "This overview isn't in the overview folder yet. Turn on the switch above to add it.";
+    // 状态：总览文件夹里是旧版，因为开关关着。
+    in property <string> status-outdated: "The overview folder has an older version. Turn on the switch above to update it.";
+    // 状态：总览文件夹里有同名但内容不同的文件，可能是用户自己导出的，所以没有动它；改名或删除它以后会放入自带的版本。{name} 是文件名。
+    pure callback status-modified(name: string) -> string;
+    // 状态：没找到 EVE 的文件夹，要先运行一次 EVE；在别处时到「提醒」页设置日志目录。
+    in property <string> status-no-folder: "EVE's folder was not found. Run EVE once first. If it is not in the default place, set the log folder on the Alerts page.";
+    // 状态：读写文件失败，下次打开这一页时重试。
+    in property <string> status-failed: "The overview folder could not be read or written. The app tries again the next time you open this page.";
+    // 六个标签一组的标题。
+    in property <string> tabs-header: "The six tabs";
+    // 标签一组的说明：总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。
+    in property <string> tabs-note: "Tab and preset names are in Chinese. The number at the start of a preset shows which tab it belongs to; right-click a tab to switch presets. For looting, switch to “5 打捞”.";
+    // 「刷怪」标签什么时候用。
+    in property <string> tab-ratting: "Ratting: belts, combat sites, deadspace and abyssals.";
+    // 「交战」标签什么时候用。
+    in property <string> tab-skirmish: "Skirmish: defending nullsec, ESS, lowsec and small gangs.";
+    // 「会战」标签什么时候用。
+    in property <string> tab-fleet: "Fleet battle: fights with hundreds of pilots and capitals. Lists only key targets to reduce lag.";
+    // 「跑蛋」标签什么时候用。
+    in property <string> tab-pod: "Pod: save your capsule. Lists the sun, planets, moons and asteroid belts.";
+    // 「航行」标签什么时候用。
+    in property <string> tab-travel: "Travel: jump out or dock. Lists gates, jump bridges, wormholes, stations and citadels.";
+    // 「特殊」标签什么时候用。
+    in property <string> tab-special: "Special: ESS, beacons, cynos and cyno inhibitors.";
+    // 导入步骤一组的标题。
+    in property <string> import-header: "Import it in the game";
+    // 步骤下方的说明：总览按账号保存，每个账号导入一次；应用带来新版后要重新导入；列宽要在游戏里拖一次。
+    in property <string> import-note: "The overview is stored per account, so import it once on each account. After an app update brings a new version, import it again. Column widths aren't part of an overview file; drag the column dividers once in the game and it remembers them.";
+    // 第 1 步：在总览设置的 Misc 页点 Export Settings 备份。反引号里是游戏英文界面的按钮名，保留英文、不写反引号。
+    in property <string> step-backup: "Open the Misc tab of the overview settings and choose Export Settings to back up your current overview.";
+    // 第 2 步：点 Reset All Settings。
+    in property <string> step-reset: "Choose Reset All Settings to clear the old tabs and presets.";
+    // 第 3 步：点 Import Settings，选中两个版本之一，勾选 Check All，导入。
+    in property <string> step-import: "Choose Import Settings, select one of the two versions above, tick Check All, and import.";
+    // 第 4 步：重新登录一次角色。
+    in property <string> step-relog: "Log in to the character again so the interface refreshes completely.";
+}
+
 // 翻译域的文字。
 export global TranslationText {
     // 页标题下的一句说明。

@@ -1,0 +1,42 @@
+# overview 域的文字（en）。键的用途见 ../keys/overview.toml。
+
+[OverviewStrings]
+
+# 页头。
+pageTitle = "Overview"
+pageSubtitle = "Two ready-made EVE overviews with one tab per situation. Import one in the game to use it."
+
+# 总览与状态。
+version = "Version {version}"
+packSteady = "Only pilots in a limited engagement with you flash. Recommended for large fights."
+packFlashing = "Everyone who isn't friendly flashes across the whole row, including neutrals."
+autoToggle = "Keep it in EVE's overview folder"
+autoHelp = "Also replaced with the new version when the app updates. Only the two files below are written; your own overviews are never touched."
+statusLabel = "Status"
+folderLabel = "Overview folder"
+statusChecking = "Checking…"
+statusCurrent = "Up to date and ready to import in the game."
+statusMissing = "This overview isn't in the overview folder yet. Turn on the switch above to add it."
+statusOutdated = "The overview folder has an older version. Turn on the switch above to update it."
+statusModified = "The overview folder's “{name}” differs from the built-in one. It may be one you exported, so it was left alone. Rename or delete it and come back to this page to get the built-in version."
+statusNoFolder = "EVE's folder was not found. Run EVE once first. If it is not in the default place, set the log folder on the Alerts page."
+statusNoAccess = "The system doesn't allow access to the Documents folder, so the file can't be added."
+statusFailed = "The overview folder could not be read or written. The app tries again the next time you open this page."
+
+# 标签。
+tabsHeader = "The six tabs"
+tabsNote = "Tab and preset names are in Chinese. The number at the start of a preset shows which tab it belongs to; right-click a tab to switch presets. For looting, switch to “5 打捞”."
+tabRatting = "Ratting: belts, combat sites, deadspace and abyssals."
+tabSkirmish = "Skirmish: defending nullsec, ESS, lowsec and small gangs."
+tabFleet = "Fleet battle: fights with hundreds of pilots and capitals. Lists only key targets to reduce lag."
+tabPod = "Pod: save your capsule. Lists the sun, planets, moons and asteroid belts."
+tabTravel = "Travel: jump out or dock. Lists gates, jump bridges, wormholes, stations and citadels."
+tabSpecial = "Special: ESS, beacons, cynos and cyno inhibitors."
+
+# 导入步骤。
+importHeader = "Import it in the game"
+importNote = "The overview is stored per account, so import it once on each account. After an app update brings a new version, import it again. Column widths aren't part of an overview file; drag the column dividers once in the game and it remembers them."
+stepBackup = "Open the Misc tab of the overview settings and choose Export Settings to back up your current overview."
+stepReset = "Choose Reset All Settings to clear the old tabs and presets."
+stepImport = "Choose Import Settings, select one of the two versions above, tick Check All, and import."
+stepRelog = "Log in to the character again so the interface refreshes completely."

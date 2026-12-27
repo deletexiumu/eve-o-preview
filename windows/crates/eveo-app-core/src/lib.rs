@@ -6,6 +6,7 @@
 // - session：会话标记 session.json 与上一次崩溃的证据（WER 报告目录、日志里的 fault 行）。
 // - report：问题报告的收集（读日志与 WER 报告、脱敏）与压缩包的写出。
 // - log：全局的日志入口与写日志文件（带轮转、限速，panic 时记一条 fault）。
+// - overview：把自带的总览放进 EVE 的总览文件夹（后台线程，只用标准库）。
 // - paths：%APPDATA% 与 %LOCALAPPDATA% 下的数据位置（架构文档 4.10 节）。
 // - gesture：缩略图的鼠标手势状态机；flash：战斗提醒的闪烁曲线。
 // - game_log：游戏日志的跟踪服务（后台线程轮询 Gamelogs，只用标准库）。
@@ -31,6 +32,7 @@ pub mod gesture;
 pub mod load_monitor;
 pub mod lock_effect;
 pub mod log;
+pub mod overview;
 pub mod paths;
 pub mod pilots;
 mod poller;

@@ -5,7 +5,7 @@
 use eveo_core::model::AppLanguage;
 use slint::ComponentHandle;
 
-use crate::{ProblemReportWindow, SettingsWindow, UpdateWindow, SettingsText, CombatText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, TranslationText, UpdateText};
+use crate::{ProblemReportWindow, SettingsWindow, UpdateWindow, SettingsText, CombatText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, OverviewText, TranslationText, UpdateText};
 
 /// 填一个窗口的全部全局。
 macro_rules! fill {
@@ -497,6 +497,38 @@ macro_rules! fill {
     text.set_channel_switcher_empty(overlay.channel_switcher_empty().into());
     text.set_menu_built_in_channels_header(overlay.menu_built_in_channels_header().into());
     text.set_menu_recent_channels_header(overlay.menu_recent_channels_header().into());
+    let overview = eveo_l10n::overview(language);
+    let text = ui.global::<OverviewText>();
+    text.set_page_title(overview.page_title().into());
+    text.set_page_subtitle(overview.page_subtitle().into());
+    text.on_version(move |version| overview.version(&version).into());
+    text.set_pack_steady(overview.pack_steady().into());
+    text.set_pack_flashing(overview.pack_flashing().into());
+    text.set_auto_toggle(overview.auto_toggle().into());
+    text.set_auto_help(overview.auto_help().into());
+    text.set_status_label(overview.status_label().into());
+    text.set_folder_label(overview.folder_label().into());
+    text.set_status_checking(overview.status_checking().into());
+    text.set_status_current(overview.status_current().into());
+    text.set_status_missing(overview.status_missing().into());
+    text.set_status_outdated(overview.status_outdated().into());
+    text.on_status_modified(move |name| overview.status_modified(&name).into());
+    text.set_status_no_folder(overview.status_no_folder().into());
+    text.set_status_failed(overview.status_failed().into());
+    text.set_tabs_header(overview.tabs_header().into());
+    text.set_tabs_note(overview.tabs_note().into());
+    text.set_tab_ratting(overview.tab_ratting().into());
+    text.set_tab_skirmish(overview.tab_skirmish().into());
+    text.set_tab_fleet(overview.tab_fleet().into());
+    text.set_tab_pod(overview.tab_pod().into());
+    text.set_tab_travel(overview.tab_travel().into());
+    text.set_tab_special(overview.tab_special().into());
+    text.set_import_header(overview.import_header().into());
+    text.set_import_note(overview.import_note().into());
+    text.set_step_backup(overview.step_backup().into());
+    text.set_step_reset(overview.step_reset().into());
+    text.set_step_import(overview.step_import().into());
+    text.set_step_relog(overview.step_relog().into());
     let translation = eveo_l10n::translation(language);
     let text = ui.global::<TranslationText>();
     text.set_page_subtitle(translation.page_subtitle().into());
