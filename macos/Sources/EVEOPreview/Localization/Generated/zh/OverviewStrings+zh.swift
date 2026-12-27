@@ -23,16 +23,17 @@ struct OverviewStringsZH: OverviewStrings {
     var statusMissing: String { "总览文件夹里还没有这份总览。打开上面的开关就会放进去。" }
     var statusOutdated: String { "总览文件夹里是旧版。打开上面的开关就会换成新版。" }
     func statusModified(_ name: String) -> String { "总览文件夹里的「\(name)」与自带的内容不同，可能是你自己导出的，所以没有动它。把它改名或删掉，再回到这一页，就会放入自带的版本。" }
-    var statusNoFolder: String { "没有找到 EVE 的文件夹。先运行一次 EVE；如果它不在默认位置，请在「提醒」页设置日志目录。" }
+    var statusNoFolder: String { "没有找到 EVE 的文件夹。先运行一次 EVE；如果它不在默认位置，请在「提醒」页选择 EVE 文件夹里的 logs 文件夹。" }
     var statusNoAccess: String { "系统不允许访问「文稿」文件夹，所以放不进去。" }
     var statusFailed: String { "读写总览文件夹失败，下次打开这一页时会再试。" }
     // MARK: 标签
-    var tabsHeader: String { "六个标签" }
+    var tabsHeader: String { "七个标签" }
     var tabsNote: String { "名字开头的数字表示预设属于哪个标签，右键标签可以换预设。要捡货时换成「5 打捞」。" }
     var tabRatting: String { "刷标、战斗信号、死亡空间、深渊。" }
     var tabSkirmish: String { "0.0 反收割、ESS、低安和小队战斗。" }
     var tabFleet: String { "几百上千人的会战与旗舰战。只列关键目标，减少卡顿。" }
-    var tabPod: String { "船没了保住蛋：恒星、行星、卫星和小行星带。" }
+    var tabLogi: String { "给友军遥修：只列友军舰船，包括舰队外的蓝名。" }
+    var tabPod: String { "船没了保住蛋：恒星、行星、海关、天钩、卫星和小行星带。" }
     var tabTravel: String { "赶路、跳走或进站：星门、跳桥、虫洞、空间站和堡垒。" }
     var tabSpecial: String { "事件监测装置、信标、诱导和反诱导。" }
     // MARK: 导入步骤

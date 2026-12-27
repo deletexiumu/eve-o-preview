@@ -42,6 +42,7 @@ public final class OverviewInstaller: OverviewInstalling {
 
     /// 逐份核对，合成一个结果。
     private func syncAll(_ request: OverviewRequest) -> OverviewReport {
+        if request.enabled { Self.removeStaleTemporaries(in: request.eveDirectory) }
         let statuses = manifest.packs.map { pack -> OverviewStatus in
             do {
                 return try sync(pack, request)
@@ -80,6 +81,26 @@ public final class OverviewInstaller: OverviewInstalling {
     }
 
     // MARK: - 读写文件
+
+    /// 临时文件名的开头与结尾。
+    private static let temporaryPrefix = ".eveo-overview-"
+    private static let temporarySuffix = ".tmp"
+    /// 临时文件放了这么多秒就是以前留下的。
+    private static let staleAge: TimeInterval = 600
+
+    /// 删掉以前写到一半被结束时留下的临时文件。只删自己的名字、而且放了一阵的，不碰另一个进程正在写的。
+    private static func removeStaleTemporaries(in eveDirectory: String) {
+        let directory = URL(fileURLWithPath: eveDirectory, isDirectory: true)
+            .appendingPathComponent(OverviewRules.overviewFolderName, isDirectory: true)
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for file in files where file.lastPathComponent.hasPrefix(temporaryPrefix)
+            && file.lastPathComponent.hasSuffix(temporarySuffix) {
+            let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            guard let modified, Date().timeIntervalSince(modified) > staleAge else { continue }
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
 
     /// `EVE` 文件夹的情况。不用 `fileExists`：没有权限时它也返回假，与文件夹不存在分不开。
     private static func access(to path: String) -> OverviewFolderAccess {
@@ -124,7 +145,7 @@ public final class OverviewInstaller: OverviewInstalling {
 
     /// 在总览文件夹里写一个临时文件并刷到磁盘。以 `.` 开头、以 `.tmp` 结尾，不会出现在游戏的导入列表里。
     private static func writeTemporary(in directory: URL, data: Data) throws -> URL {
-        let url = directory.appendingPathComponent(".eveo-overview-\(UUID().uuidString).tmp")
+        let url = directory.appendingPathComponent(temporaryPrefix + UUID().uuidString + temporarySuffix)
         do {
             try data.write(to: url, options: .withoutOverwriting)
             let handle = try FileHandle(forWritingTo: url)

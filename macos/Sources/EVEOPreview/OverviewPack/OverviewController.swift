@@ -15,7 +15,7 @@ final class OverviewController {
     /// 上次请求核对时的输入，配置变化时比较；nil 表示这次运行还没有核对过。
     @ObservationIgnored private(set) var requested: OverviewRequest?
     /// 有新结果时调用。
-    @ObservationIgnored var onReport: ((OverviewReport) -> Void)?
+    @ObservationIgnored var onReport: ((OverviewRequest, OverviewReport) -> Void)?
 
     /// 核对与写入的实现。
     @ObservationIgnored private let installer: any OverviewInstalling
@@ -42,15 +42,15 @@ final class OverviewController {
         isRunning = true
         Task { [weak self, installer] in
             let result = await installer.sync(request)
-            self?.finished(result)
+            self?.finished(request, result)
         }
     }
 
     /// 一次核对完成：公布结果，有排着的请求时接着跑。
-    private func finished(_ result: OverviewReport) {
+    private func finished(_ request: OverviewRequest, _ result: OverviewReport) {
         isRunning = false
         report = result
-        onReport?(result)
+        onReport?(request, result)
         if let next {
             self.next = nil
             check(next)

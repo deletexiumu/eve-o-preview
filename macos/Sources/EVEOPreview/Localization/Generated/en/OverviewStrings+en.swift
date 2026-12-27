@@ -23,16 +23,17 @@ struct OverviewStringsEN: OverviewStrings {
     var statusMissing: String { "This overview isn't in the overview folder yet. Turn on the switch above to add it." }
     var statusOutdated: String { "The overview folder has an older version. Turn on the switch above to update it." }
     func statusModified(_ name: String) -> String { "The overview folder's “\(name)” differs from the built-in one. It may be one you exported, so it was left alone. Rename or delete it and come back to this page to get the built-in version." }
-    var statusNoFolder: String { "EVE's folder was not found. Run EVE once first. If it is not in the default place, set the log folder on the Alerts page." }
+    var statusNoFolder: String { "EVE's folder was not found. Run EVE once first. If it is not in the default place, choose the logs folder inside the EVE folder on the Alerts page." }
     var statusNoAccess: String { "The system doesn't allow access to the Documents folder, so the file can't be added." }
     var statusFailed: String { "The overview folder could not be read or written. The app tries again the next time you open this page." }
     // MARK: 标签
-    var tabsHeader: String { "The six tabs" }
+    var tabsHeader: String { "The seven tabs" }
     var tabsNote: String { "Tab and preset names are in Chinese. The number at the start of a preset shows which tab it belongs to; right-click a tab to switch presets. For looting, switch to “5 打捞”." }
     var tabRatting: String { "Ratting: belts, combat sites, deadspace and abyssals." }
     var tabSkirmish: String { "Skirmish: defending nullsec, ESS, lowsec and small gangs." }
     var tabFleet: String { "Fleet battle: fights with hundreds of pilots and capitals. Lists only key targets to reduce lag." }
-    var tabPod: String { "Pod: save your capsule. Lists the sun, planets, moons and asteroid belts." }
+    var tabLogi: String { "Logistics: remote repairs. Lists only friendly ships, including blues outside your fleet." }
+    var tabPod: String { "Pod: save your capsule. Lists the sun, planets, customs offices, skyhooks, moons and asteroid belts." }
     var tabTravel: String { "Travel: jump out or dock. Lists gates, jump bridges, wormholes, stations and citadels." }
     var tabSpecial: String { "Special: ESS, beacons, cynos and cyno inhibitors." }
     // MARK: 导入步骤

@@ -23,16 +23,17 @@ struct OverviewStringsFR: OverviewStrings {
     var statusMissing: String { "Elle n'est pas encore dans le dossier. Activez l'option ci-dessus pour l'ajouter." }
     var statusOutdated: String { "Le dossier contient une ancienne version. Activez l'option ci-dessus pour la mettre à jour." }
     func statusModified(_ name: String) -> String { "Le fichier « \(name) » du dossier est différent de la version intégrée. Vous l'avez peut-être exporté vous-même, il n'a donc pas été modifié. Renommez-le ou supprimez-le, puis revenez sur cette page pour obtenir la version intégrée." }
-    var statusNoFolder: String { "Le dossier d'EVE est introuvable. Lancez d'abord EVE une fois. S'il n'est pas à l'emplacement habituel, indiquez le dossier des journaux sur la page « Alertes »." }
+    var statusNoFolder: String { "Le dossier d'EVE est introuvable. Lancez d'abord EVE une fois. S'il n'est pas à l'emplacement habituel, choisissez le dossier logs du dossier EVE sur la page « Alertes »." }
     var statusNoAccess: String { "Le système n'autorise pas l'accès au dossier « Documents » : le fichier ne peut pas être ajouté." }
     var statusFailed: String { "Impossible de lire ou d'écrire dans le dossier. L'application réessaiera à la prochaine ouverture de cette page." }
     // MARK: 标签
-    var tabsHeader: String { "Les six onglets" }
+    var tabsHeader: String { "Les sept onglets" }
     var tabsNote: String { "Les noms des onglets et des préréglages sont en chinois. Le chiffre au début d'un préréglage indique son onglet ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »." }
     var tabRatting: String { "Ratting : ceintures, sites de combat, deadspace et abysses." }
     var tabSkirmish: String { "Escarmouche : défense en nullsec, ESS, lowsec et petits groupes." }
     var tabFleet: String { "Bataille de flotte : des centaines de pilotes et des vaisseaux capitaux. N'affiche que les cibles importantes pour réduire les ralentissements." }
-    var tabPod: String { "Capsule : sauver votre capsule. Soleil, planètes, lunes et ceintures d'astéroïdes." }
+    var tabLogi: String { "Logistique : réparations à distance. N'affiche que les vaisseaux amis, y compris hors de votre flotte." }
+    var tabPod: String { "Capsule : sauver votre capsule. Soleil, planètes, bureaux de douane, skyhooks, lunes et ceintures d'astéroïdes." }
     var tabTravel: String { "Voyage : sauter ou s'amarrer. Portails, ponts de saut, trous de ver, stations et citadelles." }
     var tabSpecial: String { "Spécial : ESS, balises, cynos et inhibiteurs de cyno." }
     // MARK: 导入步骤

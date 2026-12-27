@@ -123,6 +123,44 @@ fn create_never_overwrites() {
     assert_eq!(fs::read_dir(target.parent().unwrap()).unwrap().count(), 1);
 }
 
+/// 判断之后目标变了（用户刚导出了同名文件）：不替换，也不留下临时文件。
+#[test]
+fn replace_rechecks_target() {
+    let eve = Eve::new("recheck");
+    let target = eve.file(0);
+    create(&target, b"mine").unwrap();
+    let old = sha256_hex(b"old");
+    assert_eq!(
+        replace(&target, b"new", Some(&old)).unwrap_err().kind(),
+        ErrorKind::AlreadyExists
+    );
+    assert_eq!(fs::read(&target).unwrap(), b"mine");
+    assert_eq!(fs::read_dir(target.parent().unwrap()).unwrap().count(), 1);
+}
+
+/// 只清掉自己留下的、放了很久的临时文件；刚写的与别的文件不动。
+#[test]
+fn removes_only_stale_temps() {
+    let eve = Eve::new("stale");
+    let folder = eve.0.join("EVE").join(OVERVIEW);
+    fs::create_dir(&folder).unwrap();
+    let hour_ago = std::time::SystemTime::now() - Duration::from_secs(3600);
+    for (name, old) in [
+        (".eveo-overview-1.tmp", true),
+        (".eveo-overview-2.tmp", false),
+        ("mine.tmp", true),
+    ] {
+        let file = fs::File::create(folder.join(name)).unwrap();
+        if old {
+            file.set_modified(hour_ago).unwrap();
+        }
+    }
+    sync(&eve.request(true));
+    assert!(!folder.join(".eveo-overview-1.tmp").exists());
+    assert!(folder.join(".eveo-overview-2.tmp").exists());
+    assert!(folder.join("mine.tmp").exists());
+}
+
 /// 后台核对：正在跑时来的请求排在后面，最后的结果是最新那个请求的。
 #[test]
 fn service_runs_latest_request() {

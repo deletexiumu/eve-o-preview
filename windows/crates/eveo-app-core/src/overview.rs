@@ -14,8 +14,9 @@
 
 use std::fs;
 use std::io::{self, ErrorKind, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
+use std::time::Duration;
 
 use eveo_core::overview::{FolderAccess, OverviewStatus, OverviewWrite, manifest, plan, worst};
 use eveo_core::update::checksums::sha256_hex;
@@ -26,6 +27,12 @@ use crate::log::Logger;
 const LOG: Logger = Logger::new("Overview");
 /// 总览文件夹的名字。
 const OVERVIEW: &str = "Overview";
+/// 临时文件名的开头与结尾。以 `.` 开头、不是 `.yaml`，不会出现在游戏的导入列表里。
+const TEMP_PREFIX: &str = ".eveo-overview-";
+/// 见 [`TEMP_PREFIX`]。
+const TEMP_SUFFIX: &str = ".tmp";
+/// 临时文件放了这么久就是以前留下的。
+const STALE_TEMP: Duration = Duration::from_secs(600);
 /// 成品，嵌进 exe；第一项与清单里的 file 对应。
 const FILES: [(&str, &[u8]); 2] = [
     (
@@ -59,6 +66,9 @@ pub struct OverviewReport {
 /// 核对每一份总览，需要时写入。
 pub fn sync(request: &OverviewRequest) -> OverviewReport {
     let manifest = manifest();
+    if request.enabled {
+        remove_stale_temps(&Path::new(&request.eve_directory).join(OVERVIEW));
+    }
     let statuses: Vec<OverviewStatus> = manifest
         .packs
         .iter()
@@ -108,13 +118,7 @@ fn sync_file(
     match write {
         OverviewWrite::None => return Ok(status),
         OverviewWrite::Create => create(target, bytes)?,
-        OverviewWrite::Replace => {
-            // 判断之后用户可能刚好导出了同名文件：再读一次，变了就当作这次没做成，下个时机重新判断。
-            if hash_of(target)? != hash {
-                return Err(ErrorKind::AlreadyExists.into());
-            }
-            crate::atomic_file::write_atomic(target, bytes, "eveo-overview")?;
-        }
+        OverviewWrite::Replace => replace(target, bytes, hash.as_deref())?,
     }
     LOG.info("自带总览已放进总览文件夹");
     Ok(OverviewStatus::Current)
@@ -137,17 +141,62 @@ fn create(target: &Path, bytes: &[u8]) -> io::Result<()> {
         Err(error) if error.kind() != ErrorKind::AlreadyExists => return Err(error),
         _ => {}
     }
-    let temp = directory.join(format!(".eveo-overview-{}.tmp", std::process::id()));
-    let result = write_synced(fs::File::create(&temp), bytes).and_then(|()| {
-        match fs::hard_link(&temp, target) {
-            Err(error) if error.kind() == ErrorKind::AlreadyExists => Err(error),
-            // exFAT 与部分网络盘不支持硬链接：直接写目标，仍然只在它不存在时创建。
-            Err(_) => create_directly(target, bytes),
-            Ok(()) => Ok(()),
-        }
-    });
+    let temp = write_temp(directory, bytes)?;
+    let result = match fs::hard_link(&temp, target) {
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => Err(error),
+        // exFAT 与部分网络盘不支持硬链接：直接写目标，仍然只在它不存在时创建。
+        Err(_) => create_directly(target, bytes),
+        Ok(()) => Ok(()),
+    };
     let _ = fs::remove_file(&temp);
     result
+}
+
+/// 替换发布过的旧版。`expected` 是判断时的散列。临时文件写好之后、改名之前再读一次：
+/// 用户可能刚好导出了同名文件，变了就当作这次没做成，下个时机重新判断。
+fn replace(target: &Path, bytes: &[u8], expected: Option<&str>) -> io::Result<()> {
+    let directory = target.parent().ok_or(ErrorKind::InvalidInput)?;
+    let temp = write_temp(directory, bytes)?;
+    let result = hash_of(target).and_then(|hash| {
+        if hash.as_deref() == expected {
+            fs::rename(&temp, target)
+        } else {
+            Err(ErrorKind::AlreadyExists.into())
+        }
+    });
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
+}
+
+/// 在总览文件夹里写一个临时文件并刷到磁盘，返回它的位置；写到一半失败时删掉。
+fn write_temp(directory: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
+    let temp = directory.join(format!("{TEMP_PREFIX}{}{TEMP_SUFFIX}", std::process::id()));
+    match write_synced(fs::File::create(&temp), bytes) {
+        Ok(()) => Ok(temp),
+        Err(error) => {
+            let _ = fs::remove_file(&temp);
+            Err(error)
+        }
+    }
+}
+
+/// 删掉以前写到一半被结束时留下的临时文件。只删自己的名字、而且放了一阵的，不碰另一个实例正在写的。
+fn remove_stale_temps(directory: &Path) {
+    for entry in fs::read_dir(directory).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let ours = name
+            .to_str()
+            .is_some_and(|name| name.starts_with(TEMP_PREFIX) && name.ends_with(TEMP_SUFFIX));
+        let stale = || {
+            let modified = entry.metadata().and_then(|data| data.modified()).ok()?;
+            Some(modified.elapsed().ok()? > STALE_TEMP)
+        };
+        if ours && stale().unwrap_or(false) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
 }
 
 /// 不经临时文件创建目标；写到一半失败时删掉自己刚建的半个文件。

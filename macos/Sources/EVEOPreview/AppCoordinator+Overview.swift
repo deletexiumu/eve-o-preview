@@ -11,12 +11,12 @@ import EVEOPreviewCore
 extension AppCoordinator {
     /// 启动时调用：接上回调，不会弹权限提示时核对一次。
     func startOverview() {
-        overview.onReport = { [weak self] report in
-            // 读到过总览文件夹，说明「文稿」的权限已经给了，以后启动时可以直接核对。
+        overview.onReport = { [weak self] request, report in
+            // 读到过这个文件夹，说明它所在位置的权限已经给了，以后启动时可以直接核对。
             guard report.reachedFolder else { return }
-            self?.state.update { $0.overviewFolderUsed = true }
+            self?.state.update { $0.overviewDirectoryUsed = request.eveDirectory }
         }
-        if mayReadDocumentsSilently { checkOverview() }
+        if mayReadSilently { checkOverview() }
     }
 
     /// 核对一次，需要时放入。打开「总览」页与从别的应用回到这一页时也由视图模型调用。
@@ -25,10 +25,11 @@ extension AppCoordinator {
         overview.check(overviewRequest)
     }
 
-    /// 配置变化时调用：开关或日志目录变了才核对。这次运行已经核对过时，权限提示不会再出现。
+    /// 配置变化时调用：开关或日志目录变了才核对。这次运行已经读过同一个文件夹时，权限提示不会再出现。
     func overviewSettingsDidChange() {
-        guard overview.requested != overviewRequest else { return }
-        if overview.requested != nil || mayReadDocumentsSilently { checkOverview() }
+        let request = overviewRequest
+        guard overview.requested != request else { return }
+        if overview.requested?.eveDirectory == request.eveDirectory || mayReadSilently { checkOverview() }
     }
 
     /// 总览文件夹，显示在页上。
@@ -40,21 +41,27 @@ extension AppCoordinator {
     /// 按当前配置建一个核对请求。只拼路径，不碰磁盘。
     private var overviewRequest: OverviewRequest {
         let general = config.config.general
-        let configured = general.eveLogDirectory.map {
-            ($0.trimmingCharacters(in: .whitespacesAndNewlines) as NSString).expandingTildeInPath
-        }
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.path
             ?? NSHomeDirectory() + "/Documents"
-        return OverviewRequest(eveDirectory: OverviewRules.eveDirectory(configured: configured, documents: documents),
+        return OverviewRequest(eveDirectory: OverviewRules.eveDirectory(configured: configuredLogDirectory,
+                                                                     documents: documents),
                                enabled: general.installOverview)
     }
 
-    /// 读「文稿」不会弹出新的权限提示：以前成功读过总览文件夹；或者日志在自动位置，而且有功能要读日志，
-    /// 那些功能启动时本来就要读「文稿/EVE」。日志目录在别处时，日志功能开着不能说明有「文稿」的权限。
-    private var mayReadDocumentsSilently: Bool {
-        if state.state.overviewFolderUsed { return true }
+    /// 设置的日志目录，去掉空白、展开 `~`；没有设置时为 nil。
+    private var configuredLogDirectory: String? {
+        let text = config.config.general.eveLogDirectory?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return text.isEmpty ? nil : (text as NSString).expandingTildeInPath
+    }
+
+    /// 读 `EVE` 文件夹不会弹出新的权限提示：以前成功读过同一个文件夹；或者有功能要读日志，而日志就在这个
+    /// `EVE` 文件夹里，那些功能启动时本来就要读它。日志在别处时，日志功能开着不能说明有这里的权限。
+    private var mayReadSilently: Bool {
+        let directory = overviewRequest.eveDirectory
+        if state.state.overviewDirectoryUsed == directory { return true }
         let readsLogs = profile.combatAlert.enabled || profile.combatStats.enabled
             || profile.intel.enabled || profile.translation.enabled
-        return config.config.general.eveLogDirectory == nil && readsLogs
+        let logsAreInside = configuredLogDirectory?.hasPrefix(directory + "/") ?? true
+        return readsLogs && logsAreInside
     }
 }

@@ -31,6 +31,7 @@ pub fn show_manifest(ui: &SettingsWindow, manifest: &Manifest) {
         text.tab_ratting(),
         text.tab_skirmish(),
         text.tab_fleet(),
+        text.tab_logi(),
         text.tab_pod(),
         text.tab_travel(),
         text.tab_special(),

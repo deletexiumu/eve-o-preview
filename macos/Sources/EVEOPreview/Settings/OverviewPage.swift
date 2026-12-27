@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 设置窗口的「总览」页（docs/design-overview-pack.md 第 6 节），对应 Windows 的 overview.slint，从上到下三组：
-// 自带的两份总览（开关、状态、文件夹）、在游戏里导入的步骤、六个标签什么时候用。
+// 自带的两份总览（开关、状态、文件夹）、在游戏里导入的步骤、七个标签什么时候用。
 // 总览与标签的名字取自清单，游戏里就是这个名字，不随界面语言变；说明取自文字表，按顺序对应。
 
 import AppKit
@@ -97,10 +97,10 @@ struct OverviewPage: View {
                     Text(step).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            // 说明放在最后一行，不用 footer：分组里只有 ForEach 时，macOS 会把最后一行与 footer 排在一起。
+            Text(strings.importNote).font(.callout).foregroundStyle(.secondary)
         } header: {
             Text(strings.importHeader)
-        } footer: {
-            Text(strings.importNote).foregroundStyle(.secondary)
         }
     }
 
@@ -108,12 +108,11 @@ struct OverviewPage: View {
     private func tabSection(_ strings: any OverviewStrings) -> some View {
         Section {
             rows(names: controller.manifest.tabs,
-                 details: [strings.tabRatting, strings.tabSkirmish, strings.tabFleet,
+                 details: [strings.tabRatting, strings.tabSkirmish, strings.tabFleet, strings.tabLogi,
                            strings.tabPod, strings.tabTravel, strings.tabSpecial])
+            Text(strings.tabsNote).font(.callout).foregroundStyle(.secondary)
         } header: {
             Text(strings.tabsHeader)
-        } footer: {
-            Text(strings.tabsNote).foregroundStyle(.secondary)
         }
     }
 
@@ -135,11 +134,20 @@ struct OverviewPage: View {
 
 extension SettingsViewModel {
     /// 在访达中打开总览文件夹；还没建时打开最近的存在的上一级。
+    ///
+    /// 在后台线程找：第一次读「文稿」时系统弹权限提示，查文件会一直等到用户回答。演示模式不碰磁盘。
     func revealOverviewFolder() {
-        var folder = coordinator.overviewFolder
-        while !FileManager.default.fileExists(atPath: folder.path), folder.path != "/" {
-            folder.deleteLastPathComponent()
+        guard !isFakeMode else { return }
+        let target = coordinator.overviewFolder
+        Task {
+            let folder = await Task.detached {
+                var folder = target
+                while !FileManager.default.fileExists(atPath: folder.path), folder.path != "/" {
+                    folder.deleteLastPathComponent()
+                }
+                return folder
+            }.value
+            NSWorkspace.shared.open(folder)
         }
-        NSWorkspace.shared.open(folder)
     }
 }

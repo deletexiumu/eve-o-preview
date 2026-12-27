@@ -22,9 +22,9 @@ public struct AppState: Sendable, Equatable, Codable {
     public var appliedDefaults: [String]
     /// 预警与翻译的记录（docs/macos/design-intel-translate.md 3.1 节），缺键时为空。
     public var chat: ChatState
-    /// 成功读过总览文件夹，说明有「文稿」的权限，启动时可以直接核对自带的总览（docs/design-overview-pack.md D6）。
-    /// 1.13.0 新增，缺键时为 false。
-    public var overviewFolderUsed: Bool
+    /// 成功读过的 `EVE` 文件夹，说明有它所在位置的权限，启动时可以直接核对自带的总览（docs/design-overview-pack.md D6）。
+    /// 1.13.0 新增，缺键时为 nil。
+    public var overviewDirectoryUsed: String?
 
     /// 当前的状态文件版本。
     public static let currentVersion = 1
@@ -32,13 +32,13 @@ public struct AppState: Sendable, Equatable, Codable {
     /// 用各字段建状态；全部取默认值时就是默认状态。
     public init(stateVersion: Int = AppState.currentVersion, updates: UpdateState = UpdateState(),
                 diagnostics: DiagnosticsState = DiagnosticsState(), appliedDefaults: [String] = [],
-                chat: ChatState = ChatState(), overviewFolderUsed: Bool = false) {
+                chat: ChatState = ChatState(), overviewDirectoryUsed: String? = nil) {
         self.stateVersion = stateVersion
         self.updates = updates
         self.diagnostics = diagnostics
         self.appliedDefaults = appliedDefaults
         self.chat = chat
-        self.overviewFolderUsed = overviewFolderUsed
+        self.overviewDirectoryUsed = overviewDirectoryUsed
     }
 
     /// 缺键取默认值。
@@ -50,7 +50,7 @@ public struct AppState: Sendable, Equatable, Codable {
         appliedDefaults = try c.decodeIfPresent([String].self, forKey: .appliedDefaults) ?? []
         // 预警的记录解不出来时单独丢掉，不连累更新与诊断的记录（做法同 intermediateNotes）。
         chat = (try? c.decodeIfPresent(ChatState.self, forKey: .chat)) ?? ChatState()
-        overviewFolderUsed = try c.decodeIfPresent(Bool.self, forKey: .overviewFolderUsed) ?? false
+        overviewDirectoryUsed = try c.decodeIfPresent(String.self, forKey: .overviewDirectoryUsed)
     }
 }
 

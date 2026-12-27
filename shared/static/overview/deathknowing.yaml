@@ -707,6 +707,81 @@ presets:
         - 4093
         - 4594
         - 5120
+- - 6 后勤
+  - - - alwaysShownStates
+      - - 11
+        - 12
+        - 14
+        - 15
+        - 16
+        - 45
+        - 49
+    - - filteredStates
+      - - 9
+        - 10
+        - 13
+        - 17
+        - 18
+        - 19
+        - 21
+        - 44
+        - 48
+        - 50
+        - 51
+        - 52
+        - 53
+        - 66
+        - 68
+    - - groups
+      - - 25
+        - 26
+        - 27
+        - 28
+        - 30
+        - 31
+        - 237
+        - 324
+        - 358
+        - 380
+        - 381
+        - 419
+        - 420
+        - 463
+        - 485
+        - 513
+        - 540
+        - 541
+        - 543
+        - 547
+        - 659
+        - 830
+        - 831
+        - 832
+        - 833
+        - 834
+        - 883
+        - 893
+        - 894
+        - 898
+        - 900
+        - 902
+        - 906
+        - 941
+        - 963
+        - 1022
+        - 1201
+        - 1202
+        - 1283
+        - 1305
+        - 1527
+        - 1534
+        - 1538
+        - 1972
+        - 2001
+        - 4594
+        - 4902
+        - 5087
+        - 5120
 - - 4 跑蛋
   - - - alwaysShownStates
       - []
@@ -717,10 +792,14 @@ presets:
         - 7
         - 8
         - 9
+        - 318
         - 361
         - 548
+        - 1025
+        - 1106
         - 1149
         - 4088
+        - 4736
         - 4930
         - 4935
         - 4936
@@ -1213,6 +1292,7 @@ presets:
         - 898
         - 1012
         - 1025
+        - 1106
         - 1149
         - 1249
         - 1404
@@ -1232,7 +1312,7 @@ presets:
         - 4744
         - 4810
         - 5120
-- - 6 舰队成员
+- - 6 后勤·仅舰队
   - - - alwaysShownStates
       - - 11
     - - filteredStates
@@ -3056,6 +3136,40 @@ tabSetup:
         - ANGULARVELOCITY
 - - 3
   - - - bracket
+      - 6 后勤
+    - - color
+      - - 0.75
+        - 0.6
+        - 1.0
+    - - name
+      - 后勤
+    - - overview
+      - 6 后勤
+    - - tabColumnOrder
+      - - ICON
+        - TAG
+        - DISTANCE
+        - TYPE
+        - NAME
+        - ALLIANCE
+        - CORPORATION
+        - VELOCITY
+        - ANGULARVELOCITY
+        - TRANSVERSALVELOCITY
+        - RADIALVELOCITY
+        - FACTION
+        - MILITIA
+        - SIZE
+    - - tabColumns
+      - - ICON
+        - DISTANCE
+        - TYPE
+        - NAME
+        - ALLIANCE
+        - VELOCITY
+        - ANGULARVELOCITY
+- - 4
+  - - - bracket
       - 9 图标·常规
     - - color
       - - 0.45
@@ -3085,7 +3199,7 @@ tabSetup:
         - DISTANCE
         - TYPE
         - NAME
-- - 4
+- - 5
   - - - bracket
       - 9 图标·常规
     - - color
@@ -3116,7 +3230,7 @@ tabSetup:
         - DISTANCE
         - TYPE
         - NAME
-- - 5
+- - 6
   - - - bracket
       - 9 图标·常规
     - - color

@@ -23,16 +23,17 @@ struct OverviewStringsJA: OverviewStrings {
     var statusMissing: String { "オーバービューフォルダにまだ入っていません。上のスイッチをオンにすると追加されます。" }
     var statusOutdated: String { "オーバービューフォルダにあるのは古い版です。上のスイッチをオンにすると更新されます。" }
     func statusModified(_ name: String) -> String { "オーバービューフォルダの「\(name)」は、同梱のものと内容が違います。自分で書き出したものかもしれないため、変更していません。名前を変えるか削除してからこのページに戻ると、同梱の版が入ります。" }
-    var statusNoFolder: String { "EVE のフォルダが見つかりません。先に EVE を一度起動してください。既定の場所にない場合は、「アラート」ページでログフォルダを設定してください。" }
+    var statusNoFolder: String { "EVE のフォルダが見つかりません。先に EVE を一度起動してください。既定の場所にない場合は、「アラート」ページで EVE フォルダの中の logs フォルダを選んでください。" }
     var statusNoAccess: String { "システムが「書類」フォルダへのアクセスを許可していないため、ファイルを入れられません。" }
     var statusFailed: String { "オーバービューフォルダの読み書きに失敗しました。次にこのページを開いたときに再試行します。" }
     // MARK: 标签
-    var tabsHeader: String { "6 つのタブ" }
+    var tabsHeader: String { "7 つのタブ" }
     var tabsNote: String { "タブとプリセットの名前は中国語です。プリセット名の先頭の数字は、どのタブのものかを表します。タブを右クリックするとプリセットを切り替えられます。回収のときは「5 打捞」に切り替えてください。" }
     var tabRatting: String { "ラッティング：ベルト、戦闘サイト、デッドスペース、アビス。" }
     var tabSkirmish: String { "小規模戦：ヌルセクの防衛、ESS、ローセク、少人数での戦闘。" }
     var tabFleet: String { "艦隊戦：数百人規模の戦闘や主力艦戦。重要な目標だけを表示し、動作の重さを抑えます。" }
-    var tabPod: String { "カプセル：脱出ポッドを守るとき。恒星、惑星、衛星、小惑星帯を表示します。" }
+    var tabLogi: String { "ロジスティクス：味方へのリモートリペア。艦隊外の友好的な相手も含め、味方の艦船だけを表示します。" }
+    var tabPod: String { "カプセル：脱出ポッドを守るとき。恒星、惑星、税関、スカイフック、衛星、小惑星帯を表示します。" }
     var tabTravel: String { "移動：ジャンプや入港のとき。ゲート、ジャンプブリッジ、ワームホール、ステーション、シタデルを表示します。" }
     var tabSpecial: String { "特殊：ESS、ビーコン、サイノ、サイノ妨害装置。" }
     // MARK: 导入步骤

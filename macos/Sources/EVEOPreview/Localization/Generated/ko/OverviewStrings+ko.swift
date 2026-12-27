@@ -23,16 +23,17 @@ struct OverviewStringsKO: OverviewStrings {
     var statusMissing: String { "오버뷰 폴더에 아직 없습니다. 위의 스위치를 켜면 추가됩니다." }
     var statusOutdated: String { "오버뷰 폴더에 이전 버전이 있습니다. 위의 스위치를 켜면 업데이트됩니다." }
     func statusModified(_ name: String) -> String { "오버뷰 폴더의 '\(name)'은(는) 기본 제공 파일과 내용이 다릅니다. 직접 내보낸 파일일 수 있어 그대로 두었습니다. 이름을 바꾸거나 삭제한 뒤 이 페이지로 돌아오면 기본 제공 버전이 들어갑니다." }
-    var statusNoFolder: String { "EVE 폴더를 찾지 못했습니다. 먼저 EVE를 한 번 실행하십시오. 기본 위치가 아니면 '알림' 페이지에서 로그 폴더를 설정하십시오." }
+    var statusNoFolder: String { "EVE 폴더를 찾지 못했습니다. 먼저 EVE를 한 번 실행하십시오. 기본 위치가 아니면 '알림' 페이지에서 EVE 폴더 안의 logs 폴더를 선택하십시오." }
     var statusNoAccess: String { "시스템이 '문서' 폴더 접근을 허용하지 않아 파일을 넣을 수 없습니다." }
     var statusFailed: String { "오버뷰 폴더를 읽거나 쓰지 못했습니다. 다음에 이 페이지를 열 때 다시 시도합니다." }
     // MARK: 标签
-    var tabsHeader: String { "여섯 개의 탭" }
+    var tabsHeader: String { "일곱 개의 탭" }
     var tabsNote: String { "탭과 프리셋 이름은 중국어입니다. 프리셋 이름 앞의 숫자는 어느 탭의 것인지 나타냅니다. 탭을 오른쪽 클릭하면 프리셋을 바꿀 수 있습니다. 루팅할 때는 '5 打捞'로 바꾸십시오." }
     var tabRatting: String { "래팅: 벨트, 전투 사이트, 데드스페이스, 어비스." }
     var tabSkirmish: String { "교전: 널섹 방어, ESS, 로우섹, 소규모 전투." }
     var tabFleet: String { "함대전: 수백 명 규모의 전투와 캐피탈 전투. 핵심 목표만 표시해 렉을 줄입니다." }
-    var tabPod: String { "캡슐: 캡슐을 지킬 때. 항성, 행성, 위성, 소행성대를 표시합니다." }
+    var tabLogi: String { "로지스틱스: 아군 원격 수리. 함대 밖의 우호 대상을 포함해 아군 함선만 표시합니다." }
+    var tabPod: String { "캡슐: 캡슐을 지킬 때. 항성, 행성, 세관, 스카이훅, 위성, 소행성대를 표시합니다." }
     var tabTravel: String { "이동: 점프하거나 도킹할 때. 게이트, 점프 브리지, 웜홀, 스테이션, 시타델을 표시합니다." }
     var tabSpecial: String { "특수: ESS, 비컨, 사이노, 사이노 억제기." }
     // MARK: 导入步骤

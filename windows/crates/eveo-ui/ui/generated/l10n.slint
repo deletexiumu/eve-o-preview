@@ -998,11 +998,11 @@ export global OverviewText {
     // 状态：总览文件夹里有同名但内容不同的文件，可能是用户自己导出的，所以没有动它；改名或删除它以后会放入自带的版本。{name} 是文件名。
     pure callback status-modified(name: string) -> string;
     // 状态：没找到 EVE 的文件夹，要先运行一次 EVE；在别处时到「提醒」页设置日志目录。
-    in property <string> status-no-folder: "EVE's folder was not found. Run EVE once first. If it is not in the default place, set the log folder on the Alerts page.";
+    in property <string> status-no-folder: "EVE's folder was not found. Run EVE once first. If it is not in the default place, choose the logs folder inside the EVE folder on the Alerts page.";
     // 状态：读写文件失败，下次打开这一页时重试。
     in property <string> status-failed: "The overview folder could not be read or written. The app tries again the next time you open this page.";
-    // 六个标签一组的标题。
-    in property <string> tabs-header: "The six tabs";
+    // 七个标签一组的标题。
+    in property <string> tabs-header: "The seven tabs";
     // 标签一组的说明：总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。
     in property <string> tabs-note: "Tab and preset names are in Chinese. The number at the start of a preset shows which tab it belongs to; right-click a tab to switch presets. For looting, switch to “5 打捞”.";
     // 「刷怪」标签什么时候用。
@@ -1011,8 +1011,10 @@ export global OverviewText {
     in property <string> tab-skirmish: "Skirmish: defending nullsec, ESS, lowsec and small gangs.";
     // 「会战」标签什么时候用。
     in property <string> tab-fleet: "Fleet battle: fights with hundreds of pilots and capitals. Lists only key targets to reduce lag.";
+    // 「后勤」标签什么时候用：只列友军舰船，遥修用。
+    in property <string> tab-logi: "Logistics: remote repairs. Lists only friendly ships, including blues outside your fleet.";
     // 「跑蛋」标签什么时候用。
-    in property <string> tab-pod: "Pod: save your capsule. Lists the sun, planets, moons and asteroid belts.";
+    in property <string> tab-pod: "Pod: save your capsule. Lists the sun, planets, customs offices, skyhooks, moons and asteroid belts.";
     // 「航行」标签什么时候用。
     in property <string> tab-travel: "Travel: jump out or dock. Lists gates, jump bridges, wormholes, stations and citadels.";
     // 「特殊」标签什么时候用。

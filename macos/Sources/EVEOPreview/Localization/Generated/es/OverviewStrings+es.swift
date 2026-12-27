@@ -23,16 +23,17 @@ struct OverviewStringsES: OverviewStrings {
     var statusMissing: String { "Todavía no está en la carpeta. Activa la opción de arriba para añadirla." }
     var statusOutdated: String { "La carpeta tiene una versión anterior. Activa la opción de arriba para actualizarla." }
     func statusModified(_ name: String) -> String { "El archivo “\(name)” de la carpeta es distinto del incluido. Puede que lo hayas exportado tú, así que no se ha modificado. Cámbiale el nombre o elimínalo y vuelve a esta página para obtener la versión incluida." }
-    var statusNoFolder: String { "No se encontró la carpeta de EVE. Ejecuta EVE una vez primero. Si no está en el lugar habitual, indica la carpeta de registros en la página “Alertas”." }
+    var statusNoFolder: String { "No se encontró la carpeta de EVE. Ejecuta EVE una vez primero. Si no está en el lugar habitual, elige en la página “Alertas” la carpeta logs que está dentro de la carpeta EVE." }
     var statusNoAccess: String { "El sistema no permite acceder a la carpeta “Documentos”, así que no se puede añadir el archivo." }
     var statusFailed: String { "No se pudo leer o escribir en la carpeta. La aplicación lo intentará de nuevo la próxima vez que abras esta página." }
     // MARK: 标签
-    var tabsHeader: String { "Las seis pestañas" }
+    var tabsHeader: String { "Las siete pestañas" }
     var tabsNote: String { "Los nombres de las pestañas y los preajustes están en chino. El número al principio de un preajuste indica a qué pestaña pertenece; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”." }
     var tabRatting: String { "Ratting: cinturones, sitios de combate, deadspace y abismos." }
     var tabSkirmish: String { "Escaramuza: defensa en nullsec, ESS, lowsec y grupos pequeños." }
     var tabFleet: String { "Batalla de flotas: cientos de pilotos y naves capitales. Muestra solo los objetivos clave para reducir el lag." }
-    var tabPod: String { "Cápsula: salvar la cápsula. Sol, planetas, lunas y cinturones de asteroides." }
+    var tabLogi: String { "Logística: reparación remota. Muestra solo naves amigas, también las de fuera de tu flota." }
+    var tabPod: String { "Cápsula: salvar la cápsula. Sol, planetas, aduanas, skyhooks, lunas y cinturones de asteroides." }
     var tabTravel: String { "Viaje: saltar o atracar. Puertas, puentes de salto, agujeros de gusano, estaciones y ciudadelas." }
     var tabSpecial: String { "Especial: ESS, balizas, cynos e inhibidores de cyno." }
     // MARK: 导入步骤

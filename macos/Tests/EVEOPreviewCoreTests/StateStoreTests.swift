@@ -184,8 +184,8 @@ struct ChatStateStoreTests {
         let state = try JSONDecoder().decode(AppState.self, from: Data(#"{"stateVersion":1,"appliedDefaults":["a"]}"#.utf8))
         #expect(state.chat == ChatState())
         #expect(state.appliedDefaults == ["a"])
-        // 旧文件没有 overviewFolderUsed：按没有读过总览文件夹处理。
-        #expect(!state.overviewFolderUsed)
+        // 旧文件没有 overviewDirectoryUsed：按没有读过总览文件夹处理。
+        #expect(state.overviewDirectoryUsed == nil)
     }
 
     /// chat 的结构不符（如来源不认识）时只丢掉 chat，不连累其他记录。

@@ -23,16 +23,17 @@ struct OverviewStringsDE: OverviewStrings {
     var statusMissing: String { "Im Übersichtsordner liegt sie noch nicht. Schalten Sie die Option oben ein, um sie hinzuzufügen." }
     var statusOutdated: String { "Im Übersichtsordner liegt eine ältere Version. Schalten Sie die Option oben ein, um sie zu aktualisieren." }
     func statusModified(_ name: String) -> String { "Die Datei „\(name)“ im Übersichtsordner unterscheidet sich von der mitgelieferten. Vielleicht haben Sie sie selbst exportiert, deshalb wurde sie nicht verändert. Benennen Sie sie um oder löschen Sie sie und öffnen Sie diese Seite erneut, um die mitgelieferte Version zu erhalten." }
-    var statusNoFolder: String { "Der EVE-Ordner wurde nicht gefunden. Starten Sie EVE zuerst einmal. Liegt er nicht am üblichen Ort, legen Sie den Protokollordner auf der Seite „Warnungen“ fest." }
+    var statusNoFolder: String { "Der EVE-Ordner wurde nicht gefunden. Starten Sie EVE zuerst einmal. Liegt er nicht am üblichen Ort, wählen Sie auf der Seite „Warnungen“ den Ordner logs im EVE-Ordner aus." }
     var statusNoAccess: String { "Das System erlaubt keinen Zugriff auf den Ordner „Dokumente“, daher kann die Datei nicht hinzugefügt werden." }
     var statusFailed: String { "Der Übersichtsordner konnte nicht gelesen oder beschrieben werden. Beim nächsten Öffnen dieser Seite wird es erneut versucht." }
     // MARK: 标签
-    var tabsHeader: String { "Die sechs Tabs" }
+    var tabsHeader: String { "Die sieben Tabs" }
     var tabsNote: String { "Die Namen der Tabs und Voreinstellungen sind chinesisch. Die Ziffer am Anfang einer Voreinstellung zeigt, zu welchem Tab sie gehört; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“." }
     var tabRatting: String { "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss." }
     var tabSkirmish: String { "Gefecht: Verteidigung im Nullsec, ESS, Lowsec und kleine Gruppen." }
     var tabFleet: String { "Flottenschlacht: Kämpfe mit Hunderten Piloten und Capitals. Zeigt nur wichtige Ziele, damit es weniger ruckelt." }
-    var tabPod: String { "Kapsel: die Kapsel retten. Sonne, Planeten, Monde und Asteroidengürtel." }
+    var tabLogi: String { "Logistik: Fernreparaturen. Zeigt nur befreundete Schiffe, auch außerhalb Ihrer Flotte." }
+    var tabPod: String { "Kapsel: die Kapsel retten. Sonne, Planeten, Zollämter, Skyhooks, Monde und Asteroidengürtel." }
     var tabTravel: String { "Reise: wegspringen oder andocken. Tore, Sprungbrücken, Wurmlöcher, Stationen und Zitadellen." }
     var tabSpecial: String { "Spezial: ESS, Leuchtfeuer, Cynos und Cyno-Hemmer." }
     // MARK: 导入步骤
