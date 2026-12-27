@@ -8,9 +8,9 @@ import AppKit
 import SwiftUI
 
 /// 设置窗口的页。顺序即侧栏顺序（docs/macos/design-intel-translate.md 第 10 节）：客户端、预览与布局、切换与热键、
-/// 提醒、预警、翻译、配置方案、帧率与负载、通用、权限、关于，共 11 页。
+/// 提醒、预警、翻译、总览、配置方案、帧率与负载、通用、权限、关于，共 12 页。
 enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
-    case clients, previews, switching, alerts, intel, translation, profiles, load, general, permissions, about
+    case clients, previews, switching, alerts, intel, translation, overview, profiles, load, general, permissions, about
 
     var id: String { rawValue }
 }
@@ -63,6 +63,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         HotkeyRecorder.cancelActive()
         model?.windowDidClose()
+    }
+
+    /// 窗口得到键盘焦点（打开、从别的应用切回来）：「总览」页开着时重新核对总览文件夹。
+    func windowDidBecomeKey(_ notification: Notification) {
+        model?.windowDidBecomeKey()
     }
 
     /// 窗口失去键盘焦点（切到别的应用或窗口）：取消进行中的热键录制。

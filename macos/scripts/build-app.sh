@@ -68,6 +68,13 @@ if [[ -f "$REPO/shared/static/eve-weapons.json" ]]; then
 else
     echo "警告：缺少 shared/static/eve-weapons.json，战斗统计的武器图标将只按关键词判断" >&2
 fi
+# 2d. 自带的总览（docs/design-overview-pack.md 第 3 节），「总览」页与自动放入用。缺失时那一页显示读写失败。
+if [[ -f "$REPO/shared/static/overview/manifest.json" ]]; then
+    mkdir -p "$APP/Contents/Resources/overview"
+    cp "$REPO/shared/static/overview/"*.json "$REPO/shared/static/overview/"*.yaml "$APP/Contents/Resources/overview/"
+else
+    echo "警告：缺少 shared/static/overview，「总览」页将没有内容" >&2
+fi
 
 # 3. 由模板生成 Info.plist，填版本号并检查格式。
 # 版本号里的 /、&、\ 对 sed 的替换串有特殊含义，先转义；& < > 在 plist（XML）里也要转义。

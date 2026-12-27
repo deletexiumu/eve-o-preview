@@ -11,8 +11,8 @@
 use std::path::Path;
 use std::rc::Rc;
 
-use eveo_app_core::Event;
 use eveo_app_core::overview::{OverviewRequest, OverviewService};
+use eveo_app_core::{Event, ForegroundOwner};
 use eveo_core::overview::{eve_directory, manifest, overview_directory};
 use eveo_platform_win::known_folders;
 use eveo_ui::overview;
@@ -120,9 +120,12 @@ impl App {
     pub(super) fn overview_tick(&mut self) {
         let visible = self.settings.as_ref().is_some_and(|window| {
             let state = window.window();
-            state.is_visible() && !state.is_minimized() && window.get_page() == PAGE
+            state.is_visible()
+                && !state.is_minimized()
+                && window.get_page() == PAGE
+                && self.foreground == Some(ForegroundOwner::SelfApp)
         });
-        // 从别处回到这一页（包括还原最小化的窗口）也算刚进来：用户多半刚在资源管理器里动过文件。
+        // 从别的窗口切回来也算刚进来（所以上面要求本工具在前台）：用户多半刚在资源管理器里动过文件。
         if visible && !self.overview.visible {
             self.overview_check();
         }

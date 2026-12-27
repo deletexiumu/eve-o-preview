@@ -81,6 +81,8 @@ public struct ConfigSummary: Sendable, Equatable, Codable {
         public var showDockIcon: Bool
         /// 输入法候选框是否跟随输入位置。
         public var imeFollow: Bool
+        /// 是否自动放入自带的总览。
+        public var installOverview: Bool
         /// 限帧设置；没有改过时为 nil，不写进摘要。
         public var framePacing: FramePacingSettings?
     }
@@ -119,6 +121,7 @@ public struct ConfigSummary: Sendable, Equatable, Codable {
                                       autoInstallUpdates: general.autoInstallUpdates, logLevel: general.logLevel,
                                       eveLogDirectory: customLogDirectory ? "custom" : "default",
                                       showDockIcon: general.showDockIcon, imeFollow: general.imeFollow,
+                                      installOverview: general.installOverview,
                                       framePacing: general.framePacing)
     }
 

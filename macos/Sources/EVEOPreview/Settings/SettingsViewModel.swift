@@ -20,7 +20,10 @@ final class SettingsViewModel {
 
     /// 当前显示的页。
     var page: SettingsPage = .clients {
-        didSet { updateMonitoring() }
+        didSet {
+            updateMonitoring()
+            if page != oldValue, isWindowOpen { checkOverviewIfShown() }
+        }
     }
     /// 设置窗口是否开着；关闭后窗口与页面都保留，要靠它停止采样。
     @ObservationIgnored private var isWindowOpen = false
@@ -112,6 +115,16 @@ final class SettingsViewModel {
             recordingCount = 0
             coordinator.resumeHotkeys()
         }
+    }
+
+    /// 设置窗口得到键盘焦点。
+    func windowDidBecomeKey() {
+        checkOverviewIfShown()
+    }
+
+    /// 「总览」页显示着时核对一次总览文件夹：用户可能刚在访达里改名或删掉了自己的同名文件。
+    private func checkOverviewIfShown() {
+        if page == .overview { coordinator.checkOverview() }
     }
 
     /// 「帧率与负载」页看得见时才采样（docs/design-fps-limit.md D6）。
