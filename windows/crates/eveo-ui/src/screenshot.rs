@@ -138,6 +138,10 @@ pub fn settings_png(options: &ShotOptions) -> Result<Vec<u8>, String> {
     );
     // 「帧率与负载」页：示例的曲线、占用与对比结果。
     crate::load::show_sample(&ui, &clients, options.language);
+    // 「总览」页：仓库里的清单，已经放进总览文件夹。
+    crate::overview::show_manifest(&ui, eveo_core::overview::manifest());
+    let current = Some((eveo_core::overview::OverviewStatus::Current, ""));
+    crate::overview::show_status(&ui, r"C:\Users\Pilot\Documents\EVE\Overview", current);
     crate::general::show_about(&ui);
     // 「提醒」页：默认值，日志目录自动查找。
     let automatic = r"C:\Users\Pilot\Documents\EVE\logs";

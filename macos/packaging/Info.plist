@@ -6,7 +6,7 @@
   macos/scripts/build-app.sh 把 __VERSION__ 换成环境变量 VERSION（默认取 macos/VERSION 文件）；
   有 macos/packaging/AppIcon.png 时再加上 CFBundleIconFile。
   不写屏幕录制、辅助功能的用途说明键：这两项权限的系统弹窗文字由系统提供（架构文档 4.4 节）。
-  NSDocumentsFolderUsageDescription 是读「文稿」里游戏日志与聊天日志时系统提示的说明
+  NSDocumentsFolderUsageDescription 是读「文稿」里游戏日志与聊天日志、放入自带的总览时系统提示的说明
   （反馈文档 7.9 节、docs/macos/design-intel-translate.md 5.7 节）。
   NSAppTransportSecurity 的 NSAllowsLocalNetworking 只放行本机与局域网地址的明文 HTTP（Ollama 预设用到），
   公网主机仍只能用 HTTPS；不加 NSAllowsArbitraryLoads（docs/macos/design-intel-translate.md 7.11 节）。
@@ -41,7 +41,7 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>EVE-O Preview reads EVE game logs and chat logs in Documents/EVE/logs to flash thumbnails when a character is attacked and to show intel and chat translation overlays.</string>
+	<string>EVE-O Preview reads EVE game logs and chat logs in Documents/EVE/logs to flash thumbnails when a character is attacked and to show intel and chat translation overlays. It also puts its ready-made overviews in Documents/EVE/Overview so you can import them in the game.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>EVE-O Preview connects to the translation model service you configure. If it runs on another computer on your local network (for example Ollama), macOS asks for local network access.</string>
 	<key>NSAppTransportSecurity</key>

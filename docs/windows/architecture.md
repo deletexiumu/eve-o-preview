@@ -57,7 +57,7 @@
 | 鼠标中键与侧键热键、热键作用范围（全局或只在 EVE 前台） | 有 | v1（M5） | 低级鼠标钩子，见 4.4 节 |
 | 配置方案（新建、克隆、改名、删除、切换） | 有 | v1（M5） | |
 | 菜单栏图标 | 有 | v1（M4） | 换成托盘图标 |
-| 设置窗口（客户端、预览与布局、切换与热键、提醒、预警、翻译、配置方案、帧率与负载、通用、环境检查、关于） | 有 | v1（M4 起，M5 完成） | macOS 的「权限」页换成「环境检查」页：本工具与客户端是否以管理员运行、日志目录与 Chatlogs／Gamelogs、窗口模式的建议（独占全屏分辨不出，只给建议） |
+| 设置窗口（客户端、预览与布局、切换与热键、提醒、预警、翻译、总览、配置方案、帧率与负载、通用、环境检查、关于） | 有 | v1（M4 起，M5 完成） | macOS 的「权限」页换成「环境检查」页：本工具与客户端是否以管理员运行、日志目录与 Chatlogs／Gamelogs、窗口模式的建议（独占全屏分辨不出，只给建议） |
 | 8 种界面语言 | 有 | v1（M5） | 文案来自 `shared/l10n` |
 | 战斗提醒（受击闪烁） | 有 | v1（M6） | |
 | 预警浮窗（ESI 查人名、跳数） | 有 | v1（M6） | |
@@ -65,6 +65,7 @@
 | 文件日志、诊断、异常退出检测、问题报告 | 有 | v1（M7） | |
 | 更新检查与应用内安装（校验和、签名核对） | 有 | v1（M7） | 见第 6 节 |
 | 开机启动 | 无（推迟） | v1（M7） | Windows 上只是写一个注册表值 |
+| 自带 EVE 总览，自动放进总览文件夹 | 有 | 有（1.13） | 见 4.14 节 |
 | 单实例 | 系统保证 | v1（M4） | |
 | 导入上游 C# 版的配置（位置、循环组、热键） | 无 | 之后（优先） | 降低老用户迁移的成本 |
 | 与 macOS 版互相导入配置 | 无 | 之后 | 见 5.5 节 |
@@ -372,6 +373,10 @@ macOS 的协调器在 App 里，没有单元测试。Windows 版把协调器的�
 
 EVE 不告诉系统光标在哪，也不让系统显示候选框。「通用」页的开关打开时（默认开），`eveo_platform_win::ime_follow` 让系统显示候选框，并把用户最后一次单击的位置当作输入位置告诉它，由输入法自己摆放。原因、规则、线程与测试见[输入法候选框跟随的设计](../design-ime-follow.md)，规则在 `eveo_core::ime_follow`，锚点的规则与 macOS 共用 `shared/fixtures/ime-follow` 的用例。
 
+### 4.14 自带总览
+
+总览的成品嵌在 exe 里。启动时、进到「总览」页时、开关或日志目录变化时，`eveo_app_core::overview` 在后台线程里核对「文档\EVE\Overview」，缺了或是以前发布过的旧版时写入，用户自己的同名文件不碰。规则在 `eveo_core::overview`，与 macOS 共用 `shared/fixtures/overview` 的用例。设计见[自带总览的设计](../design-overview-pack.md)。
+
 ## 5 与 macOS 的共享策略
 
 ### 5.1 `shared/` 的内容
@@ -380,6 +385,7 @@ EVE 不告诉系统光标在哪，也不让系统显示候选框。「通用」�
 | --- | --- | --- | --- |
 | `shared/l10n/` | 8 种语言的界面文案 | TOML，见 5.2 节 | 生成 Swift 与 Rust 代码，生成结果提交进仓库 |
 | `shared/static/` | 星图与物品数据 `eve-static.json`（现在在 `packaging/`）及生成脚本 `build-sde-data.py` | JSON，自带 `format` 版本字段 | macOS 打进应用包；Windows 用 `include_bytes!` 嵌进 exe |
+| `shared/static/overview/` | 自带的 EVE 总览（YAML）与清单 `manifest.json`，由 `shared/tools/update_overview.py` 更新 | 游戏的导出格式，不改一个字节 | 同上 |
 | `shared/lexicon/` | 情报用语、舰船缩写、虚词、聊天缩写表（现在写在 `IntelLexicon.swift` 等文件里） | TOML | 同文案，生成两端代码 |
 | `shared/providers/` | 翻译服务预设、提示词模板 | TOML | 同上 |
 | `shared/schema/` | `config.json`、`state.json` 的 JSON Schema 与字段说明 | JSON Schema | 两端的测试用它校验各自写出的配置 |

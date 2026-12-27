@@ -1,0 +1,43 @@
+# overview 域的文字（es）。键的用途见 ../keys/overview.toml。
+
+[OverviewStrings]
+
+# 页头。
+pageTitle = "Vista general"
+pageSubtitle = "Dos vistas generales de EVE listas para usar, con una pestaña para cada situación. Importa una en el juego."
+
+# 总览与状态。
+version = "Versión {version}"
+packSteady = "Solo parpadean los pilotos en combate limitado contigo. Recomendada para batallas grandes."
+packFlashing = "Parpadea toda la fila de quien no sea aliado, incluidos los neutrales."
+autoToggle = "Mantenerla en la carpeta de vistas generales de EVE"
+autoHelp = "También se cambian por la nueva versión cuando se actualiza la aplicación. Solo se escriben los dos archivos de abajo; tus propias vistas generales no se tocan."
+statusLabel = "Estado"
+folderLabel = "Carpeta de vistas generales"
+statusChecking = "Comprobando…"
+statusCurrent = "Está al día y lista para importar en el juego."
+statusMissing = "Todavía no está en la carpeta. Activa la opción de arriba para añadirla."
+statusOutdated = "La carpeta tiene una versión anterior. Activa la opción de arriba para actualizarla."
+statusModified = "El archivo “{name}” de la carpeta es distinto del incluido. Puede que lo hayas exportado tú, así que no se ha modificado. Cámbiale el nombre o elimínalo y vuelve a esta página para obtener la versión incluida."
+statusNoFolder = "No se encontró la carpeta de EVE. Ejecuta EVE una vez primero. Si no está en el lugar habitual, elige en la página “Alertas” la carpeta logs que está dentro de la carpeta EVE."
+statusNoAccess = "El sistema no permite acceder a la carpeta “Documentos”, así que no se puede añadir el archivo."
+statusFailed = "No se pudo leer o escribir en la carpeta. La aplicación lo intentará de nuevo la próxima vez que abras esta página."
+
+# 标签。
+tabsHeader = "Las siete pestañas"
+tabsNote = "Los nombres de las pestañas y los preajustes están en chino. Los preajustes que empiezan por el mismo número son del mismo tipo; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”."
+tabRatting = "Ratting: cinturones, sitios de combate, deadspace y abismos."
+tabSkirmish = "Escaramuza: defensa en nullsec, ESS, lowsec y grupos pequeños."
+tabFleet = "Batalla de flotas: cientos de pilotos y naves capitales. Muestra solo los objetivos clave para reducir el lag."
+tabLogi = "Logística: reparación remota. Muestra solo naves amigas, también las de fuera de tu flota."
+tabPod = "Cápsula: salvar la cápsula. Sol, planetas, aduanas, skyhooks, lunas y cinturones de asteroides."
+tabTravel = "Viaje: saltar o atracar. Puertas, puentes de salto, agujeros de gusano, estaciones y ciudadelas."
+tabSpecial = "Especial: ESS, balizas, cynos e inhibidores de cyno."
+
+# 导入步骤。
+importHeader = "Impórtala en el juego"
+importNote = "La vista general se guarda por cuenta, así que impórtala una vez en cada cuenta. Cuando una actualización de la aplicación traiga una versión nueva, vuelve a importarla. El ancho de las columnas no forma parte del archivo: arrastra una vez los separadores en el juego y lo recordará."
+stepBackup = "Abre la pestaña Misc de los ajustes de la vista general y elige Export Settings para guardar una copia de la actual."
+stepReset = "Elige Reset All Settings para borrar las pestañas y los preajustes anteriores."
+stepImport = "Elige Import Settings, selecciona una de las dos versiones de arriba, marca Check All e importa."
+stepRelog = "Vuelve a iniciar sesión con el personaje para que la interfaz se actualice por completo."

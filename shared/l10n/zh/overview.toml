@@ -1,0 +1,43 @@
+# overview 域的文字（zh）。键的用途见 ../keys/overview.toml。
+
+[OverviewStrings]
+
+# 页头。
+pageTitle = "总览"
+pageSubtitle = "自带两份按场景分标签的 EVE 总览，在游戏里导入一次就能用。"
+
+# 总览与状态。
+version = "版本 {version}"
+packSteady = "只有正在和你有限交战的人会闪。大型会战建议用这一版。"
+packFlashing = "所有不是自己人的都会整行闪烁，包括中立。"
+autoToggle = "自动放进 EVE 的总览文件夹"
+autoHelp = "并在应用更新时换成新版。只写下面这两个文件，不碰你自己的总览。"
+statusLabel = "状态"
+folderLabel = "总览文件夹"
+statusChecking = "正在检查…"
+statusCurrent = "已是最新版，可以在游戏里导入。"
+statusMissing = "总览文件夹里还没有这份总览。打开上面的开关就会放进去。"
+statusOutdated = "总览文件夹里是旧版。打开上面的开关就会换成新版。"
+statusModified = "总览文件夹里的「{name}」与自带的内容不同，可能是你自己导出的，所以没有动它。把它改名或删掉，再回到这一页，就会放入自带的版本。"
+statusNoFolder = "没有找到 EVE 的文件夹。先运行一次 EVE；如果它不在默认位置，请在「提醒」页选择 EVE 文件夹里的 logs 文件夹。"
+statusNoAccess = "系统不允许访问「文稿」文件夹，所以放不进去。"
+statusFailed = "读写总览文件夹失败，下次打开这一页时会再试。"
+
+# 标签。
+tabsHeader = "七个标签"
+tabsNote = "开头数字相同的预设是同一类，右键标签可以换预设。要捡货时换成「5 打捞」。"
+tabRatting = "刷标、战斗信号、死亡空间、深渊。"
+tabSkirmish = "0.0 反收割、ESS、低安和小队战斗。"
+tabFleet = "几百上千人的会战与旗舰战。只列关键目标，减少卡顿。"
+tabLogi = "给友军遥修：只列友军舰船，包括舰队外的蓝名。"
+tabPod = "船没了保住蛋：恒星、行星、海关、天钩、卫星和小行星带。"
+tabTravel = "赶路、跳走或进站：星门、跳桥、虫洞、空间站和堡垒。"
+tabSpecial = "事件监测装置、信标、诱导和反诱导。"
+
+# 导入步骤。
+importHeader = "在游戏里导入"
+importNote = "总览按账号保存，多开时每个账号各导入一次。应用更新带来新版后，要重新导入才会生效。列宽不在总览文件里，在游戏里拖一次列标题的分隔线就会记住。"
+stepBackup = "打开总览设置的 Misc 页，点 Export Settings，备份现在的总览。"
+stepReset = "点 Reset All Settings，清掉旧的标签和预设。"
+stepImport = "点 Import Settings，选中上面两个版本中的一个，勾选 Check All，然后导入。"
+stepRelog = "重新登录一次角色，让界面完全刷新。"

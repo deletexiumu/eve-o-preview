@@ -1,0 +1,2 @@
+# 自带的总览按字节核对散列（docs/design-overview-pack.md 第 3 节）：Windows 上检出时不能把换行改成 CRLF。
+shared/static/overview/*.yaml -text

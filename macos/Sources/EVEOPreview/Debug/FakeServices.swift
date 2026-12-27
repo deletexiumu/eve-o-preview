@@ -49,6 +49,7 @@ enum FakeServices {
             pilotNames: FakePilotNameResolver(),
             pilotNameCache: InMemoryPilotNameCacheStore(),
             imeFollower: FakeImeCandidateFollower(),
+            overview: FakeOverviewInstaller(),
             frameLimit: FakeFrameLimitServices.make())
     }
 }

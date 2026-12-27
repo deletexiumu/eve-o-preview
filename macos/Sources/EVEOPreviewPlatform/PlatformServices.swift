@@ -44,6 +44,8 @@ import EVEOPreviewCore
     public let pilotNameCache: any PilotNameCacheStore
     /// 输入法候选框的跟随（docs/design-ime-follow.md 第 5 节）。
     public let imeFollower: any ImeCandidateFollowing
+    /// 自带总览的核对与写入（docs/design-overview-pack.md）。
+    public let overview: any OverviewInstalling
     /// 「帧率与负载」用到的三个服务（docs/design-fps-limit.md 第 4 节）。
     public let frameLimit: FrameLimitServices
 
@@ -55,7 +57,7 @@ import EVEOPreviewCore
                 translationTransport: any TranslationTransport, secrets: any SecretStore,
                 translationCache: any TranslationCacheStore, pilotNames: any PilotNameResolver,
                 pilotNameCache: any PilotNameCacheStore, imeFollower: any ImeCandidateFollowing,
-                frameLimit: FrameLimitServices) {
+                overview: any OverviewInstalling, frameLimit: FrameLimitServices) {
         self.windows = windows
         self.workspace = workspace
         self.activator = activator
@@ -73,6 +75,7 @@ import EVEOPreviewCore
         self.pilotNames = pilotNames
         self.pilotNameCache = pilotNameCache
         self.imeFollower = imeFollower
+        self.overview = overview
         self.frameLimit = frameLimit
     }
 
@@ -102,6 +105,7 @@ import EVEOPreviewCore
                                 pilotNames: ESIPilotNameResolver(),
                                 pilotNameCache: FilePilotNameCacheStore(),
                                 imeFollower: ImeCandidateFollower(),
+                                overview: OverviewInstaller(),
                                 frameLimit: FrameLimitServices(pacer: pacer, display: DisplayRateController(),
                                                                load: ProcessLoadSampler()))
     }

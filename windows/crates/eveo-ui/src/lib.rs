@@ -27,6 +27,7 @@ pub mod l10n;
 pub mod language;
 pub mod load;
 pub mod overlay;
+pub mod overview;
 pub mod profiles;
 pub mod reorder;
 pub mod report;

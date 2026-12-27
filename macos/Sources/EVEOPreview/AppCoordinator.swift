@@ -7,7 +7,7 @@
 // 本文件是状态、轮询与重算；缩略图与菜单的动作在 AppCoordinator+Actions.swift，
 // 热键在 AppCoordinator+Hotkeys.swift，界面语言在 AppCoordinator+Language.swift，
 // 战斗提醒在 AppCoordinator+CombatAlerts.swift，战斗统计在 AppCoordinator+CombatStats.swift，预警与翻译浮窗在 AppCoordinator+ChatOverlays.swift，
-// 限帧在 AppCoordinator+FrameLimit.swift，防止 App Nap 的后台活动在 AppCoordinator+Activity.swift，输入法候选框跟随在 AppCoordinator+ImeFollow.swift。第一轮反馈的接入点见反馈文档 9.1 节第 4 项，
+// 限帧在 AppCoordinator+FrameLimit.swift，防止 App Nap 的后台活动在 AppCoordinator+Activity.swift，输入法候选框跟随在 AppCoordinator+ImeFollow.swift，自带总览在 AppCoordinator+Overview.swift。第一轮反馈的接入点见反馈文档 9.1 节第 4 项，
 // 被调用的方法由各工作包在对应的扩展文件里实现，本文件只负责在固定的位置调用它们。
 // v1.1 的接入点见 v1.1 设计 4.4 节：运行环境、状态文件、推迟弹窗与菜单栏圆点在本文件；
 // 诊断与更新的配置响应在 AppCoordinator+Diagnostics.swift、AppCoordinator+Updates.swift。
@@ -36,6 +36,8 @@ final class AppCoordinator {
     var interactingOverlays: Set<OverlayKind> = []
     /// 限帧与负载的总控（docs/design-fps-limit.md），「帧率与负载」页直接读它的状态。
     let frameLimit: FrameLimitController
+    /// 自带总览的总控（docs/design-overview-pack.md），「总览」页直接读它的状态。
+    let overview: OverviewController
     /// 限帧期间的鼠标监听，由 `AppCoordinator+FrameLimit.swift` 建立与移除。
     var frameLimitMouseMonitor: Any?
     /// 翻译浮窗频道切换按钮触发的近期频道扫描任务；再次点击或退出时取消。
@@ -124,6 +126,7 @@ final class AppCoordinator {
         self.environment = environment
         self.state = state
         chat = ChatFeatureController(services: services, state: state, isFakeMode: isFakeMode)
+        overview = OverviewController(installer: services.overview)
         let capture = services.capture
         frameLimit = FrameLimitController(services: services.frameLimit,
                                           frameCounts: { capture.frameCounts(for: $0) })
@@ -154,6 +157,7 @@ final class AppCoordinator {
         startCombatAlerts()
         startChatOverlays()
         startFrameLimit()
+        startOverview()
         startPolling()
         startHealthChecks()
     }
@@ -334,6 +338,7 @@ final class AppCoordinator {
         updateSettingsDidChange(old: old, new: new)
         updateImeFollow()
         updateFrameLimit()
+        overviewSettingsDidChange()
         rebuildHotkeys()
         setNeedsReplan()
     }

@@ -80,6 +80,8 @@ config_struct! {
         req show_dock_icon: bool = true, "showDockIcon";
         /// 在 EVE 里打字时，把输入法候选框移到最后一次单击的位置旁边（docs/design-ime-follow.md），默认 true。
         req ime_follow: bool = true, "imeFollow";
+        /// 自动把自带的总览放进 EVE 的总览文件夹并保持最新（docs/design-overview-pack.md），默认 true。
+        req install_overview: bool = true, "installOverview";
         /// 聊天翻译的模型服务：预设、地址与模型名。
         req translation_endpoint: TranslationEndpointSettings = TranslationEndpointSettings::default(), "translationEndpoint";
         /// 用 NVIDIA 驱动给 EVE 客户端限帧（Windows 独有）；`None` 表示从没设置过，等同于关闭。

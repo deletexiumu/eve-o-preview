@@ -65,6 +65,7 @@ struct DiagnosticsSummaryTests {
         #expect(summary.general.showDockIcon)
         // 候选框跟随默认开，关掉后如实写进摘要。
         #expect(summary.general.imeFollow)
+        #expect(summary.general.installOverview)
         var off = Self.sampleConfig()
         off.general.imeFollow = false
         #expect(!ConfigSummary(config: off, loadErrorKind: nil, warningKinds: []).general.imeFollow)

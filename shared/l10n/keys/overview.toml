@@ -1,0 +1,114 @@
+# overview 域的键：每条的用途、参数与所在分节。各语言的文字在 ../<语言>/overview.toml。
+
+swift_file = "OverviewStrings"
+notes = """
+「总览」页的文字（docs/design-overview-pack.md 第 6 节）。总览的名字与七个标签的名字是中文，来自总览的数据，不在这里翻译。
+游戏里的按钮名（Misc、Export Settings 等）保留游戏英文界面的写法。"""
+
+[protocols.OverviewStrings]
+doc = "「总览」页的文字。"
+accessor = "overview"
+slint = true
+
+[OverviewStrings.pageTitle]
+section = "页头"
+doc = "侧栏里的页名，也是页标题。侧栏只有约 140 点宽，宜短。"
+
+[OverviewStrings.pageSubtitle]
+doc = "页标题下的一句说明。"
+
+[OverviewStrings.version]
+section = "总览与状态"
+doc = "总览名字下方的版本，如「版本 2026.12.27」。"
+params = ["_ version: String"]
+
+[OverviewStrings.packSteady]
+doc = "常规版的一句说明：只有正在和你有限交战的人闪，大型会战用它。"
+
+[OverviewStrings.packFlashing]
+doc = "闪烁版的一句说明：不是自己人的整行闪，包括中立。"
+
+[OverviewStrings.autoToggle]
+doc = "开关：自动放进 EVE 的总览文件夹并保持最新。"
+
+[OverviewStrings.autoHelp]
+doc = "开关下方的说明：只写自带的两个文件，不碰用户自己的总览。"
+
+[OverviewStrings.statusLabel]
+doc = "状态一行的标签，宜短。"
+
+[OverviewStrings.folderLabel]
+doc = "总览文件夹一行的标签。"
+
+[OverviewStrings.statusChecking]
+doc = "状态：正在检查。"
+
+[OverviewStrings.statusCurrent]
+doc = "状态：总览文件夹里已是最新版，可以在游戏里导入。"
+
+[OverviewStrings.statusMissing]
+doc = "状态：总览文件夹里没有，因为开关关着。"
+
+[OverviewStrings.statusOutdated]
+doc = "状态：总览文件夹里是旧版，因为开关关着。"
+
+[OverviewStrings.statusModified]
+doc = "状态：总览文件夹里有同名但内容不同的文件，可能是用户自己导出的，所以没有动它；改名或删除它以后会放入自带的版本。{name} 是文件名。"
+params = ["_ name: String"]
+
+[OverviewStrings.statusNoFolder]
+doc = "状态：没找到 EVE 的文件夹，要先运行一次 EVE；在别处时到「提醒」页设置日志目录。"
+
+[OverviewStrings.statusNoAccess]
+doc = "macOS：状态，系统不允许访问「文稿」。后面另有一段说明怎么允许。"
+platforms = ["macos"]
+
+[OverviewStrings.statusFailed]
+doc = "状态：读写文件失败，下次打开这一页时重试。"
+
+[OverviewStrings.tabsHeader]
+section = "标签"
+doc = "七个标签一组的标题。"
+
+[OverviewStrings.tabsNote]
+doc = "标签一组的说明：总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。"
+
+[OverviewStrings.tabRatting]
+doc = "「刷怪」标签什么时候用。"
+
+[OverviewStrings.tabSkirmish]
+doc = "「交战」标签什么时候用。"
+
+[OverviewStrings.tabFleet]
+doc = "「会战」标签什么时候用。"
+
+[OverviewStrings.tabLogi]
+doc = "「后勤」标签什么时候用：只列友军舰船，遥修用。"
+
+[OverviewStrings.tabPod]
+doc = "「跑蛋」标签什么时候用。"
+
+[OverviewStrings.tabTravel]
+doc = "「航行」标签什么时候用。"
+
+[OverviewStrings.tabSpecial]
+doc = "「特殊」标签什么时候用。"
+
+[OverviewStrings.importHeader]
+section = "导入步骤"
+doc = "导入步骤一组的标题。"
+
+[OverviewStrings.importNote]
+doc = "步骤下方的说明：总览按账号保存，每个账号导入一次；应用带来新版后要重新导入；列宽要在游戏里拖一次。"
+
+[OverviewStrings.stepBackup]
+doc = "第 1 步：在总览设置的 Misc 页点 Export Settings 备份。反引号里是游戏英文界面的按钮名，保留英文、不写反引号。"
+
+[OverviewStrings.stepReset]
+doc = "第 2 步：点 Reset All Settings。"
+
+[OverviewStrings.stepImport]
+doc = "第 3 步：点 Import Settings，选中两个版本之一，勾选 Check All，导入。"
+
+[OverviewStrings.stepRelog]
+doc = "第 4 步：重新登录一次角色。"

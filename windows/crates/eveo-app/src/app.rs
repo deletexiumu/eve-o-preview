@@ -55,6 +55,7 @@ mod intel;
 mod intel_page;
 mod load_page;
 mod logging;
+mod overview;
 mod profiles;
 mod reply;
 mod report;
@@ -107,6 +108,8 @@ enum Input {
     General(general::GeneralInput),
     /// 「帧率与负载」页的操作。
     Load(load_page::LoadInput),
+    /// 「总览」页的操作。
+    Overview(overview::OverviewInput),
     /// 「提醒」页的操作。
     Alerts(alerts::AlertsInput),
     /// 「预警」与「翻译」页的输入。
@@ -218,6 +221,8 @@ struct App {
     frame_cap: eveo_app_core::frame_cap::FrameCapController,
     /// 客户端负载的监视与限制前后对比。
     load: eveo_app_core::load_monitor::LoadMonitor,
+    /// 自带总览。
+    overview: overview::OverviewRuntime,
     /// 输入法候选框跟随；「通用」页关掉时为 `None`。
     ime_follow: Option<eveo_platform_win::ime_follow::ImeFollow>,
 }
@@ -322,6 +327,7 @@ pub fn run() -> ExitCode {
         updates,
         frame_cap: frame_cap::controller(&paths),
         load: load_page::monitor(),
+        overview: overview::OverviewRuntime::default(),
         ime_follow: None,
     };
     let runtime = Rc::new(Runtime {
@@ -336,6 +342,8 @@ pub fn run() -> ExitCode {
     runtime.app.borrow_mut().chat_config_changed();
     // 限帧同理：启动时同步一次，顺带检测是不是 NVIDIA。
     runtime.app.borrow_mut().frame_cap_start();
+    // 自带的总览：核对一次，需要时放进 EVE 的总览文件夹（后台线程）。
+    runtime.app.borrow_mut().overview_check();
     // 输入法候选框跟随按读入的配置启动。
     runtime.app.borrow_mut().ime_follow_config_changed();
     runtime.app.borrow_mut().start_updates(&runtime);
@@ -433,6 +441,7 @@ impl App {
             Input::Profiles(input) => self.profiles_input(input, runtime),
             Input::General(input) => self.general_input(input, runtime),
             Input::Load(input) => self.load_input(input, runtime),
+            Input::Overview(input) => self.overview_input(input, runtime),
             Input::Alerts(input) => self.alerts_input(input, runtime),
             Input::Chat(input) => self.chat_input(input, runtime),
             Input::Translation(action) => self.translation_action(action),
@@ -570,6 +579,8 @@ impl App {
                 self.frame_cap_config_changed();
                 // 「输入法候选框跟随输入位置」可能变了：立即启停。
                 self.ime_follow_config_changed();
+                // 自带总览的开关或日志目录可能变了：重新核对，并刷新「总览」页。
+                self.overview_config_changed();
                 // 「详细日志」可能变了：立即生效。
                 logging::apply_level(&config);
                 // 「通用」「帧率与负载」「提醒」「预警」「翻译」页同样只随配置变化；「环境检查」页的日志目录可能改了。
@@ -637,6 +648,7 @@ impl App {
         self.updates_tick(runtime);
         self.frame_cap_tick();
         self.load_tick();
+        self.overview_tick();
         self.ime_follow_tick();
         self.debug_panic_check();
         // 战斗提醒闪烁与锁定布局特效随定时器逐帧推进（每 50 毫秒一帧）；两者皆无时立即返回。
@@ -823,6 +835,7 @@ impl App {
             profiles::connect(&window, runtime);
             general::connect(&window, runtime);
             load_page::connect(&window, runtime);
+            overview::connect(&window, runtime);
             alerts::connect(&window, runtime);
             chat::connect(&window, runtime);
             translation::connect(&window, runtime);

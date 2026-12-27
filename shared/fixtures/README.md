@@ -17,6 +17,7 @@ macOS 与 Windows 两份 Core 用同一批用例对齐行为（[架构文档 5.4
 | [planner](planner/README.md) | 缩略图规划：两遍定位、可见性、外观、提醒与定时重算 | `SharedPlannerFixtureTests.swift` | `eveo-core/tests/shared_planner.rs` |
 | [combat-stats](combat-stats/README.md) | 战斗统计（DPS 提示）：日志行 → 样本、滑动窗口、数字写法、武器归类、显示模型、图标几何 | `SharedCombatStatsFixtureTests.swift` | `eveo-core/tests/shared_combat_stats.rs` |
 | [load](load/README.md) | 客户端负载：由累计值求占用、限制前后对比的阶段与平均值、变化率 | `SharedLoadFixtureTests.swift` | `eveo-core/tests/shared_load.rs` |
+| [overview](overview/README.md) | 自带总览：总览文件夹的位置，该不该写、怎么写 | `SharedOverviewFixtureTests.swift` | `eveo-core/tests/shared_overview.rs` |
 | [reply](reply/README.md) | 回复翻译：语言代码、频道键、回复语言、提示词与答复、行话匹配、候选术语、译文标色 | `SharedReplyFixtureTests.swift` | `eveo-core/tests/shared_reply.rs` |
 
 规则：

@@ -97,6 +97,8 @@ public struct GeneralSettings: Sendable, Equatable, Codable {
     public var showDockIcon: Bool
     /// 在 EVE 里打字时，把输入法候选框移到最后一次单击的位置旁边。默认 true（docs/design-ime-follow.md）。
     public var imeFollow: Bool
+    /// 自动把自带的总览放进 EVE 的总览文件夹并保持最新。默认 true（docs/design-overview-pack.md）。
+    public var installOverview: Bool
     /// 聊天翻译的模型服务：预设、地址与模型名。对全部配置方案生效（docs/macos/design-intel-translate.md 3.1 节）。
     public var translationEndpoint: TranslationEndpointSettings
     /// 限帧设置（docs/design-fps-limit.md）。nil 等同于默认值，不写进配置文件；用户改过「帧率与负载」页后才有值。
@@ -106,7 +108,7 @@ public struct GeneralSettings: Sendable, Equatable, Codable {
     public init(pollIntervalMs: Int = 1000, onboardingCompleted: Bool = false,
                 language: LanguagePreference = .en, eveLogDirectory: String? = nil,
                 checkForUpdates: Bool = true, autoInstallUpdates: Bool = true, logLevel: LogLevel = .info,
-                showDockIcon: Bool = true, imeFollow: Bool = true,
+                showDockIcon: Bool = true, imeFollow: Bool = true, installOverview: Bool = true,
                 translationEndpoint: TranslationEndpointSettings = TranslationEndpointSettings(),
                 framePacing: FramePacingSettings? = nil) {
         self.pollIntervalMs = pollIntervalMs
@@ -118,6 +120,7 @@ public struct GeneralSettings: Sendable, Equatable, Codable {
         self.logLevel = logLevel
         self.showDockIcon = showDockIcon
         self.imeFollow = imeFollow
+        self.installOverview = installOverview
         self.translationEndpoint = translationEndpoint
         self.framePacing = framePacing
     }
@@ -136,6 +139,7 @@ public struct GeneralSettings: Sendable, Equatable, Codable {
         logLevel = LenientDecoding.value(LogLevel.self, in: c, forKey: .logLevel, default: d.logLevel)
         showDockIcon = try c.decodeIfPresent(Bool.self, forKey: .showDockIcon) ?? d.showDockIcon
         imeFollow = try c.decodeIfPresent(Bool.self, forKey: .imeFollow) ?? d.imeFollow
+        installOverview = try c.decodeIfPresent(Bool.self, forKey: .installOverview) ?? d.installOverview
         translationEndpoint = try c.decodeIfPresent(TranslationEndpointSettings.self, forKey: .translationEndpoint)
             ?? d.translationEndpoint
         framePacing = try c.decodeIfPresent(FramePacingSettings.self, forKey: .framePacing)
