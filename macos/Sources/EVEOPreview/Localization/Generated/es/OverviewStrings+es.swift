@@ -28,7 +28,7 @@ struct OverviewStringsES: OverviewStrings {
     var statusFailed: String { "No se pudo leer o escribir en la carpeta. La aplicación lo intentará de nuevo la próxima vez que abras esta página." }
     // MARK: 标签
     var tabsHeader: String { "Las diez pestañas" }
-    var tabsNote: String { "Todas las pestañas muestran también cinos e inhibidores de cino. Los nombres de las pestañas y los preajustes están en chino. Los preajustes que empiezan por el mismo número son del mismo tipo; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”." }
+    var tabsNote: String { "Todas las pestañas incluyen cinos e inhibidores de cino, filtrados según la relación: “后勤” muestra los aliados, “航行”, “跑蛋” y “特殊” los muestran todos, y las demás los que no son aliados. Los nombres de las pestañas y los preajustes están en chino. Los preajustes que empiezan por el mismo número son del mismo tipo; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”." }
     var tabRatting: String { "Ratting: cinturones, sitios de combate, deadspace y abismos." }
     var tabSkirmish: String { "Escaramuza: defensa en nullsec, ESS, lowsec y grupos pequeños." }
     var tabFleet: String { "Batalla de flotas: cientos de pilotos y naves capitales. Muestra solo los objetivos clave para reducir el lag." }

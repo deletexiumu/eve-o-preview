@@ -25,7 +25,7 @@ statusFailed = "Der Übersichtsordner konnte nicht gelesen oder beschrieben werd
 
 # 标签。
 tabsHeader = "Die zehn Tabs"
-tabsNote = "Jeder Tab zeigt auch Cynos und Cyno-Hemmer. Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
+tabsNote = "Jeder Tab enthält Cynos und Cyno-Hemmer, gefiltert nach Gesinnung: „后勤“ zeigt die befreundeten, „航行“, „跑蛋“ und „特殊“ zeigen alle, die übrigen Tabs nur die nicht befreundeten. Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
 tabRatting = "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss."
 tabSkirmish = "Gefecht: Verteidigung im Nullsec, ESS, Lowsec und kleine Gruppen."
 tabFleet = "Flottenschlacht: Kämpfe mit Hunderten Piloten und Capitals. Zeigt nur wichtige Ziele, damit es weniger ruckelt."

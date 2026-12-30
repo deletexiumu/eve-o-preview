@@ -47,7 +47,7 @@ pub trait OverviewStrings: Sync {
     // 标签
     /// 十个标签一组的标题。
     fn tabs_header(&self) -> &'static str;
-    /// 标签一组的说明：总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。
+    /// 标签一组的说明：诱导与反诱导按敌我过滤；总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。
     fn tabs_note(&self) -> &'static str;
     /// 「刷怪」标签什么时候用。
     fn tab_ratting(&self) -> &'static str;
@@ -140,7 +140,7 @@ impl OverviewStrings for OverviewStringsEn {
         "The ten tabs"
     }
     fn tabs_note(&self) -> &'static str {
-        "Every tab also lists cynos and cyno inhibitors. Tab and preset names are in Chinese. Presets that start with the same number belong together; right-click a tab to switch presets. For looting, switch to “5 打捞”."
+        "Every tab includes cynos and cyno inhibitors, filtered by standing: 后勤 lists friendly ones, 航行, 跑蛋 and 特殊 list all of them, and the other tabs list those that aren't friendly. Tab and preset names are in Chinese. Presets that start with the same number belong together; right-click a tab to switch presets. For looting, switch to “5 打捞”."
     }
     fn tab_ratting(&self) -> &'static str {
         "Ratting: belts, combat sites, deadspace and abyssals."
@@ -248,7 +248,7 @@ impl OverviewStrings for OverviewStringsZh {
         "十个标签"
     }
     fn tabs_note(&self) -> &'static str {
-        "每个标签都会列出诱导和反诱导。开头数字相同的预设是同一类，右键标签可以换预设。要捡货时换成「5 打捞」。"
+        "每个标签都有诱导和反诱导，但同样按敌我过滤：「后勤」只列自己人的，「航行」「跑蛋」「特殊」全部列出，其余标签只列不是自己人的。开头数字相同的预设是同一类，右键标签可以换预设。要捡货时换成「5 打捞」。"
     }
     fn tab_ratting(&self) -> &'static str {
         "刷标、战斗信号、死亡空间、深渊。"
@@ -356,7 +356,7 @@ impl OverviewStrings for OverviewStringsRu {
         "Десять вкладок"
     }
     fn tabs_note(&self) -> &'static str {
-        "На каждой вкладке видны также циносы и ингибиторы циносов. Названия вкладок и наборов на китайском. Наборы с одинаковой цифрой в начале относятся к одной группе; сменить набор можно правым щелчком по вкладке. Для сбора лута выберите «5 打捞»."
+        "Циносы и ингибиторы циносов есть на каждой вкладке, но с учётом отношений: «后勤» показывает дружественные, «航行», «跑蛋» и «特殊» — все, остальные вкладки — все, кроме дружественных. Названия вкладок и наборов на китайском. Наборы с одинаковой цифрой в начале относятся к одной группе; сменить набор можно правым щелчком по вкладке. Для сбора лута выберите «5 打捞»."
     }
     fn tab_ratting(&self) -> &'static str {
         "Фарм: пояса, боевые аномалии, дедспейс и бездна."
@@ -464,7 +464,7 @@ impl OverviewStrings for OverviewStringsJa {
         "10 のタブ"
     }
     fn tabs_note(&self) -> &'static str {
-        "どのタブにもサイノとサイノ妨害装置が表示されます。タブとプリセットの名前は中国語です。先頭の数字が同じプリセットは同じ種類です。タブを右クリックするとプリセットを切り替えられます。回収のときは「5 打捞」に切り替えてください。"
+        "どのタブにもサイノとサイノ妨害装置がありますが、敵味方で絞り込まれます。「后勤」は味方のもの、「航行」「跑蛋」「特殊」はすべて、それ以外のタブは味方以外のものを表示します。タブとプリセットの名前は中国語です。先頭の数字が同じプリセットは同じ種類です。タブを右クリックするとプリセットを切り替えられます。回収のときは「5 打捞」に切り替えてください。"
     }
     fn tab_ratting(&self) -> &'static str {
         "ラッティング：ベルト、戦闘サイト、デッドスペース、アビス。"
@@ -572,7 +572,7 @@ impl OverviewStrings for OverviewStringsKo {
         "열 개의 탭"
     }
     fn tabs_note(&self) -> &'static str {
-        "모든 탭에 사이노와 사이노 방해 장치도 표시됩니다. 탭과 프리셋 이름은 중국어입니다. 앞의 숫자가 같은 프리셋은 같은 종류입니다. 탭을 오른쪽 클릭하면 프리셋을 바꿀 수 있습니다. 루팅할 때는 '5 打捞'로 바꾸십시오."
+        "모든 탭에 사이노와 사이노 방해 장치가 있지만 피아 구분에 따라 걸러집니다. '后勤'은 아군 것을, '航行', '跑蛋', '特殊'는 모두, 나머지 탭은 아군이 아닌 것을 표시합니다. 탭과 프리셋 이름은 중국어입니다. 앞의 숫자가 같은 프리셋은 같은 종류입니다. 탭을 오른쪽 클릭하면 프리셋을 바꿀 수 있습니다. 루팅할 때는 '5 打捞'로 바꾸십시오."
     }
     fn tab_ratting(&self) -> &'static str {
         "래팅: 벨트, 전투 사이트, 데드스페이스, 어비스."
@@ -680,7 +680,7 @@ impl OverviewStrings for OverviewStringsFr {
         "Les dix onglets"
     }
     fn tabs_note(&self) -> &'static str {
-        "Chaque onglet affiche aussi les cynos et les inhibiteurs de cyno. Les noms des onglets et des préréglages sont en chinois. Les préréglages qui commencent par le même chiffre vont ensemble ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »."
+        "Chaque onglet inclut les cynos et les inhibiteurs de cyno, filtrés selon les relations : « 后勤 » liste ceux des amis, « 航行 », « 跑蛋 » et « 特殊 » les listent tous, et les autres onglets ceux qui ne sont pas amis. Les noms des onglets et des préréglages sont en chinois. Les préréglages qui commencent par le même chiffre vont ensemble ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »."
     }
     fn tab_ratting(&self) -> &'static str {
         "Ratting : ceintures, sites de combat, deadspace et abysses."
@@ -788,7 +788,7 @@ impl OverviewStrings for OverviewStringsDe {
         "Die zehn Tabs"
     }
     fn tabs_note(&self) -> &'static str {
-        "Jeder Tab zeigt auch Cynos und Cyno-Hemmer. Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
+        "Jeder Tab enthält Cynos und Cyno-Hemmer, gefiltert nach Gesinnung: „后勤“ zeigt die befreundeten, „航行“, „跑蛋“ und „特殊“ zeigen alle, die übrigen Tabs nur die nicht befreundeten. Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
     }
     fn tab_ratting(&self) -> &'static str {
         "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss."
@@ -896,7 +896,7 @@ impl OverviewStrings for OverviewStringsEs {
         "Las diez pestañas"
     }
     fn tabs_note(&self) -> &'static str {
-        "Todas las pestañas muestran también cinos e inhibidores de cino. Los nombres de las pestañas y los preajustes están en chino. Los preajustes que empiezan por el mismo número son del mismo tipo; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”."
+        "Todas las pestañas incluyen cinos e inhibidores de cino, filtrados según la relación: “后勤” muestra los aliados, “航行”, “跑蛋” y “特殊” los muestran todos, y las demás los que no son aliados. Los nombres de las pestañas y los preajustes están en chino. Los preajustes que empiezan por el mismo número son del mismo tipo; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”."
     }
     fn tab_ratting(&self) -> &'static str {
         "Ratting: cinturones, sitios de combate, deadspace y abismos."

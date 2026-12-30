@@ -28,7 +28,7 @@ struct OverviewStringsFR: OverviewStrings {
     var statusFailed: String { "Impossible de lire ou d'écrire dans le dossier. L'application réessaiera à la prochaine ouverture de cette page." }
     // MARK: 标签
     var tabsHeader: String { "Les dix onglets" }
-    var tabsNote: String { "Chaque onglet affiche aussi les cynos et les inhibiteurs de cyno. Les noms des onglets et des préréglages sont en chinois. Les préréglages qui commencent par le même chiffre vont ensemble ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »." }
+    var tabsNote: String { "Chaque onglet inclut les cynos et les inhibiteurs de cyno, filtrés selon les relations : « 后勤 » liste ceux des amis, « 航行 », « 跑蛋 » et « 特殊 » les listent tous, et les autres onglets ceux qui ne sont pas amis. Les noms des onglets et des préréglages sont en chinois. Les préréglages qui commencent par le même chiffre vont ensemble ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »." }
     var tabRatting: String { "Ratting : ceintures, sites de combat, deadspace et abysses." }
     var tabSkirmish: String { "Escarmouche : défense en nullsec, ESS, lowsec et petits groupes." }
     var tabFleet: String { "Bataille de flotte : des centaines de pilotes et des vaisseaux capitaux. N'affiche que les cibles importantes pour réduire les ralentissements." }

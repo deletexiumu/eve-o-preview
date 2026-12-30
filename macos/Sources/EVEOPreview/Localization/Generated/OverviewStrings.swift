@@ -53,7 +53,7 @@ protocol OverviewStrings: Sendable {
     // MARK: 标签
     /// 十个标签一组的标题。
     var tabsHeader: String { get }
-    /// 标签一组的说明：总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。
+    /// 标签一组的说明：诱导与反诱导按敌我过滤；总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。
     var tabsNote: String { get }
     /// 「刷怪」标签什么时候用。
     var tabRatting: String { get }

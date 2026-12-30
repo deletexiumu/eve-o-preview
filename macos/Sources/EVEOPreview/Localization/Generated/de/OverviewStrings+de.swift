@@ -28,7 +28,7 @@ struct OverviewStringsDE: OverviewStrings {
     var statusFailed: String { "Der Übersichtsordner konnte nicht gelesen oder beschrieben werden. Beim nächsten Öffnen dieser Seite wird es erneut versucht." }
     // MARK: 标签
     var tabsHeader: String { "Die zehn Tabs" }
-    var tabsNote: String { "Jeder Tab zeigt auch Cynos und Cyno-Hemmer. Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“." }
+    var tabsNote: String { "Jeder Tab enthält Cynos und Cyno-Hemmer, gefiltert nach Gesinnung: „后勤“ zeigt die befreundeten, „航行“, „跑蛋“ und „特殊“ zeigen alle, die übrigen Tabs nur die nicht befreundeten. Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“." }
     var tabRatting: String { "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss." }
     var tabSkirmish: String { "Gefecht: Verteidigung im Nullsec, ESS, Lowsec und kleine Gruppen." }
     var tabFleet: String { "Flottenschlacht: Kämpfe mit Hunderten Piloten und Capitals. Zeigt nur wichtige Ziele, damit es weniger ruckelt." }

@@ -71,7 +71,7 @@ section = "标签"
 doc = "十个标签一组的标题。"
 
 [OverviewStrings.tabsNote]
-doc = "标签一组的说明：总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。"
+doc = "标签一组的说明：诱导与反诱导按敌我过滤；总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。"
 
 [OverviewStrings.tabRatting]
 doc = "「刷怪」标签什么时候用。"

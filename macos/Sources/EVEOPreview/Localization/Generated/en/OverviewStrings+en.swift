@@ -28,7 +28,7 @@ struct OverviewStringsEN: OverviewStrings {
     var statusFailed: String { "The overview folder could not be read or written. The app tries again the next time you open this page." }
     // MARK: 标签
     var tabsHeader: String { "The ten tabs" }
-    var tabsNote: String { "Every tab also lists cynos and cyno inhibitors. Tab and preset names are in Chinese. Presets that start with the same number belong together; right-click a tab to switch presets. For looting, switch to “5 打捞”." }
+    var tabsNote: String { "Every tab includes cynos and cyno inhibitors, filtered by standing: 后勤 lists friendly ones, 航行, 跑蛋 and 特殊 list all of them, and the other tabs list those that aren't friendly. Tab and preset names are in Chinese. Presets that start with the same number belong together; right-click a tab to switch presets. For looting, switch to “5 打捞”." }
     var tabRatting: String { "Ratting: belts, combat sites, deadspace and abyssals." }
     var tabSkirmish: String { "Skirmish: defending nullsec, ESS, lowsec and small gangs." }
     var tabFleet: String { "Fleet battle: fights with hundreds of pilots and capitals. Lists only key targets to reduce lag." }

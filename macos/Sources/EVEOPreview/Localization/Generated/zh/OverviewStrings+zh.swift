@@ -28,7 +28,7 @@ struct OverviewStringsZH: OverviewStrings {
     var statusFailed: String { "读写总览文件夹失败，下次打开这一页时会再试。" }
     // MARK: 标签
     var tabsHeader: String { "十个标签" }
-    var tabsNote: String { "每个标签都会列出诱导和反诱导。开头数字相同的预设是同一类，右键标签可以换预设。要捡货时换成「5 打捞」。" }
+    var tabsNote: String { "每个标签都有诱导和反诱导，但同样按敌我过滤：「后勤」只列自己人的，「航行」「跑蛋」「特殊」全部列出，其余标签只列不是自己人的。开头数字相同的预设是同一类，右键标签可以换预设。要捡货时换成「5 打捞」。" }
     var tabRatting: String { "刷标、战斗信号、死亡空间、深渊。" }
     var tabSkirmish: String { "0.0 反收割、ESS、低安和小队战斗。" }
     var tabFleet: String { "几百上千人的会战与旗舰战。只列关键目标，减少卡顿。" }
