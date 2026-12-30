@@ -27,11 +27,14 @@ struct OverviewStringsZH: OverviewStrings {
     var statusNoAccess: String { "系统不允许访问「文稿」文件夹，所以放不进去。" }
     var statusFailed: String { "读写总览文件夹失败，下次打开这一页时会再试。" }
     // MARK: 标签
-    var tabsHeader: String { "七个标签" }
-    var tabsNote: String { "开头数字相同的预设是同一类，右键标签可以换预设。要捡货时换成「5 打捞」。" }
+    var tabsHeader: String { "十个标签" }
+    var tabsNote: String { "每个标签都有诱导和反诱导，但同样按敌我过滤：「后勤」只列自己人的，「航行」「跑蛋」「特殊」全部列出，其余标签只列不是自己人的。开头数字相同的预设是同一类，右键标签可以换预设。要捡货时换成「5 打捞」。" }
     var tabRatting: String { "刷标、战斗信号、死亡空间、深渊。" }
     var tabSkirmish: String { "0.0 反收割、ESS、低安和小队战斗。" }
     var tabFleet: String { "几百上千人的会战与旗舰战。只列关键目标，减少卡顿。" }
+    var tabTackle: String { "敌方控场的船：轻拦、重拦、截击、指挥舰和指挥驱逐。" }
+    var tabCapital: String { "敌方旗舰：无畏、航母、超旗和战力辅助舰。" }
+    var tabHostileLogi: String { "敌方在修人的船：后勤舰、后勤护卫舰和战力辅助舰。" }
     var tabLogi: String { "给友军遥修：只列友军舰船，包括舰队外的蓝名。" }
     var tabPod: String { "船没了保住蛋：恒星、行星、海关、天钩、卫星和小行星带。" }
     var tabTravel: String { "赶路、跳走或进站：星门、跳桥、虫洞、空间站和堡垒。" }

@@ -27,11 +27,14 @@ struct OverviewStringsKO: OverviewStrings {
     var statusNoAccess: String { "시스템이 '문서' 폴더 접근을 허용하지 않아 파일을 넣을 수 없습니다." }
     var statusFailed: String { "오버뷰 폴더를 읽거나 쓰지 못했습니다. 다음에 이 페이지를 열 때 다시 시도합니다." }
     // MARK: 标签
-    var tabsHeader: String { "일곱 개의 탭" }
-    var tabsNote: String { "탭과 프리셋 이름은 중국어입니다. 앞의 숫자가 같은 프리셋은 같은 종류입니다. 탭을 오른쪽 클릭하면 프리셋을 바꿀 수 있습니다. 루팅할 때는 '5 打捞'로 바꾸십시오." }
+    var tabsHeader: String { "열 개의 탭" }
+    var tabsNote: String { "모든 탭에 사이노와 사이노 방해 장치가 있지만 피아 구분에 따라 걸러집니다. '后勤'은 아군 것을, '航行', '跑蛋', '特殊'는 모두, 나머지 탭은 아군이 아닌 것을 표시합니다. 탭과 프리셋 이름은 중국어입니다. 앞의 숫자가 같은 프리셋은 같은 종류입니다. 탭을 오른쪽 클릭하면 프리셋을 바꿀 수 있습니다. 루팅할 때는 '5 打捞'로 바꾸십시오." }
     var tabRatting: String { "래팅: 벨트, 전투 사이트, 데드스페이스, 어비스." }
     var tabSkirmish: String { "교전: 널섹 방어, ESS, 로우섹, 소규모 전투." }
     var tabFleet: String { "함대전: 수백 명 규모의 전투와 캐피탈 전투. 핵심 목표만 표시해 렉을 줄입니다." }
+    var tabTackle: String { "태클과 지휘: 적 인터딕터, 헤비 인터딕터, 인터셉터, 커맨드쉽, 커맨드 디스트로이어를 표시합니다." }
+    var tabCapital: String { "캐피탈: 적 드레드노트, 캐리어, 슈퍼캐리어, 타이탄, 포스 억질러리를 표시합니다." }
+    var tabHostileLogi: String { "적 로지스틱스: 적 로지스틱스 크루저, 로지스틱스 프리깃, 포스 억질러리를 표시합니다." }
     var tabLogi: String { "로지스틱스: 아군 원격 수리. 함대 밖의 우호 대상을 포함해 아군 함선만 표시합니다." }
     var tabPod: String { "캡슐: 캡슐을 지킬 때. 항성, 행성, 세관, 스카이훅, 위성, 소행성대를 표시합니다." }
     var tabTravel: String { "이동: 점프하거나 도킹할 때. 게이트, 점프 브리지, 웜홀, 스테이션, 시타델을 표시합니다." }

@@ -27,11 +27,14 @@ struct OverviewStringsDE: OverviewStrings {
     var statusNoAccess: String { "Das System erlaubt keinen Zugriff auf den Ordner „Dokumente“, daher kann die Datei nicht hinzugefügt werden." }
     var statusFailed: String { "Der Übersichtsordner konnte nicht gelesen oder beschrieben werden. Beim nächsten Öffnen dieser Seite wird es erneut versucht." }
     // MARK: 标签
-    var tabsHeader: String { "Die sieben Tabs" }
-    var tabsNote: String { "Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“." }
+    var tabsHeader: String { "Die zehn Tabs" }
+    var tabsNote: String { "Jeder Tab enthält Cynos und Cyno-Hemmer, gefiltert nach Gesinnung: „后勤“ zeigt die befreundeten, „航行“, „跑蛋“ und „特殊“ zeigen alle, die übrigen Tabs nur die nicht befreundeten. Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“." }
     var tabRatting: String { "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss." }
     var tabSkirmish: String { "Gefecht: Verteidigung im Nullsec, ESS, Lowsec und kleine Gruppen." }
     var tabFleet: String { "Flottenschlacht: Kämpfe mit Hunderten Piloten und Capitals. Zeigt nur wichtige Ziele, damit es weniger ruckelt." }
+    var tabTackle: String { "Abfangen und Führung: feindliche Interdictors, Heavy Interdictors, Interceptors, Command Ships und Command Destroyers." }
+    var tabCapital: String { "Capitals: feindliche Dreadnoughts, Carrier, Supercarrier, Titans und Force Auxiliaries." }
+    var tabHostileLogi: String { "Feindliche Logistik: Logistikkreuzer, Logistikfregatten und Force Auxiliaries." }
     var tabLogi: String { "Logistik: Fernreparaturen. Zeigt nur befreundete Schiffe, auch außerhalb Ihrer Flotte." }
     var tabPod: String { "Kapsel: die Kapsel retten. Sonne, Planeten, Zollämter, Skyhooks, Monde und Asteroidengürtel." }
     var tabTravel: String { "Reise: wegspringen oder andocken. Tore, Sprungbrücken, Wurmlöcher, Stationen und Zitadellen." }

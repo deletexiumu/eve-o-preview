@@ -40,6 +40,7 @@ struct ChecksumListTests {
     }
 
     /// 63 位、含非十六进制字符、分隔不对、没有文件名、带路径分隔符的行使整个文件无效。
+    /// 数组写明 `as [String]`：不写时 Swift 6.4 推断这串拼接会超时，整个测试目标编译不过。
     @Test(arguments: [
         String(repeating: "a", count: 63) + "  x.dmg",
         String(repeating: "a", count: 63) + "g  x.dmg",
@@ -49,7 +50,7 @@ struct ChecksumListTests {
         String(repeating: "a", count: 64) + "  dir/x.dmg",
         String(repeating: "a", count: 64) + "  dir\\x.dmg",
         "not a checksum line",
-    ])
+    ] as [String])
     func invalidLines(line: String) {
         #expect(throws: UpdateError.checksumListInvalid) { try ChecksumList.parse("\(a)  ok.dmg\n\(line)\n") }
     }

@@ -2,7 +2,7 @@
 //
 // 「总览」页，对应 macOS 的 OverviewPage（docs/design-overview-pack.md 第 6 节），从上到下三组：
 // - 自带的总览：开关在配置的 general.installOverview；两份总览各一行；状态与文件夹由 Rust 核对后填；
-// - 七个标签：名字取自清单（游戏里就是这个名字，不随界面语言变），说明取自文字表；
+// - 十个标签：名字取自清单（游戏里就是这个名字，不随界面语言变），说明取自文字表；
 // - 在游戏里导入的步骤：应用不能替用户点游戏里的按钮，只能写清楚怎么做。
 
 import { Button, Switch } from "std-widgets.slint";
@@ -22,7 +22,7 @@ export global OverviewModel {
     in-out property <bool> install: true;
     // 自带的两份总览。
     in property <[OverviewItem]> packs;
-    // 总览的七个标签，从左到右。
+    // 总览的十个标签，从左到右。
     in property <[OverviewItem]> tabs;
     // 自带总览的版本。
     in property <string> version;
