@@ -1,11 +1,12 @@
 {
-  "version": "2026.12.30",
+  "version": "2026.12.30.2",
   "tabs": [
     "航行",
     "交战",
     "会战",
     "特种",
     "旗舰",
+    "敌后勤",
     "后勤",
     "跑蛋",
     "刷怪",
@@ -20,7 +21,8 @@
         "f59ba94a4d166b224e487e77a71bcb36f0b6df3aaab82d973a84bcacae84ffcd",
         "6df595fbfa1e4360f216af6f5e708fd06f18850e5cdaab0036da28bd05d1b247",
         "d29f8ad74d8a7e1be1aafda60890ebd432ed6bf1788912b48f27a3b85621dcc0",
-        "73c4e3acf1c3bf7c5c58e25dc6eba1eff27f2a207ea8e74089ecebfc1d60be2a"
+        "73c4e3acf1c3bf7c5c58e25dc6eba1eff27f2a207ea8e74089ecebfc1d60be2a",
+        "ca4d1faf083499c213326a9e152890cbb9d9a18ca959e5e7c769af10ebf0f078"
       ]
     },
     {
@@ -30,7 +32,8 @@
         "bae75c9c84bdc41fa6f85b2c3a4092064e8873744f914ba6e13c06c28c74c360",
         "99f9375f597acba07b0dbbf5fe9f3b7abc93b6f239c5619e58ba893de5127c4a",
         "55bdfca85cc8c1e56c6eed4d1eeb165990c864927e93761f86742c7e8d82f754",
-        "4e8b3d1f60889659c810325eefa80508b182548d72937d4b1c768fc84d4a3189"
+        "4e8b3d1f60889659c810325eefa80508b182548d72937d4b1c768fc84d4a3189",
+        "1dc7043d6956f6207d06d6ffef45d652b6d01165599949bf138331eb3428b563"
       ]
     }
   ]

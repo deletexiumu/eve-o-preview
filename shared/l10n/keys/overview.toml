@@ -2,7 +2,7 @@
 
 swift_file = "OverviewStrings"
 notes = """
-「总览」页的文字（docs/design-overview-pack.md 第 6 节）。总览的名字与九个标签的名字是中文，来自总览的数据，不在这里翻译。
+「总览」页的文字（docs/design-overview-pack.md 第 6 节）。总览的名字与十个标签的名字是中文，来自总览的数据，不在这里翻译。
 游戏里的按钮名（Misc、Export Settings 等）保留游戏英文界面的写法。"""
 
 [protocols.OverviewStrings]
@@ -68,7 +68,7 @@ doc = "状态：读写文件失败，下次打开这一页时重试。"
 
 [OverviewStrings.tabsHeader]
 section = "标签"
-doc = "九个标签一组的标题。"
+doc = "十个标签一组的标题。"
 
 [OverviewStrings.tabsNote]
 doc = "标签一组的说明：总览里的名字是中文；捡货时换成预设「5 打捞」（预设名保留中文）。"
@@ -87,6 +87,9 @@ doc = "「特种」标签什么时候用：只列敌方拦截、截击、指挥�
 
 [OverviewStrings.tabCapital]
 doc = "「旗舰」标签什么时候用：只列敌方无畏、航母、超级航母与泰坦等旗舰。"
+
+[OverviewStrings.tabHostileLogi]
+doc = "「敌后勤」标签什么时候用：只列敌方后勤舰。"
 
 [OverviewStrings.tabLogi]
 doc = "「后勤」标签什么时候用：只列友军舰船，遥修用。"

@@ -33,6 +33,7 @@ pub fn show_manifest(ui: &SettingsWindow, manifest: &Manifest) {
         text.tab_fleet(),
         text.tab_tackle(),
         text.tab_capital(),
+        text.tab_hostile_logi(),
         text.tab_logi(),
         text.tab_pod(),
         text.tab_ratting(),

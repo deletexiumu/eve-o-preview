@@ -32,7 +32,7 @@
 `shared/static/overview/`：
 
 - `deathknowing.yaml`、`deathknowing-flashing.yaml`：两份成品，字节与 `eve-overview` 仓库 `dist/` 下的两个文件相同。`.gitattributes` 标 `-text`，Windows 上检出时不改换行，否则散列对不上。
-- `manifest.json`：`version`（日期）、`tabs`（九个标签名，按顺序，两份相同）、`packs`。每一份有 `name`（写进总览文件夹时的文件名，不含扩展名）、`file`（上面的文件名）、`released`（发布过的每一版的 SHA-256，最后一项是当前这一版）。`released` 只加不删，否则装过那一版的用户再也升不上来。
+- `manifest.json`：`version`（日期）、`tabs`（十个标签名，按顺序，两份相同）、`packs`。每一份有 `name`（写进总览文件夹时的文件名，不含扩展名）、`file`（上面的文件名）、`released`（发布过的每一版的 SHA-256，最后一项是当前这一版）。`released` 只加不删，否则装过那一版的用户再也升不上来。
 - `shared/tools/update_overview.py <dist 目录> <版本>` 换成新版并在 `released` 末尾加一项；`--check` 核对散列、标签名与文件名，在两端的 CI 里跑。
 
 macOS 由 `build-app.sh` 复制进应用包的 `Resources/overview/`（保留子目录，与仓库里的相对位置一致），用 `BundleStaticDataProvider.bundledFile` 找；Windows 用 `include_bytes!` 嵌进 exe。
@@ -83,4 +83,4 @@ macOS 上「文稿」的权限被拒后，`fileExists` 对 `EVE` 文件夹返回
 
 1. 开关；两份总览各一行（名字与区别）；状态；文件夹路径与「在访达中显示」（Windows 是「在资源管理器中显示」）。`noAccess` 时另有「打开系统设置」。
 2. 游戏里的导入步骤：备份、重置、导入、重新登录；每个账号各导入一次；应用更新带来新版后要重新导入；列宽不在总览文件里，要在游戏里拖一次。
-3. 九个标签各一行：标签名与什么时候用。
+3. 十个标签各一行：标签名与什么时候用。

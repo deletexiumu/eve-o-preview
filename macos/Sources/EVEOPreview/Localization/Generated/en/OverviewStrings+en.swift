@@ -27,13 +27,14 @@ struct OverviewStringsEN: OverviewStrings {
     var statusNoAccess: String { "The system doesn't allow access to the Documents folder, so the file can't be added." }
     var statusFailed: String { "The overview folder could not be read or written. The app tries again the next time you open this page." }
     // MARK: 标签
-    var tabsHeader: String { "The nine tabs" }
+    var tabsHeader: String { "The ten tabs" }
     var tabsNote: String { "Every tab also lists cynos and cyno inhibitors. Tab and preset names are in Chinese. Presets that start with the same number belong together; right-click a tab to switch presets. For looting, switch to “5 打捞”." }
     var tabRatting: String { "Ratting: belts, combat sites, deadspace and abyssals." }
     var tabSkirmish: String { "Skirmish: defending nullsec, ESS, lowsec and small gangs." }
     var tabFleet: String { "Fleet battle: fights with hundreds of pilots and capitals. Lists only key targets to reduce lag." }
     var tabTackle: String { "Tackle and command: hostile interdictors, heavy interdictors, interceptors, command ships and command destroyers." }
     var tabCapital: String { "Capitals: hostile dreadnoughts, carriers, supercarriers, titans and force auxiliaries." }
+    var tabHostileLogi: String { "Enemy logistics: hostile logistics cruisers, logistics frigates and force auxiliaries." }
     var tabLogi: String { "Logistics: remote repairs. Lists only friendly ships, including blues outside your fleet." }
     var tabPod: String { "Pod: save your capsule. Lists the sun, planets, customs offices, skyhooks, moons and asteroid belts." }
     var tabTravel: String { "Travel: jump out or dock. Lists gates, jump bridges, wormholes, stations and citadels." }

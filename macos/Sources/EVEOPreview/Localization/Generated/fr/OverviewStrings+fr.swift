@@ -27,13 +27,14 @@ struct OverviewStringsFR: OverviewStrings {
     var statusNoAccess: String { "Le système n'autorise pas l'accès au dossier « Documents » : le fichier ne peut pas être ajouté." }
     var statusFailed: String { "Impossible de lire ou d'écrire dans le dossier. L'application réessaiera à la prochaine ouverture de cette page." }
     // MARK: 标签
-    var tabsHeader: String { "Les neuf onglets" }
+    var tabsHeader: String { "Les dix onglets" }
     var tabsNote: String { "Chaque onglet affiche aussi les cynos et les inhibiteurs de cyno. Les noms des onglets et des préréglages sont en chinois. Les préréglages qui commencent par le même chiffre vont ensemble ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »." }
     var tabRatting: String { "Ratting : ceintures, sites de combat, deadspace et abysses." }
     var tabSkirmish: String { "Escarmouche : défense en nullsec, ESS, lowsec et petits groupes." }
     var tabFleet: String { "Bataille de flotte : des centaines de pilotes et des vaisseaux capitaux. N'affiche que les cibles importantes pour réduire les ralentissements." }
     var tabTackle: String { "Interception et commandement : interdicteurs, interdicteurs lourds, intercepteurs, vaisseaux et destroyers de commandement ennemis." }
     var tabCapital: String { "Capitaux : dreadnoughts, porte-vaisseaux, super porte-vaisseaux, titans et auxiliaires ennemis." }
+    var tabHostileLogi: String { "Logistique ennemie : croiseurs logistiques, frégates logistiques et auxiliaires ennemis." }
     var tabLogi: String { "Logistique : réparations à distance. N'affiche que les vaisseaux amis, y compris hors de votre flotte." }
     var tabPod: String { "Capsule : sauver votre capsule. Soleil, planètes, bureaux de douane, skyhooks, lunes et ceintures d'astéroïdes." }
     var tabTravel: String { "Voyage : sauter ou s'amarrer. Portails, ponts de saut, trous de ver, stations et citadelles." }

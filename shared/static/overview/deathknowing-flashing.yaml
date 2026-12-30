@@ -777,6 +777,33 @@ presets:
         - 4093
         - 4594
         - 5120
+- - 3 敌后勤
+  - - - alwaysShownStates
+      - - 13
+        - 52
+    - - filteredStates
+      - - 11
+        - 12
+        - 14
+        - 15
+        - 16
+        - 21
+        - 45
+        - 49
+    - - groups
+      - - 361
+        - 548
+        - 832
+        - 897
+        - 1149
+        - 1249
+        - 1527
+        - 1538
+        - 2016
+        - 2017
+        - 2020
+        - 4088
+        - 4093
 - - 6 后勤
   - - - alwaysShownStates
       - - 11
@@ -3324,6 +3351,41 @@ tabSetup:
         - ANGULARVELOCITY
 - - 5
   - - - bracket
+      - 3 敌后勤
+    - - color
+      - - 0.8
+        - 1.0
+        - 0.3
+    - - name
+      - 敌后勤
+    - - overview
+      - 3 敌后勤
+    - - tabColumnOrder
+      - - ICON
+        - TAG
+        - DISTANCE
+        - TYPE
+        - NAME
+        - ALLIANCE
+        - CORPORATION
+        - VELOCITY
+        - ANGULARVELOCITY
+        - TRANSVERSALVELOCITY
+        - RADIALVELOCITY
+        - FACTION
+        - MILITIA
+        - SIZE
+    - - tabColumns
+      - - ICON
+        - TAG
+        - DISTANCE
+        - TYPE
+        - NAME
+        - ALLIANCE
+        - VELOCITY
+        - ANGULARVELOCITY
+- - 6
+  - - - bracket
       - 6 后勤
     - - color
       - - 0.75
@@ -3356,7 +3418,7 @@ tabSetup:
         - ALLIANCE
         - VELOCITY
         - ANGULARVELOCITY
-- - 6
+- - 7
   - - - bracket
       - 9 图标·常规
     - - color
@@ -3387,7 +3449,7 @@ tabSetup:
         - DISTANCE
         - TYPE
         - NAME
-- - 7
+- - 8
   - - - bracket
       - 9 图标·常规
     - - color
@@ -3420,7 +3482,7 @@ tabSetup:
         - NAME
         - VELOCITY
         - ANGULARVELOCITY
-- - 8
+- - 9
   - - - bracket
       - 9 图标·常规
     - - color

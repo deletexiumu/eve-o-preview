@@ -24,13 +24,14 @@ statusNoAccess = "The system doesn't allow access to the Documents folder, so th
 statusFailed = "The overview folder could not be read or written. The app tries again the next time you open this page."
 
 # 标签。
-tabsHeader = "The nine tabs"
+tabsHeader = "The ten tabs"
 tabsNote = "Every tab also lists cynos and cyno inhibitors. Tab and preset names are in Chinese. Presets that start with the same number belong together; right-click a tab to switch presets. For looting, switch to “5 打捞”."
 tabRatting = "Ratting: belts, combat sites, deadspace and abyssals."
 tabSkirmish = "Skirmish: defending nullsec, ESS, lowsec and small gangs."
 tabFleet = "Fleet battle: fights with hundreds of pilots and capitals. Lists only key targets to reduce lag."
 tabTackle = "Tackle and command: hostile interdictors, heavy interdictors, interceptors, command ships and command destroyers."
 tabCapital = "Capitals: hostile dreadnoughts, carriers, supercarriers, titans and force auxiliaries."
+tabHostileLogi = "Enemy logistics: hostile logistics cruisers, logistics frigates and force auxiliaries."
 tabLogi = "Logistics: remote repairs. Lists only friendly ships, including blues outside your fleet."
 tabPod = "Pod: save your capsule. Lists the sun, planets, customs offices, skyhooks, moons and asteroid belts."
 tabTravel = "Travel: jump out or dock. Lists gates, jump bridges, wormholes, stations and citadels."
