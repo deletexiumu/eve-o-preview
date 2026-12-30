@@ -520,6 +520,8 @@ macro_rules! fill {
     text.set_tab_ratting(overview.tab_ratting().into());
     text.set_tab_skirmish(overview.tab_skirmish().into());
     text.set_tab_fleet(overview.tab_fleet().into());
+    text.set_tab_tackle(overview.tab_tackle().into());
+    text.set_tab_capital(overview.tab_capital().into());
     text.set_tab_logi(overview.tab_logi().into());
     text.set_tab_pod(overview.tab_pod().into());
     text.set_tab_travel(overview.tab_travel().into());

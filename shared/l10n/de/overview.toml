@@ -24,11 +24,13 @@ statusNoAccess = "Das System erlaubt keinen Zugriff auf den Ordner „Dokumente�
 statusFailed = "Der Übersichtsordner konnte nicht gelesen oder beschrieben werden. Beim nächsten Öffnen dieser Seite wird es erneut versucht."
 
 # 标签。
-tabsHeader = "Die sieben Tabs"
-tabsNote = "Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
+tabsHeader = "Die neun Tabs"
+tabsNote = "Jeder Tab zeigt auch Cynos und Cyno-Hemmer. Die Namen der Tabs und Voreinstellungen sind chinesisch. Voreinstellungen mit derselben Ziffer am Anfang gehören zusammen; per Rechtsklick auf einen Tab wechseln Sie die Voreinstellung. Zum Plündern wählen Sie „5 打捞“."
 tabRatting = "Ratting: Gürtel, Kampfgebiete, Deadspace und Abyss."
 tabSkirmish = "Gefecht: Verteidigung im Nullsec, ESS, Lowsec und kleine Gruppen."
 tabFleet = "Flottenschlacht: Kämpfe mit Hunderten Piloten und Capitals. Zeigt nur wichtige Ziele, damit es weniger ruckelt."
+tabTackle = "Abfangen und Führung: feindliche Interdictors, Heavy Interdictors, Interceptors, Command Ships und Command Destroyers."
+tabCapital = "Capitals: feindliche Dreadnoughts, Carrier, Supercarrier, Titans und Force Auxiliaries."
 tabLogi = "Logistik: Fernreparaturen. Zeigt nur befreundete Schiffe, auch außerhalb Ihrer Flotte."
 tabPod = "Kapsel: die Kapsel retten. Sonne, Planeten, Zollämter, Skyhooks, Monde und Asteroidengürtel."
 tabTravel = "Reise: wegspringen oder andocken. Tore, Sprungbrücken, Wurmlöcher, Stationen und Zitadellen."

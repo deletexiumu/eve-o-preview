@@ -24,11 +24,13 @@ statusNoAccess = "Le système n'autorise pas l'accès au dossier « Documents »
 statusFailed = "Impossible de lire ou d'écrire dans le dossier. L'application réessaiera à la prochaine ouverture de cette page."
 
 # 标签。
-tabsHeader = "Les sept onglets"
-tabsNote = "Les noms des onglets et des préréglages sont en chinois. Les préréglages qui commencent par le même chiffre vont ensemble ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »."
+tabsHeader = "Les neuf onglets"
+tabsNote = "Chaque onglet affiche aussi les cynos et les inhibiteurs de cyno. Les noms des onglets et des préréglages sont en chinois. Les préréglages qui commencent par le même chiffre vont ensemble ; faites un clic droit sur un onglet pour en changer. Pour ramasser du butin, choisissez « 5 打捞 »."
 tabRatting = "Ratting : ceintures, sites de combat, deadspace et abysses."
 tabSkirmish = "Escarmouche : défense en nullsec, ESS, lowsec et petits groupes."
 tabFleet = "Bataille de flotte : des centaines de pilotes et des vaisseaux capitaux. N'affiche que les cibles importantes pour réduire les ralentissements."
+tabTackle = "Interception et commandement : interdicteurs, interdicteurs lourds, intercepteurs, vaisseaux et destroyers de commandement ennemis."
+tabCapital = "Capitaux : dreadnoughts, porte-vaisseaux, super porte-vaisseaux, titans et auxiliaires ennemis."
 tabLogi = "Logistique : réparations à distance. N'affiche que les vaisseaux amis, y compris hors de votre flotte."
 tabPod = "Capsule : sauver votre capsule. Soleil, planètes, bureaux de douane, skyhooks, lunes et ceintures d'astéroïdes."
 tabTravel = "Voyage : sauter ou s'amarrer. Portails, ponts de saut, trous de ver, stations et citadelles."

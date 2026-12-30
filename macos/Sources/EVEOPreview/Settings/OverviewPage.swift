@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 设置窗口的「总览」页（docs/design-overview-pack.md 第 6 节），对应 Windows 的 overview.slint，从上到下三组：
-// 自带的两份总览（开关、状态、文件夹）、在游戏里导入的步骤、七个标签什么时候用。
+// 自带的两份总览（开关、状态、文件夹）、在游戏里导入的步骤、九个标签什么时候用。
 // 总览与标签的名字取自清单，游戏里就是这个名字，不随界面语言变；说明取自文字表，按顺序对应。
 
 import AppKit
@@ -108,8 +108,8 @@ struct OverviewPage: View {
     private func tabSection(_ strings: any OverviewStrings) -> some View {
         Section {
             rows(names: controller.manifest.tabs,
-                 details: [strings.tabTravel, strings.tabSkirmish, strings.tabFleet, strings.tabLogi,
-                           strings.tabPod, strings.tabRatting, strings.tabSpecial])
+                 details: [strings.tabTravel, strings.tabSkirmish, strings.tabFleet, strings.tabTackle,
+                           strings.tabCapital, strings.tabLogi, strings.tabPod, strings.tabRatting, strings.tabSpecial])
             Text(strings.tabsNote).font(.callout).foregroundStyle(.secondary)
         } header: {
             Text(strings.tabsHeader)

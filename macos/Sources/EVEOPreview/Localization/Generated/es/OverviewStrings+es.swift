@@ -27,11 +27,13 @@ struct OverviewStringsES: OverviewStrings {
     var statusNoAccess: String { "El sistema no permite acceder a la carpeta “Documentos”, así que no se puede añadir el archivo." }
     var statusFailed: String { "No se pudo leer o escribir en la carpeta. La aplicación lo intentará de nuevo la próxima vez que abras esta página." }
     // MARK: 标签
-    var tabsHeader: String { "Las siete pestañas" }
-    var tabsNote: String { "Los nombres de las pestañas y los preajustes están en chino. Los preajustes que empiezan por el mismo número son del mismo tipo; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”." }
+    var tabsHeader: String { "Las nueve pestañas" }
+    var tabsNote: String { "Todas las pestañas muestran también cinos e inhibidores de cino. Los nombres de las pestañas y los preajustes están en chino. Los preajustes que empiezan por el mismo número son del mismo tipo; haz clic derecho en una pestaña para cambiarlo. Para recoger botín, cambia a “5 打捞”." }
     var tabRatting: String { "Ratting: cinturones, sitios de combate, deadspace y abismos." }
     var tabSkirmish: String { "Escaramuza: defensa en nullsec, ESS, lowsec y grupos pequeños." }
     var tabFleet: String { "Batalla de flotas: cientos de pilotos y naves capitales. Muestra solo los objetivos clave para reducir el lag." }
+    var tabTackle: String { "Intercepción y mando: interdictores, interdictores pesados, interceptores, naves de mando y destructores de mando enemigos." }
+    var tabCapital: String { "Capitales: dreadnoughts, portanaves, superportanaves, titanes y auxiliares enemigos." }
     var tabLogi: String { "Logística: reparación remota. Muestra solo naves amigas, también las de fuera de tu flota." }
     var tabPod: String { "Cápsula: salvar la cápsula. Sol, planetas, aduanas, skyhooks, lunas y cinturones de asteroides." }
     var tabTravel: String { "Viaje: saltar o atracar. Puertas, puentes de salto, agujeros de gusano, estaciones y ciudadelas." }
