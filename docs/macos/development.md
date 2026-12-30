@@ -100,7 +100,7 @@ Code rules (section 8 of the architecture document): files stay under 1,000 line
 
 ## CI
 
-Pull requests are not built on GitHub's macOS runners, which often queue for a long time. Instead, the maintainer runs `scripts/verify_macos.sh <PR number>` on their own Mac. It checks out the PR's head commit in a temporary worktree, runs the l10n generation check, the quality gate, the release-notes check, the link check, `swift build` and `swift test`, and reports the result as the commit status `local/macos`. A PR that touches none of `macos/`, `shared/`, `scripts/`, the release notes in `docs/release-notes/` or the workflows is reported as passing without a build. Branch protection requires `local/macos`.
+Pull requests are not built on GitHub's macOS runners, which often queue for a long time. Instead, the maintainer runs `scripts/verify_macos.sh <PR number>` on their own Mac. It checks out the PR's head commit in a temporary worktree, runs the l10n generation check, the quality gate, the release-notes check, the link check, `swift build` and `swift test`, and reports the result as the commit status `local/macos`. A PR that touches none of `macos/`, `shared/`, `scripts/`, the release notes in `docs/release-notes/` or the workflows is reported as passing without a build. Branch protection requires `local/macos`. With only the Command Line Tools installed (no Xcode), the 27.x SDK lacks the plugin behind the `@State` macro, so the script falls back to an older installed SDK; set `SDKROOT` to choose one yourself.
 
 `.github/workflows/macos.yml` runs on GitHub-hosted macOS runners:
 

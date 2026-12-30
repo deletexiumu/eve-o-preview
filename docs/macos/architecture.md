@@ -1189,7 +1189,7 @@ Info.plist 的键：
 
 macOS 的工作流是 `.github/workflows/macos.yml`，跑在 GitHub 托管的 `macos-15` 运行器上。仓库是公开仓库，不用自托管运行器；打包要用 macOS 的 `hdiutil` 与 `codesign`。第三方 action 钉到提交 SHA，行尾注释写版本号。
 
-PR 不在 GitHub 上构建 macOS 版。托管的 macOS 运行器常要排队，2026-11-23 有 PR 排了 15 分钟没分到机器就被取消。现在由维护者在自己的 Mac 上运行 `scripts/verify_macos.sh <PR 编号>`：它把 PR 头提交检出到临时 worktree，跑文案生成检查、质量门禁、发布说明标记、文档链接、`swift build` 与 `swift test`，把结果作为提交状态 `local/macos` 上报。PR 没有改动 `macos/`、`shared/`、`scripts/`、`docs/release-notes/` 下的说明或工作流时直接报成功。分支保护把 `local/macos` 设为必需检查。打包与签名仍只在 GitHub 上做。
+PR 不在 GitHub 上构建 macOS 版。托管的 macOS 运行器常要排队，2026-11-23 有 PR 排了 15 分钟没分到机器就被取消。现在由维护者在自己的 Mac 上运行 `scripts/verify_macos.sh <PR 编号>`：它把 PR 头提交检出到临时 worktree，跑文案生成检查、质量门禁、发布说明标记、文档链接、`swift build` 与 `swift test`，把结果作为提交状态 `local/macos` 上报。PR 没有改动 `macos/`、`shared/`、`scripts/`、`docs/release-notes/` 下的说明或工作流时直接报成功。分支保护把 `local/macos` 设为必需检查。只装了命令行工具、没装 Xcode 时，27.x SDK 缺少 `@State` 宏的插件，脚本会改用已安装的较旧 SDK；也可以自己设 `SDKROOT`。打包与签名仍只在 GitHub 上做。
 
 | 触发 | 做的事 | 产物 |
 | --- | --- | --- |

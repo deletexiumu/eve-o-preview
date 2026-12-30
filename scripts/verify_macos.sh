@@ -85,7 +85,31 @@ step() {
     fi
 }
 
+# 试着检查一小段用到 @State 的 SwiftUI 代码，看当前 SDK（可由 SDKROOT 指定）能不能用。
+swiftui_usable() {
+    printf 'import SwiftUI\nstruct Probe: View {\n    @State private var on = false\n    var body: some View { Text(on ? "a" : "b") }\n}\n' \
+        | swiftc -typecheck - >/dev/null 2>&1
+}
+
+# 只装了命令行工具、没装 Xcode 时，27.x SDK 里的 @State 是宏，而命令行工具不带对应的插件，SwiftUI 代码全都编译不过。
+# 这时从已安装的 SDK 里由新到旧挑一个能用的。用户自己设了 SDKROOT，或默认 SDK 能用时，不做任何改动；
+# 一个都不能用时也照常往下走，由 swift build 给出真正的报错。
+choose_sdk() {
+    if [[ -n "${SDKROOT:-}" ]] || swiftui_usable; then
+        return 0
+    fi
+    local sdk
+    while IFS= read -r sdk; do
+        if SDKROOT="$sdk" swiftui_usable; then
+            export SDKROOT="$sdk"
+            echo "默认 SDK 编译不了 SwiftUI，改用 ${sdk}"
+            return 0
+        fi
+    done < <(find "$(xcode-select -p)/SDKs" -maxdepth 1 -name 'MacOSX[0-9]*.sdk' 2>/dev/null | sort -Vr)
+}
+
 step "工具链版本" swift --version
+choose_sdk
 step "文案生成检查" python3 shared/tools/gen_l10n.py --check
 step "行话对照表生成检查" python3 shared/tools/gen_glossary.py --check
 step "自带总览检查" python3 shared/tools/update_overview.py --check
