@@ -254,12 +254,22 @@ struct NoticeBanner: View {
     var systemImage = "exclamationmark.triangle.fill"
     /// 图标颜色。
     var tint: Color = .orange
+    /// 右侧按钮的文字；nil 时没有按钮。
+    var actionTitle: String?
+    /// 按钮的动作。
+    var action: () -> Void = {}
 
     var body: some View {
-        Label {
-            Text(text).fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: systemImage).foregroundStyle(tint)
+        HStack {
+            Label {
+                Text(text).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: systemImage).foregroundStyle(tint)
+            }
+            if let actionTitle {
+                Spacer()
+                Button(actionTitle, action: action)
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)

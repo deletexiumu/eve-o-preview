@@ -49,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 运行环境与文件日志放在最前面：之后每一步（含读配置）的日志都能进文件。
         let environment = AppEnvironmentProvider.current()
         LogBootstrap.start(environment: environment, isFakeMode: isFake)
-        let config = ConfigController(store: JSONFileConfigStore(fileURL: AppDelegate.configFileURL(fake: isFake)))
+        let config = ConfigController(AppDelegate.openConfig(fake: isFake))
         LogBootstrap.apply(level: config.config.general.logLevel)
         let state = StateController(store: JSONStateStore(
             fileURL: StateController.fileURL(baseName: "state", isFakeMode: isFake)))
@@ -121,14 +121,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         config.update { $0.general.onboardingCompleted = true }
     }
 
-    /// 配置文件的位置：`EVEO_CONFIG_PATH` 优先；演示模式用同目录下的 `config-fake.json`。
-    static func configFileURL(fake: Bool) -> URL {
+    /// 读入配置。`EVEO_CONFIG_PATH` 指定的文件优先，演示模式用默认文件夹里的 `config-fake.json`：
+    /// 这两种位置固定，不能迁移。其余按 docs/design-config-location.md 第 2 节确定位置。
+    static func openConfig(fake: Bool) -> OpenedConfig {
         if let path = ProcessInfo.processInfo.environment["EVEO_CONFIG_PATH"], !path.isEmpty {
-            return URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+            return ConfigSession.open(fixed: URL(fileURLWithPath: (path as NSString).expandingTildeInPath))
         }
-        let standard = JSONFileConfigStore.defaultFileURL()
-        guard fake else { return standard }
-        return standard.deletingLastPathComponent().appendingPathComponent("config-fake.json")
+        let folder = JSONFileConfigStore.defaultFileURL().deletingLastPathComponent()
+        guard !fake else { return ConfigSession.open(fixed: folder.appendingPathComponent("config-fake.json")) }
+        return ConfigSession.open(rules: ConfigLocationRules(defaultFolder: folder))
     }
 
     /// 退出：先放行被限帧的客户端，再写配置，再等捕获服务停止全部流，自动安装已下载好时再安装更新，然后真正退出。

@@ -128,6 +128,10 @@ fn custom_folder_and_back_to_default() {
     let custom = session.rules().classify(&dir.0.join("custom"));
     session.move_to(&custom, Resolution::Ask, &config, "s").unwrap();
     assert_eq!(dir.open().session.location(), &custom);
+    // 再选同一个文件夹（写法不同）什么也不做，不会把正在用的配置当成「已有的」。
+    let same = session.rules().classify(&dir.0.join("custom").join("..").join("custom"));
+    let again = session.move_to(&same, Resolution::Ask, &config, "s");
+    assert_eq!(again, Ok(MoveOutcome::AlreadyThere));
     let changed = sample(0.6);
     let default = session.rules().default_location();
     let outcome = session.move_to(&default, Resolution::Ask, &changed, "s").unwrap();

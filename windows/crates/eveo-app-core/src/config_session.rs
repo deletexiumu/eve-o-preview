@@ -23,7 +23,7 @@ use eveo_core::config::{ConfigError, encode, normalized};
 use eveo_core::model::AppConfig;
 use serde_json::Value;
 
-use crate::config_location::{ConfigLocation, LocationKind, LocationRules};
+use crate::config_location::{ConfigLocation, LocationKind, LocationRules, same_folder};
 use crate::config_store::{
     ConfigWarning, FileOperation, JsonFileConfigStore, StoreError, UTF8_BOM, decode_bytes, default_config,
 };
@@ -375,7 +375,8 @@ impl ConfigSession {
         config: &AppConfig,
         stamp: &str,
     ) -> Result<MoveOutcome, MoveError> {
-        if *target == self.location {
+        // 比文件夹而不比记法：同一个文件夹大小写或写法不同时，不能把正在用的配置当成「已有的」。
+        if same_folder(&target.folder, &self.location.folder) {
             return Ok(MoveOutcome::AlreadyThere);
         }
         let store = JsonFileConfigStore::new(target.config_file());

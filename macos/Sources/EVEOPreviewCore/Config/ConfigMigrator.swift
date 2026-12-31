@@ -18,7 +18,7 @@ public enum ConfigMigrator {
     /// - Throws: 版本大于当前版本时抛 `.newerSchema`；不是 JSON 对象、版本号不是非负整数、
     ///   结构与模型不符时抛 `.encodingFailure`，调用方据此判定文件损坏。
     public static func decode(_ data: Data) throws(ConfigError) -> (config: AppConfig, migratedFrom: Int?) {
-        var object = try jsonObject(from: data)
+        var object = try jsonObject(from: withoutBOM(data))
         let version = try schemaVersion(in: object)
         if version > currentSchemaVersion {
             throw .newerSchema(found: version, supported: currentSchemaVersion)
@@ -30,6 +30,13 @@ public enum ConfigMigrator {
         var config = try decodeModel(object)
         config.schemaVersion = currentSchemaVersion
         return (config, version < currentSchemaVersion ? version : nil)
+    }
+
+    /// 去掉开头的 UTF-8 BOM：有的编辑器（如旧版 Windows 记事本）保存时会加上，解析器不认。
+    static func withoutBOM(_ data: Data) -> Data {
+        let bom: [UInt8] = [0xEF, 0xBB, 0xBF]
+        // 切片的下标不从 0 开始，重建一份再交出去。
+        return data.starts(with: bom) ? Data(data.dropFirst(bom.count)) : data
     }
 
     /// 把数据解析成 JSON 对象（字典）。顶层不是对象时视为损坏。

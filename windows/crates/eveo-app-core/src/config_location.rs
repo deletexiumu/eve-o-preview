@@ -196,7 +196,7 @@ pub(crate) fn remove_if_exists(path: &Path) -> io::Result<()> {
 }
 
 /// 两个路径是不是同一个文件夹：大小写、短文件名与末尾的分隔符不同时也认得出来。
-fn same_folder(a: &Path, b: &Path) -> bool {
+pub(crate) fn same_folder(a: &Path, b: &Path) -> bool {
     a == b || canonical(a) == canonical(b)
 }
 
