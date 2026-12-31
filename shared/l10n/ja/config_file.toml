@@ -1,0 +1,40 @@
+# config_file 域的文字（ja）。键的用途见 ../keys/config_file.toml。
+
+[ConfigFileStrings]
+
+# 编辑。
+edit = "編集"
+editHelp = "テキストエディタで開きます。保存すると再起動なしで反映されます。"
+
+# 位置。
+moveToAppFolder = "アプリのフォルダに移動"
+moveToAppFolderHelp = "設定を exe の隣に置きます。フォルダごと別の PC にコピーして使えます。API キーは含まれません。"
+moveButton = "移動"
+inAppFolder = "設定はすでにアプリのフォルダにあります。"
+appFolderNotWritable = "アプリのフォルダに書き込めません。先にアプリを別のフォルダに移してください。"
+appFolderTemporary = "アプリが一時フォルダから実行されています。先に zip を任意のフォルダに展開してください。"
+chooseFolder = "別のフォルダに移動"
+chooseFolderHelp = "同期フォルダに置けば、複数のコンピュータで同じ設定を使えます。"
+chooseButton = "フォルダを選択…"
+restoreDefault = "デフォルトの場所に戻す"
+restoreDefaultHelp = "現在の設定をデフォルトのフォルダに戻します。"
+restoreButton = "戻す"
+
+# 已有配置。
+conflict = "{folder} にはすでに設定ファイルがあります。"
+useExisting = "その設定を使う"
+overwrite = "現在の設定で上書き"
+
+# 提示。
+missingNotice = "設定ファイル {path} が見つかりません。デフォルト設定で動作しているため、変更は保存されません。ファイルが見つかると自動で読み込みます。"
+missingHeldNotice = "設定ファイル {path} が見つかりません。現在の設定のまま動作し、その間の変更はファイルが戻ると保存されます。"
+invalidNotice = "設定ファイルに誤りがあるため読み込みませんでした（{detail}）。修正して保存すると自動で読み込みます。"
+newerNotice = "設定ファイルのバージョンは {found} ですが、このビルドは {supported} までしか対応していません。読み込みも上書きもしません。"
+saveFailedNotice = "設定を保存できませんでした（{message}）。しばらくして再試行します。"
+
+# 结果。
+moved = "設定を {path} に移動しました。元のファイルは残してあります。"
+switched = "{path} の設定に切り替えました。"
+brokenCopyKept = "誤りのあるファイルは {path} として残しました。"
+moveFailed = "移動できませんでした：{message}"
+foreignFile = "このフォルダの config.json は本アプリの設定ではありません"

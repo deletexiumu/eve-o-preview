@@ -35,6 +35,8 @@ Requiere Windows 10 22H2 o Windows 11 de 64 bits.
 
 Los ajustes se guardan en `%APPDATA%\EVE-O Preview\config.json` y los registros en `%LOCALAPPDATA%\EVE-O Preview\logs\`. No se importan los ajustes del EVE-O Preview original. Para desinstalar, sal desde el menú del área de notificación, desactiva «Iniciar al iniciar sesión en Windows» si lo activaste y borra la carpeta de la app y las dos carpetas anteriores. Para compilar desde el código fuente, consulta [windows/README.md](windows/README.md).
 
+Puedes editar `config.json` a mano: «Perfiles» > «Editar» lo abre en el Bloc de notas y los cambios guardados se aplican al momento. «Mover a la carpeta de la aplicación», en la misma página, lo coloca junto al exe, y así puedes copiar toda la carpeta a otro equipo. También puedes elegir otra carpeta, por ejemplo una sincronizada. Los registros, las cachés y las claves de API no se mueven.
+
 El resto de este documento describe la app para macOS.
 
 ## Funciones
@@ -284,6 +286,8 @@ La configuración se guarda en `~/Library/Application Support/EVE-O Preview/conf
 - Los cambios se guardan automáticamente 0,5 segundos después de hacerlos, y una vez más al salir.
 - Si el archivo está dañado, se renombra a `config.corrupt-<date-time>.json` y la app usa la configuración predeterminada.
 - Si el archivo procede de una versión más reciente, la app se ejecuta con la configuración predeterminada, no escribe en el disco durante esa sesión y no sobrescribe el archivo.
+- «Perfiles» > «Editar» abre el archivo en un editor de texto. Los cambios guardados se aplican al momento. Si hay un error, la app mantiene los ajustes actuales e indica dónde está.
+- «Mover a otra carpeta», en la misma página, mueve el archivo, por ejemplo a una carpeta sincronizada que comparten varios Mac. El archivo antiguo se queda donde estaba.
 
 La página Perfiles tiene un botón “Mostrar en Finder”.
 

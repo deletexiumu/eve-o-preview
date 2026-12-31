@@ -8,6 +8,7 @@ import Foundation
 /// 把配置保存为一个 JSON 文件的存储。
 ///
 /// 只做文件读写，不缓存；并发调用由 App 的 `ConfigController` 串行化。
+/// 外部改动与迁移由 `ConfigSession` 处理。
 public struct JSONFileConfigStore: ConfigStore {
     /// 配置文件的位置。
     public let fileURL: URL
@@ -66,18 +67,26 @@ public struct JSONFileConfigStore: ConfigStore {
         return finish(decoded.config, warnings: warnings)
     }
 
-    /// 以原子方式写入配置：先写临时文件再替换，写到一半崩溃也不会留下半个文件。
+    /// 以原子方式写入配置，见 `encode` 与 `write`。
+    public func save(_ config: AppConfig) throws(ConfigError) {
+        try write(Self.encode(config))
+    }
+
+    /// 把配置编码成文件的内容。
     ///
     /// 编码用 `prettyPrinted` 与 `sortedKeys`，便于手工查看和比较；读时忽略的未知键在这里丢失。
-    public func save(_ config: AppConfig) throws(ConfigError) {
+    static func encode(_ config: AppConfig) throws(ConfigError) -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data: Data
         do {
-            data = try encoder.encode(config)
+            return try encoder.encode(config)
         } catch {
             throw .encodingFailure("编码配置失败：\(error)")
         }
+    }
+
+    /// 写入编码好的内容：先写临时文件再替换，写到一半崩溃也不会留下半个文件。目录不存在时创建。
+    func write(_ data: Data) throws(ConfigError) {
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
@@ -93,11 +102,12 @@ public struct JSONFileConfigStore: ConfigStore {
     ///
     /// 时间按本地时区格式化。同一秒内已有同名文件时，在时间后追加 `-2`、`-3` 等序号。
     public func quarantineURL(at date: Date) -> URL {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyyMMdd-HHmmss"
-        let stem = "\(baseName).corrupt-\(formatter.string(from: date))"
-        return uniqueURL(stem: stem)
+        uniqueURL(tag: "corrupt", at: date)
+    }
+
+    /// 迁移时被覆盖的配置另存的位置：名为 `<基名>.replaced-<yyyyMMdd-HHmmss>.json`，规则同上。
+    func replacedURL(at date: Date) -> URL {
+        uniqueURL(tag: "replaced", at: date)
     }
 
     /// 迁移前备份的位置：与配置文件同目录，名为 `<基名>.v<旧版本>.bak.json`。已存在时覆盖。
@@ -113,8 +123,12 @@ public struct JSONFileConfigStore: ConfigStore {
     /// 配置文件去掉扩展名后的名字，默认是 `config`。
     private var baseName: String { fileURL.deletingPathExtension().lastPathComponent }
 
-    /// 在 stem 后加 `.json`；重名时追加序号，直到找到不存在的文件名。
-    private func uniqueURL(stem: String) -> URL {
+    /// 组成 `<基名>.<标签>-<时间>.json`；重名时追加序号，直到找到不存在的文件名。
+    private func uniqueURL(tag: String, at date: Date) -> URL {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let stem = "\(baseName).\(tag)-\(formatter.string(from: date))"
         var candidate = directory.appendingPathComponent("\(stem).json", isDirectory: false)
         var suffix = 2
         while FileManager.default.fileExists(atPath: candidate.path) {

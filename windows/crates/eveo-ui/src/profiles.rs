@@ -140,9 +140,9 @@ pub fn apply_profile_edit(config: &AppConfig, edit: &ProfileEdit) -> Option<AppC
     }
 }
 
-/// 把配置的方案列表与配置文件路径显示到页上。行没变时不碰模型（刷新很频繁，见应用的 refresh_settings_pages）。
+/// 把配置的方案列表显示到页上。行没变时不碰模型（刷新很频繁，见应用的 refresh_settings_pages）。
 /// 正在编辑或待删除的方案已经不在了（例如别处删掉了）时，取消那次编辑。
-pub fn show_profiles(ui: &SettingsWindow, config: &AppConfig, config_path: &str) {
+pub fn show_profiles(ui: &SettingsWindow, config: &AppConfig) {
     let model = ui.global::<ProfilesModel>();
     // 当前方案只看 active_profile_id；id 找不到时没有一行标成当前。
     let rows: Vec<ProfileRow> = config
@@ -158,9 +158,6 @@ pub fn show_profiles(ui: &SettingsWindow, config: &AppConfig, config_path: &str)
     // 方案很少（通常不到十个），整份比较、变了整份换掉即可，不必逐行同步。
     if !current.iter().eq(rows.iter().cloned()) {
         model.set_profiles(ModelRc::from(Rc::new(VecModel::from(rows))));
-    }
-    if model.get_config_path() != config_path {
-        model.set_config_path(config_path.into());
     }
     // 编辑或待删除的目标不在了：清掉状态，否则确定按钮会作用到不存在的方案。
     // 新建（"new"）不对应现有方案，不受影响。
@@ -261,15 +258,14 @@ pub(crate) mod tests {
         assert!(edit("move", "a", "x").to_edit(|| template.clone()).is_none());
     }
 
-    /// 页面内容：行与当前标记、路径；编辑中的方案被删后编辑取消。由 bind 的 Slint 用例调用。
+    /// 页面内容：行与当前标记；编辑中的方案被删后编辑取消。由 bind 的 Slint 用例调用。
     pub(crate) fn check_page(ui: &SettingsWindow) {
         let config = sample();
-        show_profiles(ui, &config, "C:\\config.json");
+        show_profiles(ui, &config);
         let model = ui.global::<ProfilesModel>();
         let rows: Vec<ProfileRow> = model.get_profiles().iter().collect();
         assert_eq!(rows.len(), 2);
         assert!(rows[0].active && !rows[1].active);
-        assert_eq!(model.get_config_path(), "C:\\config.json");
 
         // 开始给 Bravo 改名：页面函数记下状态，读出的编辑与之一致。
         model.invoke_start_edit("rename".into(), "b".into(), "Bee".into());
@@ -277,7 +273,7 @@ pub(crate) mod tests {
 
         // Bravo 在别处被删掉：刷新时编辑取消。
         let deleted = apply_profile_edit(&config, &ProfileEdit::Delete("b".into())).unwrap();
-        show_profiles(ui, &deleted, "C:\\config.json");
+        show_profiles(ui, &deleted);
         assert_eq!(name_edit(ui), None);
         assert_eq!(model.get_profiles().row_count(), 1);
     }

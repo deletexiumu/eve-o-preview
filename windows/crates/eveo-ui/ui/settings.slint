@@ -13,6 +13,7 @@ import { OverviewItem, OverviewModel, OverviewPage } from "overview.slint";
 import { PreviewsModel, PreviewsPage } from "previews.slint";
 import { CharacterRow, ClientsModel, ClientsPage } from "clients.slint";
 import { CycleGroupData, HotkeyRow, HotkeySlotData, MemberRow, SwitchingModel, SwitchingPage } from "switching.slint";
+import { ConfigFileModel, ConfigFileNotice } from "config_file.slint";
 import { ProfileRow, ProfilesModel, ProfilesPage } from "profiles.slint";
 import { GeneralModel, GeneralPage } from "general.slint";
 import { ChartData, LimitedSpan, LoadModel, LoadPage, LoadRow, OutcomeRow } from "load.slint";
@@ -24,7 +25,7 @@ import { EnvironmentModel, EnvironmentPage } from "environment.slint";
 import { OverlayReplyData, OverlayRowData, OverlayWindow } from "overlay.slint";
 import { ProblemReportWindow, ReportFileRow, ReportModel } from "report.slint";
 import { NotesBlock, UpdateModel, UpdateWindow } from "update.slint";
-import { CombatText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, OverviewText, SettingsText, TranslationText, UpdateText } from "generated/l10n.slint";
+import { CombatText, ConfigFileText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, OverviewText, SettingsText, TranslationText, UpdateText } from "generated/l10n.slint";
 
 // 浮窗是另一个窗口，与设置窗口一起编译，共用主题与字体的约定。
 export { OverlayReplyData, OverlayRowData, OverlayWindow }
@@ -32,9 +33,9 @@ export { OverlayReplyData, OverlayRowData, OverlayWindow }
 export { ProblemReportWindow, ReportFileRow, ReportModel }
 // 软件更新窗口（M7c3）。
 export { NotesBlock, UpdateModel, UpdateWindow }
-export { AboutModel, AlertsModel, CharacterRow, ChartData, ClientsModel, CycleGroupData, EnvironmentModel, GeneralModel, HotkeyRow, HotkeySlotData, IntelLocationRow, IntelModel, LimitedSpan, LoadModel, LoadRow, MemberRow, OutcomeRow, OverviewItem, OverviewModel, PreviewsModel, ProfileRow, ProfilesModel, SwitchingModel, TranslationModel }
+export { AboutModel, AlertsModel, CharacterRow, ChartData, ClientsModel, ConfigFileModel, CycleGroupData, EnvironmentModel, GeneralModel, HotkeyRow, HotkeySlotData, IntelLocationRow, IntelModel, LimitedSpan, LoadModel, LoadRow, MemberRow, OutcomeRow, OverviewItem, OverviewModel, PreviewsModel, ProfileRow, ProfilesModel, SwitchingModel, TranslationModel }
 // 界面文字的全局，由 Rust 的 l10n::apply 按界面语言填值。
-export { CombatText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, OverviewText, SettingsText, TranslationText, UpdateText }
+export { CombatText, ConfigFileText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, OverviewText, SettingsText, TranslationText, UpdateText }
 
 // 设置窗口。
 export component SettingsWindow inherits Window {
@@ -157,6 +158,8 @@ export component SettingsWindow inherits Window {
                 padding: 36px;
                 padding-top: 28px;
                 padding-right: 48px;
+                // 配置文件有问题时的提示，各页顶部都有。
+                ConfigFileNotice { }
                 // 按导航切换页面；条件元素只建当前页，其余页不占布局。
                 // 页的数据在全局模型里，切走再切回来时控件重建，但值不丢，也不用重新从配置读。
                 if page == 1: PreviewsPage { }

@@ -1,0 +1,40 @@
+# config_file 域的文字（es）。键的用途见 ../keys/config_file.toml。
+
+[ConfigFileStrings]
+
+# 编辑。
+edit = "Editar"
+editHelp = "Abre el archivo en un editor de texto. Los cambios se aplican al guardar, sin reiniciar."
+
+# 位置。
+moveToAppFolder = "Mover a la carpeta de la aplicación"
+moveToAppFolderHelp = "Deja la configuración junto al exe; puedes copiar toda la carpeta a otro PC. Las claves API no se incluyen."
+moveButton = "Mover"
+inAppFolder = "La configuración ya está en la carpeta de la aplicación."
+appFolderNotWritable = "No se puede escribir en la carpeta de la aplicación. Mueve antes la aplicación a otra carpeta."
+appFolderTemporary = "La aplicación se ejecuta desde una carpeta temporal. Extrae antes el zip en una carpeta permanente."
+chooseFolder = "Mover a otra carpeta"
+chooseFolderHelp = "Por ejemplo, una carpeta sincronizada, para compartir una configuración entre varios ordenadores."
+chooseButton = "Elegir carpeta…"
+restoreDefault = "Volver a la ubicación predeterminada"
+restoreDefaultHelp = "Devuelve la configuración actual a la carpeta predeterminada."
+restoreButton = "Restaurar"
+
+# 已有配置。
+conflict = "{folder} ya contiene una configuración."
+useExisting = "Usar esa"
+overwrite = "Reemplazar con los ajustes actuales"
+
+# 提示。
+missingNotice = "No se encuentra el archivo de configuración: {path}. Se usan los valores predeterminados; los cambios no se guardarán. El archivo se cargará cuando aparezca."
+missingHeldNotice = "No se encuentra el archivo de configuración: {path}. Se mantienen los ajustes actuales; los cambios se guardarán cuando el archivo vuelva."
+invalidNotice = "El archivo de configuración tiene un error y no se ha cargado ({detail}). Se cargará cuando lo corrijas y lo guardes."
+newerNotice = "El archivo de configuración es de la versión {found}; esta compilación admite hasta la {supported}. No se ha cargado ni se sobrescribirá."
+saveFailedNotice = "La configuración no se ha guardado ({message}). Se reintentará en breve."
+
+# 结果。
+moved = "La configuración está ahora en {path}. El archivo anterior sigue en su sitio."
+switched = "Ahora se usa la configuración de {path}."
+brokenCopyKept = "El archivo con el error se ha conservado como {path}."
+moveFailed = "No se ha movido: {message}"
+foreignFile = "el config.json de esta carpeta no pertenece a esta aplicación"

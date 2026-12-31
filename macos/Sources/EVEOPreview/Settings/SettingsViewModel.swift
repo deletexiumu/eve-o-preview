@@ -29,6 +29,8 @@ final class SettingsViewModel {
     @ObservationIgnored private var isWindowOpen = false
     /// 当前配置的副本，随 ConfigController 的变化更新。
     private(set) var config: AppConfig
+    /// 配置文件的位置、问题与上一次操作的结果。
+    private(set) var configFile: ConfigFileStatus
     /// 在线客户端。
     private(set) var clients: [EVEClient] = []
     /// 活动客户端（缩略图加高亮的那个）的角色名；活动的是登录界面或没有客户端时为 nil。
@@ -60,9 +62,17 @@ final class SettingsViewModel {
     init(coordinator: AppCoordinator) {
         self.coordinator = coordinator
         config = coordinator.config.config
+        configFile = coordinator.config.fileStatus
+        coordinator.config.onFileStatusChange = { [weak self] in self?.refreshConfigFile() }
         coordinator.config.addObserver { [weak self] _, new in self?.config = new }
         coordinator.addRuntimeObserver { [weak self] in self?.refreshRuntime() }
         refreshRuntime()
+    }
+
+    /// 重新取配置文件的状态。只在变化时赋值，后台每次送来内容都会调用。
+    private func refreshConfigFile() {
+        let status = coordinator.config.fileStatus
+        if configFile != status { configFile = status }
     }
 
     /// 从协调器拉取运行时状态。只在值变化时赋值，避免无谓的界面刷新（协调器每秒都会推送）。
@@ -138,31 +148,6 @@ final class SettingsViewModel {
     var profile: Profile { config.activeProfile }
     /// 是否为演示模式。
     var isFakeMode: Bool { coordinator.isFakeMode }
-    /// 配置文件的位置。
-    var configFileURL: URL { coordinator.config.fileURL }
-
-    /// 读配置时的问题说明；没有问题时为 nil。读失败时本次会话不写盘，提示要醒目。
-    var configNotice: String? {
-        if let error = coordinator.config.loadError {
-            switch error {
-            case .newerSchema(let found, let supported):
-                return L10n.settings.newerSchemaNotice(found: found, supported: supported)
-            case .ioFailure(let operation, let path, let reason):
-                // Core 只给出步骤、路径与系统说明，文字由界面语言拼出（不显示 Core 的技术说明）。
-                return L10n.settings.loadFailedNotice(L10n.settings.configFileFailure(operation, path: path,
-                                                                                      reason: reason))
-            case .encodingFailure:
-                // load() 不会抛它（损坏的文件被隔离）；万一出现，只显示通用说明，技术细节在日志里。
-                return L10n.settings.loadFailedNotice(L10n.settings.configContentInvalid)
-            }
-        }
-        for warning in coordinator.config.warnings {
-            if case .corruptFileQuarantined(let path) = warning {
-                return L10n.settings.quarantinedNotice(path)
-            }
-        }
-        return nil
-    }
 
     // MARK: - 绑定
 

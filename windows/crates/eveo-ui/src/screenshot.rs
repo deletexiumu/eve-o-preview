@@ -119,7 +119,14 @@ pub fn settings_png(options: &ShotOptions) -> Result<Vec<u8>, String> {
     config.profiles.push(Profile::make_new("shot-2", "PVP 小队"));
     config.profiles.push(Profile::make_new("shot-3", "挖矿"));
     let path = r"C:\Users\Pilot\AppData\Roaming\EVE-O Preview\config.json";
-    crate::profiles::show_profiles(&ui, &config, path);
+    crate::profiles::show_profiles(&ui, &config);
+    // 「配置文件」一节：在默认位置、可以迁移到应用所在文件夹，没有问题也没有上一次的结果。
+    let view = crate::config_file::ConfigFileView {
+        path: path.to_owned(),
+        app_folder: crate::config_file::AppFolder::Available,
+        ..Default::default()
+    };
+    crate::config_file::show(&ui, &view);
     // 「通用」与「关于」页：新配置的默认值（界面语言跟随系统）与版本号。
     config.general.language = eveo_core::model::LanguagePreference::System;
     let logs = r"C:\Users\Pilot\AppData\Local\EVE-O Preview\logs";

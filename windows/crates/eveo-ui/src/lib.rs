@@ -19,6 +19,7 @@ pub use language::{language, set_language};
 pub mod alerts;
 pub mod bind;
 pub mod chat;
+pub mod config_file;
 pub mod environment;
 pub mod general;
 pub mod intel;

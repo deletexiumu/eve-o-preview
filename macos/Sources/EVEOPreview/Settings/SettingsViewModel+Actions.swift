@@ -73,18 +73,6 @@ extension SettingsViewModel {
         coordinator.config.update { $0 = edited }
         return true
     }
-
-    /// 在访达中显示配置文件；文件还没写过时打开所在目录。
-    func revealConfigFile() {
-        let url = configFileURL
-        if FileManager.default.fileExists(atPath: url.path) {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
-        } else {
-            let folder = url.deletingLastPathComponent()
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            NSWorkspace.shared.open(folder)
-        }
-    }
 }
 
 // MARK: - 循环组

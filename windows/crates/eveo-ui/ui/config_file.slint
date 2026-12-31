@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// 「配置方案」页里的「配置文件」一节：编辑、显示、迁移到应用所在文件夹、放到其他文件夹、恢复默认位置
+// （docs/design-config-location.md 第 3、4 节）。还有配置文件出问题时设置窗口顶部的提示，各页都看得到：
+// 这时改动可能没有保存，只放在本页上容易漏看。
+// 能不能迁移、出了什么问题都由 Rust 判断，这里只显示。
+
+import { Button } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { RowGap, SectionHeader, SettingRow } from "components.slint";
+import { ConfigFileText, SettingsText } from "generated/l10n.slint";
+
+// 本节的数据。
+export global ConfigFileModel {
+    // 配置文件的完整路径。
+    in property <string> path;
+    // 有没有「应用所在文件夹」这种位置（exe 就在默认文件夹里时没有）。
+    in property <bool> has-app-folder;
+    // 配置已经在应用所在文件夹里。
+    in property <bool> in-app-folder;
+    // 应用所在文件夹不能用的原因；空串表示可以用。
+    in property <string> app-folder-problem;
+    // 配置在默认位置。
+    in property <bool> in-default-folder: true;
+    // 选择文件夹的窗口开着：各个迁移按钮置灰。
+    in property <bool> choosing;
+    // 选中的文件夹里已有配置，等用户选；空串表示没有。
+    in property <string> conflict-folder;
+    // 可以覆盖那份配置；没有读到过自己的配置时不行，那样盖上去的只是默认值。
+    in property <bool> conflict-overwritable;
+    // 上一次操作的结果；空串表示没有。
+    in property <string> message;
+    // 上一次操作失败了，结果用提醒的颜色。
+    in property <bool> message-failed;
+    // 配置文件的问题，显示在窗口顶部；空串表示没有。
+    in property <string> notice;
+    // 问题可以用「用当前设置覆盖」解决（文件被改坏了）。
+    in property <bool> notice-overwritable;
+    // 用文本编辑器打开。
+    callback edit();
+    // 在资源管理器里显示。
+    callback reveal();
+    // 迁移到应用所在文件夹。
+    callback move-to-app-folder();
+    // 选择一个文件夹再迁移。
+    callback choose-folder();
+    // 恢复默认位置。
+    callback restore-default();
+    // 已有配置时的选择：真为使用那份，假为覆盖。
+    callback resolve-conflict(bool);
+    // 已有配置时取消迁移。
+    callback cancel-conflict();
+    // 用当前设置覆盖改坏的文件。
+    callback overwrite-broken();
+}
+
+// 窗口顶部的提示：没有问题时不占地方。
+export component ConfigFileNotice inherits VerticalLayout {
+    if ConfigFileModel.notice != "": VerticalLayout {
+        // 与下面的页标题隔开。
+        padding-bottom: 20px;
+        Rectangle {
+            background: Theme.card;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Theme.caution;
+            // 说明在左，按钮在右；没有按钮时说明占满整行。
+            HorizontalLayout {
+                padding: 14px;
+                padding-left: 18px;
+                padding-right: 18px;
+                spacing: 16px;
+                // 说明里有路径或解析器的说明，可能很长，要能换行。
+                Text {
+                    text: ConfigFileModel.notice;
+                    color: Theme.caution;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                if ConfigFileModel.notice-overwritable: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: ConfigFileText.overwrite;
+                        clicked => { ConfigFileModel.overwrite-broken(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// 选中的文件夹里已有配置：说明与三个按钮。文字与按钮分两行，长语言（德语、俄语）也放得下。
+component ConflictCard inherits Rectangle {
+    background: Theme.card;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.caution;
+    VerticalLayout {
+        padding: 14px;
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 10px;
+        Text {
+            text: ConfigFileText.conflict(ConfigFileModel.conflict-folder);
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            // 使用已有的不会丢东西，放在前面作主按钮。
+            Button {
+                // 两个选择都会先存副本或不动原文件，不需要再确认一次。
+                text: ConfigFileText.use-existing;
+                primary: true;
+                clicked => { ConfigFileModel.resolve-conflict(true); }
+            }
+            if ConfigFileModel.conflict-overwritable: Button {
+                text: ConfigFileText.overwrite;
+                clicked => { ConfigFileModel.resolve-conflict(false); }
+            }
+            Button {
+                text: SettingsText.cancel;
+                clicked => { ConfigFileModel.cancel-conflict(); }
+            }
+        }
+    }
+}
+
+// 「配置文件」一节。
+export component ConfigFileSection inherits VerticalLayout {
+    SectionHeader { text: SettingsText.config-file; }
+    // 现在的位置。
+    SettingRow {
+        // 文件名就是标题，不翻译；说明是完整的路径。
+        title: "config.json";
+        description: ConfigFileModel.path;
+        Button {
+            text: SettingsText.reveal-config;
+            clicked => { ConfigFileModel.reveal(); }
+        }
+    }
+    RowGap { }
+    // 编辑：保存后自动读回，说明里讲明不用重启。
+    SettingRow {
+        title: ConfigFileText.edit;
+        description: ConfigFileText.edit-help;
+        Button {
+            text: ConfigFileText.edit;
+            clicked => { ConfigFileModel.edit(); }
+        }
+    }
+    // 迁移到应用所在文件夹：已经在那里或不能用时，说明换成相应的话，按钮置灰。
+    if ConfigFileModel.has-app-folder: VerticalLayout {
+        RowGap { }
+        SettingRow {
+            title: ConfigFileText.move-to-app-folder;
+            description: ConfigFileModel.in-app-folder ? ConfigFileText.in-app-folder
+                : ConfigFileModel.app-folder-problem != "" ? ConfigFileModel.app-folder-problem
+                : ConfigFileText.move-to-app-folder-help;
+            Button {
+                text: ConfigFileText.move-button;
+                primary: true;
+                enabled: !ConfigFileModel.in-app-folder && ConfigFileModel.app-folder-problem == "" && !ConfigFileModel.choosing;
+                clicked => { ConfigFileModel.move-to-app-folder(); }
+            }
+        }
+    }
+    RowGap { }
+    SettingRow {
+        title: ConfigFileText.choose-folder;
+        description: ConfigFileText.choose-folder-help;
+        Button {
+            text: ConfigFileText.choose-button;
+            // 选择窗口开着时不能再开一个。
+            enabled: !ConfigFileModel.choosing;
+            clicked => { ConfigFileModel.choose-folder(); }
+        }
+    }
+    // 只在不在默认位置时才有得恢复。
+    if !ConfigFileModel.in-default-folder: VerticalLayout {
+        RowGap { }
+        SettingRow {
+            title: ConfigFileText.restore-default;
+            description: ConfigFileText.restore-default-help;
+            Button {
+                text: ConfigFileText.restore-button;
+                enabled: !ConfigFileModel.choosing;
+                clicked => { ConfigFileModel.restore-default(); }
+            }
+        }
+    }
+    // 要用户选的与上一次的结果放在最下面，紧挨着刚按过的按钮。
+    if ConfigFileModel.conflict-folder != "": VerticalLayout {
+        RowGap { }
+        ConflictCard { }
+    }
+    if ConfigFileModel.message != "": VerticalLayout {
+        padding-top: 8px;
+        padding-left: 18px;
+        padding-right: 18px;
+        Text {
+            text: ConfigFileModel.message;
+            color: ConfigFileModel.message-failed ? Theme.caution : Theme.text-secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}

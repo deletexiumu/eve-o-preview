@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 设置窗口「配置方案」页与应用之间的连接：回调排队、名称校验、操作作用到配置，以及在资源管理器里显示配置文件。
+// 设置窗口「配置方案」页与应用之间的连接：回调排队、名称校验、操作作用到配置。配置文件的编辑与位置在 config_file。
 // 与其他页一样，改动从协调器手里的配置出发，有变化才以 ConfigEdited 交给协调器；切换方案也是一次配置改动，
 // 协调器据此清掉跳过名单、重建热键（见 Coordinator::update_config）。
 
@@ -14,7 +14,7 @@ use eveo_core::config::new_id;
 use eveo_ui::profiles::{self, ProfileEdit};
 use slint::ComponentHandle;
 
-use super::{App, Input, Runtime, post, shell};
+use super::{App, Input, Runtime, post};
 
 /// 「配置方案」页发给应用的输入。
 #[derive(Debug, Clone)]
@@ -25,8 +25,6 @@ pub(super) enum ProfilesInput {
     NameEdited,
     /// 点了确定（新建、改名、复制）。
     ConfirmName,
-    /// 在资源管理器里显示配置文件。
-    Reveal,
 }
 
 /// 接上页的回调：都转成输入排队，不在 Slint 的事件处理中途借用应用。
@@ -47,8 +45,6 @@ pub(super) fn connect(window: &eveo_ui::SettingsWindow, runtime: &Rc<Runtime>) {
     model.on_name_edited(move || send(ProfilesInput::NameEdited));
     let send = sender(runtime);
     model.on_confirm_edit(move || send(ProfilesInput::ConfirmName));
-    let send = sender(runtime);
-    model.on_reveal_config(move || send(ProfilesInput::Reveal));
 }
 
 impl App {
@@ -60,8 +56,6 @@ impl App {
             }
             ProfilesInput::NameEdited => self.check_profile_name(),
             ProfilesInput::ConfirmName => self.confirm_profile_name(runtime),
-            // 路径取配置存储实际用的那个，与页上显示的一致。
-            ProfilesInput::Reveal => shell::reveal(self.store.path()),
         }
     }
 

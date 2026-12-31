@@ -49,10 +49,12 @@ struct SettingsRootView: View {
         })
     }
 
-    /// 页上方的提示条：配置读取问题、演示模式。
+    /// 页上方的提示条：配置文件的问题、演示模式。
     @ViewBuilder private var notices: some View {
         if let notice = model.configNotice {
-            NoticeBanner(text: notice).padding([.horizontal, .top])
+            NoticeBanner(text: notice, actionTitle: model.canOverwriteConfigFile ? L10n.configFile.overwrite : nil,
+                         action: { model.coordinator.config.overwriteBrokenFile() })
+                .padding([.horizontal, .top])
         }
         // 演示模式下明确告诉用户：这里的切换与最小化不影响真实窗口。
         if model.isFakeMode {

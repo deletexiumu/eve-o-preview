@@ -275,7 +275,7 @@ public struct CombatAlertWindow: Sendable, Equatable { public var startedAt: Dou
 
 v1.1 起 `GeneralSettings` 新增 3 个键：`checkForUpdates`（默认开）、`autoInstallUpdates`（默认关）、`logLevel`。`schemaVersion` 仍是 1，旧版本读到新键时忽略。跳过的版本、上次检查时间、ETag、待报告的崩溃等运行记录不放在配置里，放在单独的状态文件 `state.json` 与会话标记 `session.json`，见 v1.1 设计第 3 节。
 
-配置文件是 `~/Library/Application Support/EVE-O Preview/config.json`，一个文件装下全部配置方案，`schemaVersion` 当前是 1。
+配置文件是 `~/Library/Application Support/EVE-O Preview/config.json`，一个文件装下全部配置方案，`schemaVersion` 当前是 1。用户可以把它放到自选的文件夹，也可以直接编辑，外部改动自动读入：位置、保存与迁移的规则在 Core 的 `ConfigSession`，见[配置文件的编辑与迁移](../design-config-location.md)。
 
 ```swift
 // [Core] Model/AppConfig.swift 与 Model/Profile.swift

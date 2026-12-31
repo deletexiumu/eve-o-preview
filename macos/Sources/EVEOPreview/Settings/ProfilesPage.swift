@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // 设置窗口的「配置方案」页（架构文档 7.4 节）：列表、切换、新建、克隆、改名、删除，
-// 以及「在访达中显示配置文件」。名称规则由 Core 的 ProfileEditor 判断：
+// 以及「配置文件」一节（ConfigFileSection.swift）。名称规则由 Core 的 ProfileEditor 判断：
 // 去掉首尾空白后 1～64 字，不区分大小写唯一。最后一个配置方案不能删除。
 
 import SwiftUI
@@ -48,11 +48,8 @@ struct ProfilesPage: View {
             }
             Section {
                 Button(L10n.settings.newProfile) { prompt = .add }
-                LabeledContent(L10n.settings.configFile) {
-                    Button(L10n.settings.revealConfig) { model.revealConfigFile() }
-                }
-                Text(model.configFileURL.path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             }
+            ConfigFileSection(model: model)
         }
         .formStyle(.grouped)
         // 名称输入用 sheet 而不用 alert：alert 里的按钮不能按输入内容置灰，sheet 可以实时校验。

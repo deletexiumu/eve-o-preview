@@ -4,6 +4,7 @@
 
 mod app;
 mod combat;
+mod config_file;
 mod diagnostics;
 mod hotkey;
 mod intel;
@@ -15,6 +16,7 @@ mod update;
 
 pub use app::*;
 pub use combat::*;
+pub use config_file::*;
 pub use diagnostics::*;
 pub use hotkey::*;
 pub use intel::*;

@@ -11,8 +11,11 @@ use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
-use eveo_core::config::{CURRENT_SCHEMA_VERSION, ConfigError, decode, encode, new_id, normalized};
+use eveo_core::config::{CURRENT_SCHEMA_VERSION, ConfigError, Decoded, decode, encode, new_id, normalized};
 use eveo_core::model::{AppConfig, DEFAULT_TOGGLE_HIDE_ALL, LanguagePreference, Profile};
+
+/// UTF-8 的字节顺序标记。
+pub(crate) const UTF8_BOM: &[u8] = b"\xEF\xBB\xBF";
 
 /// 读配置时出现、但不妨碍继续运行的情况，由设置窗口提示用户。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -132,13 +135,8 @@ impl JsonFileConfigStore {
             }
             Err(error) => return Err(self.io_error(FileOperation::Read, &self.path, &error)),
         };
-        // 不是合法 UTF-8 的文件按损坏处理，与 JSON 解析失败同一条路。
-        let decoded = match String::from_utf8(text).map_err(|e| ConfigError::Corrupt(e.to_string())) {
-            Ok(text) => decode(&text),
-            Err(error) => Err(error),
-        };
         let mut warnings = Vec::new();
-        match decoded {
+        match decode_bytes(&text) {
             Ok(decoded) => {
                 if let Some(old) = decoded.migrated_from {
                     self.back_up(old)?;
@@ -190,7 +188,12 @@ impl JsonFileConfigStore {
 
     /// 损坏文件隔离后的位置：同目录，名为 `<基名>.corrupt-<stamp>.json`；已有同名文件时追加 `-2`、`-3` 等序号。
     pub fn quarantine_path(&self, stamp: &str) -> PathBuf {
-        let stem = format!("{}.corrupt-{stamp}", self.base_name());
+        self.unique_sibling("corrupt", stamp)
+    }
+
+    /// 同目录、名为 `<基名>.<label>-<stamp>.json` 的一个还不存在的位置；已有同名文件时追加序号。
+    pub fn unique_sibling(&self, label: &str, stamp: &str) -> PathBuf {
+        let stem = format!("{}.{label}-{stamp}", self.base_name());
         let mut candidate = self.sibling(&format!("{stem}.json"));
         let mut suffix = 2;
         while candidate.exists() {
@@ -233,6 +236,14 @@ impl JsonFileConfigStore {
             reason: error.to_string(),
         }
     }
+}
+
+/// 从文件内容解码配置。去掉开头的 UTF-8 BOM（旧版记事本保存时会加上）；
+/// 不是合法 UTF-8 的内容按损坏处理，与 JSON 解析失败同一条路。
+pub fn decode_bytes(bytes: &[u8]) -> Result<Decoded, ConfigError> {
+    let bytes = bytes.strip_prefix(UTF8_BOM).unwrap_or(bytes);
+    let text = std::str::from_utf8(bytes).map_err(|e| ConfigError::Corrupt(e.to_string()))?;
+    decode(text)
 }
 
 /// Windows 上新配置方案的「全部隐藏」默认热键。
@@ -370,6 +381,18 @@ mod tests {
         );
         assert_eq!(fs::read_to_string(expected).unwrap(), "{ not json");
         assert!(!store.path().exists());
+    }
+
+    /// 旧版记事本存的文件开头有 BOM，照常读入。
+    #[test]
+    fn utf8_bom_is_ignored() {
+        let dir = TempDir::new("bom");
+        let config = default_config();
+        let mut bytes = UTF8_BOM.to_vec();
+        bytes.extend_from_slice(encode(&config).as_bytes());
+        fs::write(dir.store().path(), bytes).unwrap();
+        let result = dir.store().load("s").unwrap();
+        assert_eq!((result.config, result.warnings), (config, Vec::new()));
     }
 
     /// 不是 UTF-8 的文件（例如被别的编辑器另存为 UTF-16）与 JSON 损坏同样处理。

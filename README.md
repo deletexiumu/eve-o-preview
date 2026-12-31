@@ -33,6 +33,8 @@ Requires 64-bit Windows 10 22H2 or Windows 11.
 
 Settings are saved in `%APPDATA%\EVE-O Preview\config.json` and logs in `%LOCALAPPDATA%\EVE-O Preview\logs\`. Settings are not imported from the original EVE-O Preview. To uninstall, quit from the tray menu, turn off "Start when I sign in to Windows" if you turned it on, then delete the app folder and the two folders above. To build from source, see [windows/README.md](windows/README.md).
 
+You can edit `config.json` by hand: "Profiles" > "Edit" opens it in Notepad, and saved changes apply right away. "Move to the app's folder" on the same page puts the file next to the exe, so you can copy the whole folder to another computer. You can also pick another folder, such as a synced one. Logs, caches and API keys do not move.
+
 The rest of this document describes the macOS app.
 
 ## Features
@@ -282,6 +284,8 @@ The configuration is saved in `~/Library/Application Support/EVE-O Preview/confi
 - Changes are saved automatically 0.5 seconds after you make them, and once more on quit.
 - If the file is corrupt, it is renamed to `config.corrupt-<date-time>.json` and the app uses the default configuration.
 - If the file comes from a newer version, the app runs with the default configuration, does not write to disk during that session, and does not overwrite the file.
+- "Profiles" > "Edit" opens the file in a text editor. Saved changes apply right away. If there is a mistake in it, the app keeps the current settings and says where the mistake is.
+- "Move to another folder" on the same page moves the file, for example to a synced folder that several Macs share. The old file stays where it was.
 
 The Profiles page has a "Show in Finder" button.
 
