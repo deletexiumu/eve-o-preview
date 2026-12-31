@@ -62,7 +62,9 @@ struct ConfigFileSection: View {
             HStack {
                 Spacer()
                 Button(L10n.settings.cancel) { model.coordinator.config.cancelConflict() }
-                Button(L10n.configFile.overwrite) { model.coordinator.config.resolveConflict(.overwrite) }
+                if model.configFile.canOverwrite {
+                    Button(L10n.configFile.overwrite) { model.coordinator.config.resolveConflict(.overwrite) }
+                }
                 // 使用已有的不会丢东西，作主按钮。
                 Button(L10n.configFile.useExisting) { model.coordinator.config.resolveConflict(.useExisting) }
                     .buttonStyle(.borderedProminent)
@@ -134,8 +136,8 @@ extension SettingsViewModel {
     var configNotice: String? {
         guard let notice = configFile.notice else { return nil }
         switch notice {
-        case .missing(let path):
-            return L10n.configFile.missingNotice(path)
+        case .missing(let path, let runningDefault):
+            return runningDefault ? L10n.configFile.missingNotice(path) : L10n.configFile.missingHeldNotice(path)
         case .invalid(let detail):
             return L10n.configFile.invalidNotice(detail)
         case .newer(let found, let supported, let runningDefault):
@@ -153,7 +155,7 @@ extension SettingsViewModel {
 
     /// 提示的问题能不能用「用当前设置覆盖」解决：只有改坏的文件可以。
     var canOverwriteConfigFile: Bool {
-        if case .invalid = configFile.notice { return true }
+        if case .invalid = configFile.notice { return configFile.canOverwrite }
         return false
     }
 

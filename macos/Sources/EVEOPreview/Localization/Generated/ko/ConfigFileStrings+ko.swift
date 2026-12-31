@@ -22,6 +22,7 @@ struct ConfigFileStringsKO: ConfigFileStrings {
     var overwrite: String { "현재 설정으로 덮어쓰기" }
     // MARK: 提示
     func missingNotice(_ path: String) -> String { "설정 파일 \(path)을(를) 찾을 수 없습니다. 기본 설정으로 실행 중이며 변경 사항은 저장되지 않습니다. 파일이 나타나면 자동으로 불러옵니다." }
+    func missingHeldNotice(_ path: String) -> String { "설정 파일 \(path)을(를) 찾을 수 없습니다. 현재 설정을 계속 사용하며, 변경 사항은 파일이 돌아오면 저장됩니다." }
     func invalidNotice(_ detail: String) -> String { "설정 파일에 오류가 있어 불러오지 않았습니다(\(detail)). 고쳐서 저장하면 자동으로 불러옵니다." }
     func newerNotice(found: Int, supported: Int) -> String { "설정 파일의 버전은 \(found)이지만 이 빌드는 \(supported)까지만 지원합니다. 불러오지 않았으며 덮어쓰지도 않습니다." }
     func saveFailedNotice(_ message: String) -> String { "설정을 저장하지 못했습니다(\(message)). 잠시 후 다시 시도합니다." }

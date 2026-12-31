@@ -30,6 +30,8 @@ final class ConfigController {
 
     /// 读写、外部改动与迁移的规则。
     var session: ConfigSession
+    /// 启动时文件已损坏，隔离到了这个位置；迁移后清掉，它说的是原来的文件夹。
+    var quarantinedPath: String?
     /// 最近一次写盘失败的原因；写成功后清掉。
     var saveError: ConfigError?
     /// 等用户决定的迁移目标：那里已有配置。
@@ -57,6 +59,7 @@ final class ConfigController {
         session = opened.session
         config = opened.config
         warnings = opened.warnings
+        for case .corruptFileQuarantined(let path) in opened.warnings { quarantinedPath = path }
         logState()
         watch()
     }
@@ -109,7 +112,10 @@ final class ConfigController {
     func flush() {
         pendingSave?.cancel()
         pendingSave = nil
-        if case .failed(let error) = session.save(config) { logSaveFailure(error) }
+        var outcome = session.save(config)
+        // 刚发现文件读不懂时会先等一等；要退出了，没有下一次，当场再试。
+        if outcome == .held { outcome = session.save(config) }
+        if case .failed(let error) = outcome { logSaveFailure(error) }
     }
 
     /// 立即保存等待中的改动，文件已被改过时换上它。编辑与迁移之前调用。
@@ -176,7 +182,12 @@ final class ConfigController {
         let before = session.state
         let external = session.external(change.data, writes: change.writes)
         if session.state != before { logState() }
-        if let external { adopt(external) }
+        if let external {
+            adopt(external)
+        } else if session.isDirty(config) {
+            // 文件恢复了（自选文件夹又连上、改坏的改回了原样）：补上这期间没能写的改动。
+            scheduleSave()
+        }
         onFileStatusChange?()
     }
 

@@ -27,6 +27,7 @@ overwrite = "Mit aktuellen Einstellungen überschreiben"
 
 # 提示。
 missingNotice = "Konfigurationsdatei nicht gefunden: {path}. Es gelten die Standardwerte; Änderungen werden nicht gesichert. Sobald die Datei da ist, wird sie geladen."
+missingHeldNotice = "Konfigurationsdatei nicht gefunden: {path}. Die aktuellen Einstellungen gelten weiter; Änderungen werden gesichert, sobald die Datei wieder da ist."
 invalidNotice = "Die Konfigurationsdatei enthält einen Fehler und wurde nicht geladen ({detail}). Nach dem Korrigieren und Speichern wird sie automatisch geladen."
 newerNotice = "Die Konfigurationsdatei hat Version {found}; dieser Build unterstützt höchstens Version {supported}. Sie wurde nicht geladen und wird nicht überschrieben."
 saveFailedNotice = "Die Konfiguration wurde nicht gesichert ({message}). Es wird gleich erneut versucht."

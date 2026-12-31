@@ -22,6 +22,7 @@ struct ConfigFileStringsDE: ConfigFileStrings {
     var overwrite: String { "Mit aktuellen Einstellungen überschreiben" }
     // MARK: 提示
     func missingNotice(_ path: String) -> String { "Konfigurationsdatei nicht gefunden: \(path). Es gelten die Standardwerte; Änderungen werden nicht gesichert. Sobald die Datei da ist, wird sie geladen." }
+    func missingHeldNotice(_ path: String) -> String { "Konfigurationsdatei nicht gefunden: \(path). Die aktuellen Einstellungen gelten weiter; Änderungen werden gesichert, sobald die Datei wieder da ist." }
     func invalidNotice(_ detail: String) -> String { "Die Konfigurationsdatei enthält einen Fehler und wurde nicht geladen (\(detail)). Nach dem Korrigieren und Speichern wird sie automatisch geladen." }
     func newerNotice(found: Int, supported: Int) -> String { "Die Konfigurationsdatei hat Version \(found); dieser Build unterstützt höchstens Version \(supported). Sie wurde nicht geladen und wird nicht überschrieben." }
     func saveFailedNotice(_ message: String) -> String { "Die Konfiguration wurde nicht gesichert (\(message)). Es wird gleich erneut versucht." }

@@ -22,6 +22,7 @@ struct ConfigFileStringsJA: ConfigFileStrings {
     var overwrite: String { "現在の設定で上書き" }
     // MARK: 提示
     func missingNotice(_ path: String) -> String { "設定ファイル \(path) が見つかりません。デフォルト設定で動作しているため、変更は保存されません。ファイルが見つかると自動で読み込みます。" }
+    func missingHeldNotice(_ path: String) -> String { "設定ファイル \(path) が見つかりません。現在の設定のまま動作し、その間の変更はファイルが戻ると保存されます。" }
     func invalidNotice(_ detail: String) -> String { "設定ファイルに誤りがあるため読み込みませんでした（\(detail)）。修正して保存すると自動で読み込みます。" }
     func newerNotice(found: Int, supported: Int) -> String { "設定ファイルのバージョンは \(found) ですが、このビルドは \(supported) までしか対応していません。読み込みも上書きもしません。" }
     func saveFailedNotice(_ message: String) -> String { "設定を保存できませんでした（\(message)）。しばらくして再試行します。" }

@@ -27,6 +27,7 @@ overwrite = "Reemplazar con los ajustes actuales"
 
 # 提示。
 missingNotice = "No se encuentra el archivo de configuración: {path}. Se usan los valores predeterminados; los cambios no se guardarán. El archivo se cargará cuando aparezca."
+missingHeldNotice = "No se encuentra el archivo de configuración: {path}. Se mantienen los ajustes actuales; los cambios se guardarán cuando el archivo vuelva."
 invalidNotice = "El archivo de configuración tiene un error y no se ha cargado ({detail}). Se cargará cuando lo corrijas y lo guardes."
 newerNotice = "El archivo de configuración es de la versión {found}; esta compilación admite hasta la {supported}. No se ha cargado ni se sobrescribirá."
 saveFailedNotice = "La configuración no se ha guardado ({message}). Se reintentará en breve."

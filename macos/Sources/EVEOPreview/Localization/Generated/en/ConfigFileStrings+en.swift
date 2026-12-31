@@ -22,6 +22,7 @@ struct ConfigFileStringsEN: ConfigFileStrings {
     var overwrite: String { "Overwrite with Current Settings" }
     // MARK: 提示
     func missingNotice(_ path: String) -> String { "Config file not found: \(path). Running with defaults; changes will not be saved. The file will be loaded when it appears." }
+    func missingHeldNotice(_ path: String) -> String { "Config file not found: \(path). Your current settings stay in use, and changes will be saved when the file is back." }
     func invalidNotice(_ detail: String) -> String { "The config file has an error and was not loaded (\(detail)). It will be loaded once you fix and save it." }
     func newerNotice(found: Int, supported: Int) -> String { "The config file is version \(found); this build supports up to \(supported). It was not loaded and will not be overwritten." }
     func saveFailedNotice(_ message: String) -> String { "The config was not saved (\(message)). Retrying shortly." }

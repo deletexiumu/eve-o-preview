@@ -27,6 +27,7 @@ overwrite = "Overwrite with Current Settings"
 
 # 提示。
 missingNotice = "Config file not found: {path}. Running with defaults; changes will not be saved. The file will be loaded when it appears."
+missingHeldNotice = "Config file not found: {path}. Your current settings stay in use, and changes will be saved when the file is back."
 invalidNotice = "The config file has an error and was not loaded ({detail}). It will be loaded once you fix and save it."
 newerNotice = "The config file is version {found}; this build supports up to {supported}. It was not loaded and will not be overwritten."
 saveFailedNotice = "The config was not saved ({message}). Retrying shortly."

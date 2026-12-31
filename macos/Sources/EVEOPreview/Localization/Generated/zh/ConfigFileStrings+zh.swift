@@ -22,6 +22,7 @@ struct ConfigFileStringsZH: ConfigFileStrings {
     var overwrite: String { "用当前设置覆盖" }
     // MARK: 提示
     func missingNotice(_ path: String) -> String { "找不到配置文件 \(path)。现在使用默认设置，改动不会保存；文件出现后会自动读入。" }
+    func missingHeldNotice(_ path: String) -> String { "找不到配置文件 \(path)。继续使用现在的设置，文件恢复后会保存这期间的改动。" }
     func invalidNotice(_ detail: String) -> String { "配置文件有错误，没有读入（\(detail)）。改正并保存后会自动读入。" }
     func newerNotice(found: Int, supported: Int) -> String { "配置文件的版本是 \(found)，本版本只支持到 \(supported)。没有读入，也不会覆盖它。" }
     func saveFailedNotice(_ message: String) -> String { "配置没有保存（\(message)）。稍后会自动重试。" }

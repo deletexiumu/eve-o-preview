@@ -22,6 +22,7 @@ struct ConfigFileStringsES: ConfigFileStrings {
     var overwrite: String { "Reemplazar con los ajustes actuales" }
     // MARK: 提示
     func missingNotice(_ path: String) -> String { "No se encuentra el archivo de configuración: \(path). Se usan los valores predeterminados; los cambios no se guardarán. El archivo se cargará cuando aparezca." }
+    func missingHeldNotice(_ path: String) -> String { "No se encuentra el archivo de configuración: \(path). Se mantienen los ajustes actuales; los cambios se guardarán cuando el archivo vuelva." }
     func invalidNotice(_ detail: String) -> String { "El archivo de configuración tiene un error y no se ha cargado (\(detail)). Se cargará cuando lo corrijas y lo guardes." }
     func newerNotice(found: Int, supported: Int) -> String { "El archivo de configuración es de la versión \(found); esta compilación admite hasta la \(supported). No se ha cargado ni se sobrescribirá." }
     func saveFailedNotice(_ message: String) -> String { "La configuración no se ha guardado (\(message)). Se reintentará en breve." }

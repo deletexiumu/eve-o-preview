@@ -22,6 +22,7 @@ struct ConfigFileStringsFR: ConfigFileStrings {
     var overwrite: String { "Remplacer par les réglages actuels" }
     // MARK: 提示
     func missingNotice(_ path: String) -> String { "Fichier de configuration introuvable : \(path). Réglages par défaut utilisés ; les modifications ne seront pas enregistrées. Le fichier sera chargé dès qu'il réapparaîtra." }
+    func missingHeldNotice(_ path: String) -> String { "Fichier de configuration introuvable : \(path). Les réglages actuels restent utilisés ; les modifications seront enregistrées à son retour." }
     func invalidNotice(_ detail: String) -> String { "Le fichier de configuration contient une erreur et n'a pas été chargé (\(detail)). Il le sera une fois corrigé et enregistré." }
     func newerNotice(found: Int, supported: Int) -> String { "Le fichier de configuration est au format \(found) ; cette version gère jusqu'au format \(supported). Il n'a pas été chargé et ne sera pas remplacé." }
     func saveFailedNotice(_ message: String) -> String { "La configuration n'a pas été enregistrée (\(message)). Nouvel essai dans un instant." }

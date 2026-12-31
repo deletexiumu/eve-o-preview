@@ -137,6 +137,7 @@ impl ConfigFile {
             app_folder: self.app_folder(),
             away_from_default: location.kind != LocationKind::Default,
             choosing: self.dialog.is_some(),
+            can_overwrite: self.session.is_loaded(),
             conflict: self
                 .conflict
                 .as_ref()
@@ -171,7 +172,10 @@ impl ConfigFile {
     fn notice(&self) -> Option<Notice> {
         match self.session.state() {
             FileState::Missing => {
-                return Some(Notice::Missing(self.session.path().display().to_string()));
+                return Some(Notice::Missing {
+                    path: self.session.path().display().to_string(),
+                    running_default: !self.session.is_loaded(),
+                });
             }
             FileState::Invalid(detail) => return Some(Notice::Invalid(detail.clone())),
             FileState::Newer { found, supported } => {
@@ -276,6 +280,9 @@ impl App {
             }
             if let Some(config) = adopted {
                 self.adopt_config(config, runtime);
+            } else if self.config_file.session.is_dirty(self.coordinator.config()) {
+                // 文件恢复了（自选文件夹又连上、改坏的改回了原样）：补上这期间没能写的改动。
+                self.config_file.save_soon();
             }
             self.refresh_config_file();
         }
@@ -298,7 +305,12 @@ impl App {
     /// 退出时把还没保存的写下来。之后不再处理输入，所以这时发现的外部改动不用换上，留给下次启动读。
     pub(super) fn config_file_quit(&mut self) {
         let config = self.coordinator.config();
-        if let SaveOutcome::Failed(error) = self.config_file.session.save(config, &local_timestamp()) {
+        let mut outcome = self.config_file.session.save(config, &local_timestamp());
+        // 刚发现文件读不懂时会先等一等；要退出了，没有下一次，当场再试。
+        if outcome == SaveOutcome::Held {
+            outcome = self.config_file.session.save(config, &local_timestamp());
+        }
+        if let SaveOutcome::Failed(error) = outcome {
             LOG.error(format_args!("写配置失败：{}", log::redact(&error.to_string())));
         }
     }

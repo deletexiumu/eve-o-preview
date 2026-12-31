@@ -29,8 +29,13 @@ pub enum AppFolder {
 /// 配置文件的问题。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
-    /// 自选文件夹里的配置文件不在，关联值是路径。
-    Missing(String),
+    /// 自选文件夹里的配置文件不在；`running_default` 的含义与 `Newer` 相同。
+    Missing {
+        /// 文件的路径。
+        path: String,
+        /// 现在用的是默认设置。
+        running_default: bool,
+    },
     /// 被改坏了，关联值是解析器的说明。
     Invalid(String),
     /// 来自更新的版本；`running_default` 表示启动时就没读到，现在用的是默认设置。
@@ -103,6 +108,8 @@ pub struct ConfigFileView {
     pub away_from_default: bool,
     /// 选择文件夹的窗口开着。
     pub choosing: bool,
+    /// 可以用当前设置覆盖文件。没有读到过配置时不行：当前设置只是默认值。
+    pub can_overwrite: bool,
     /// 选中的文件夹里已有配置，等用户选。
     pub conflict: Option<String>,
     /// 问题。
@@ -130,7 +137,9 @@ pub fn show(ui: &SettingsWindow, view: &ConfigFileView) {
     model.set_conflict_folder(view.conflict.as_deref().unwrap_or_default().into());
     model.set_notice(view.notice.as_ref().map(notice_text).unwrap_or_default().into());
     // 只有改坏的文件能覆盖：不在的、版本太新的与读写失败的，覆盖不是办法。
-    model.set_notice_overwritable(matches!(view.notice, Some(Notice::Invalid(_))));
+    let is_invalid = matches!(view.notice, Some(Notice::Invalid(_)));
+    model.set_notice_overwritable(is_invalid && view.can_overwrite);
+    model.set_conflict_overwritable(view.can_overwrite);
     model.set_message(view.outcome.as_ref().map(outcome_text).unwrap_or_default().into());
     // 失败用提醒的颜色，成功用普通的说明文字颜色。
     model.set_message_failed(matches!(view.outcome, Some(Outcome::MoveFailed(_))));
@@ -141,7 +150,12 @@ fn notice_text(notice: &Notice) -> String {
     let text = eveo_l10n::config_file(crate::language());
     let settings = eveo_l10n::settings(crate::language());
     match notice {
-        Notice::Missing(path) => text.missing_notice(path),
+        Notice::Missing {
+            path,
+            running_default: true,
+        } => text.missing_notice(path),
+        // 运行中断开的，用的还是原来的设置。
+        Notice::Missing { path, .. } => text.missing_held_notice(path),
         Notice::Invalid(detail) => text.invalid_notice(detail),
         // 两句的区别是现在用的是默认设置还是原来的设置。
         Notice::Newer {
@@ -202,8 +216,13 @@ pub(crate) mod tests {
         assert!(model.get_in_default_folder());
         assert!(model.get_notice().is_empty() && model.get_message().is_empty());
 
-        view.app_folder = AppFolder::NotWritable;
+        // 没读到过配置时不提供覆盖：盖上去的只是默认值。
         view.notice = Some(Notice::Invalid("line 3".into()));
+        show(ui, &view);
+        assert!(!model.get_notice_overwritable() && !model.get_conflict_overwritable());
+
+        view.can_overwrite = true;
+        view.app_folder = AppFolder::NotWritable;
         view.outcome = Some(Outcome::MoveFailed(MoveFailure::Foreign));
         show(ui, &view);
         assert!(!model.get_app_folder_problem().is_empty());

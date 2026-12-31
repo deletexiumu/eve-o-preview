@@ -300,6 +300,7 @@ macro_rules! fill {
     text.set_use_existing(config_file.use_existing().into());
     text.set_overwrite(config_file.overwrite().into());
     text.on_missing_notice(move |path| config_file.missing_notice(&path).into());
+    text.on_missing_held_notice(move |path| config_file.missing_held_notice(&path).into());
     text.on_invalid_notice(move |detail| config_file.invalid_notice(&detail).into());
     text.on_newer_notice(move |found, supported| config_file.newer_notice(i64::from(found), i64::from(supported)).into());
     text.on_save_failed_notice(move |message| config_file.save_failed_notice(&message).into());

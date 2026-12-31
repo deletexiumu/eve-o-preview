@@ -21,8 +21,8 @@ enum ConfigFileOutcome: Equatable {
 
 /// 配置文件的问题，显示在设置窗口顶部。
 enum ConfigFileNotice: Equatable {
-    /// 自选文件夹里的配置文件不在，关联值是路径。
-    case missing(String)
+    /// 自选文件夹里的配置文件不在；`runningDefault` 的含义与 `newer` 相同。
+    case missing(String, runningDefault: Bool)
     /// 被改坏了，关联值是解析器的说明。
     case invalid(String)
     /// 来自更新的版本；`runningDefault` 表示启动时就没读到，现在用的是默认设置。
@@ -41,6 +41,8 @@ struct ConfigFileStatus: Equatable {
     var fileURL: URL
     /// 位置的种类：固定的不能迁移，自选的可以恢复默认。
     var kind: ConfigLocation.Kind
+    /// 可以用当前设置覆盖文件。没有读到过配置时不行：当前设置只是默认值。
+    var canOverwrite: Bool
     /// 选中的文件夹里已有配置，等用户选。
     var conflictFolder: String?
     /// 问题。
@@ -52,8 +54,8 @@ struct ConfigFileStatus: Equatable {
 extension ConfigController {
     /// 现在的状态。
     var fileStatus: ConfigFileStatus {
-        ConfigFileStatus(fileURL: fileURL, kind: session.location.kind, conflictFolder: conflict?.folder.path,
-                         notice: fileNotice, outcome: outcome)
+        ConfigFileStatus(fileURL: fileURL, kind: session.location.kind, canOverwrite: isLoaded,
+                         conflictFolder: conflict?.folder.path, notice: fileNotice, outcome: outcome)
     }
 
     /// 问题：先看文件的状态，再看写盘，最后是启动时的隔离。
@@ -62,7 +64,7 @@ extension ConfigController {
         case .ready:
             break
         case .missing:
-            return .missing(fileURL.path)
+            return .missing(fileURL.path, runningDefault: !isLoaded)
         case .invalid(let detail):
             return .invalid(detail)
         case .newer(let found, let supported):
@@ -71,10 +73,7 @@ extension ConfigController {
             return .loadFailed(error)
         }
         if let saveError { return .saveFailed(saveError) }
-        // 隔离的提示说的是启动时的那个位置，迁移之后不再显示。
-        guard outcome == nil else { return nil }
-        for case .corruptFileQuarantined(let path) in warnings { return .quarantined(path) }
-        return nil
+        return quarantinedPath.map(ConfigFileNotice.quarantined)
     }
 
     /// 没读到配置时的错误，供问题报告取类别名；已经读到时为 nil。
@@ -151,6 +150,7 @@ extension ConfigController {
     private func relocated(to target: ConfigLocation) {
         log.info("配置已迁移：\(target.kind.rawValue, privacy: .public)，\(target.folder.path, privacy: .public)")
         saveError = nil
+        quarantinedPath = nil
         watch()
     }
 

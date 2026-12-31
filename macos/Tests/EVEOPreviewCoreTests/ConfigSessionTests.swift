@@ -210,6 +210,9 @@ struct ConfigSessionTests {
         #expect(detail.contains("line"))
         #expect(session.external(try encoded(config), writes: 0) == nil)
         #expect(session.state == .ready)
+        // 保存时才发现文件是坏的：可能还没写完，第一次先等等；仍是坏的才存副本再写。
+        #expect(session.save(sample(0.6)) == .held)
+        #expect(try Data(contentsOf: box.file("standard")) == text)
         guard case .saved(let copy?) = session.save(sample(0.6)) else {
             Issue.record("应当先存副本再写")
             return
@@ -236,6 +239,10 @@ struct ConfigSessionTests {
         var session = box.open().session
         #expect(!session.isLoaded)
         #expect(session.save(sample(0.6)) == .held)
+        // 内存里只是默认值，用户要求覆盖也不做，也不能拿它盖掉别处有效的配置。
+        #expect(session.overwriteInvalid(sample(0.6)) == .held)
+        try encoded(config).write(to: box.file("custom"))
+        #expect(try session.move(to: box.custom, resolution: .overwrite, config: sample(0.6)) == .conflict)
         #expect(try Data(contentsOf: box.file("standard")) == text)
         #expect(session.external(try encoded(config), writes: 0) == config)
         #expect(session.isLoaded)
@@ -250,18 +257,21 @@ struct ConfigSessionTests {
         try Data("{ broken".utf8).write(to: box.file("custom"))
         let changed = sample(0.6)
         #expect(session.save(changed) == .held)
-        // 重启后也只是说明原因，不隔离。
-        var restarted = box.open().session
-        guard case .invalid = restarted.state else {
-            Issue.record("应当是读不懂：\(restarted.state)")
-            return
-        }
-        #expect(try box.count("custom", "corrupt") == 0)
-        guard case .saved(brokenCopy: .some) = restarted.overwriteInvalid(changed) else {
+        #expect(session.save(changed) == .held)
+        guard case .saved(brokenCopy: .some) = session.overwriteInvalid(changed) else {
             Issue.record("应当先存副本再写")
             return
         }
         #expect(try box.stored("custom") == changed)
+        #expect(try box.count("custom", "corrupt") == 1)
+        // 重启后也只是说明原因，不隔离。
+        try Data("{ broken".utf8).write(to: box.file("custom"))
+        let restarted = box.open().session
+        guard case .invalid = restarted.state else {
+            Issue.record("应当是读不懂：\(restarted.state)")
+            return
+        }
+        #expect(try box.count("custom", "corrupt") == 1)
     }
 
     /// 移动硬盘没接：用默认配置运行、不写盘、不在原路径上新建；接上后读入并恢复写盘。
@@ -273,14 +283,20 @@ struct ConfigSessionTests {
         _ = try session.move(to: custom, resolution: .ask, config: config)
         try FileManager.default.moveItem(at: box.folder("custom"), to: box.folder("unplugged"))
         // 运行中拔掉：改动先留在内存里。
-        #expect(session.save(sample(0.6)) == .held)
+        let held = sample(0.6)
+        #expect(session.save(held) == .held)
         var started = box.open().session
         #expect(started.state == .missing)
         #expect(started.save(sample(0.7)) == .held)
         #expect(!FileManager.default.fileExists(atPath: box.folder("custom").path))
         try FileManager.default.moveItem(at: box.folder("unplugged"), to: box.folder("custom"))
-        #expect(started.external(try Data(contentsOf: box.file("custom")), writes: 0) == config)
-        #expect(started.save(sample(0.7)) == .saved(brokenCopy: nil))
+        let data = try Data(contentsOf: box.file("custom"))
+        // 一直开着的那个：文件没变，恢复正常，断开期间的改动这时补上。
+        #expect(session.external(data, writes: session.writes.value) == nil)
+        #expect(session.isDirty(held))
+        // 重新启动过的那个：读入文件，换掉默认值。
+        #expect(started.external(data, writes: 0) == config)
+        #expect(session.save(held) == .saved(brokenCopy: nil))
     }
 
     /// 自选文件夹不在时恢复默认位置：用默认位置里留下的那份，不拿内存里的默认值盖掉它。

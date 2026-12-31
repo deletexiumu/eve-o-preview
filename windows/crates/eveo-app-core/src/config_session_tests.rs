@@ -274,6 +274,9 @@ fn broken_edit_is_reported_and_kept_aside() {
     // 改回原样：内容与记着的相同，不算改动，但状态要恢复。
     assert_eq!(session.external(writes, encode(&config).into_bytes()), None);
     assert_eq!(session.state(), &FileState::Ready);
+    // 保存时才发现文件是坏的：可能还没写完，第一次先等等；仍是坏的才存副本再写。
+    assert_eq!(session.save(&sample(0.6), "s"), SaveOutcome::Held);
+    assert_eq!(fs::read(dir.config("roaming")).unwrap(), broken);
     let SaveOutcome::Saved(Some(copy)) = session.save(&sample(0.6), "s") else {
         panic!("应当先存副本再写");
     };
@@ -292,6 +295,15 @@ fn typo_found_at_startup_is_not_quarantined() {
     let mut started = dir.open();
     assert!(!started.session.is_loaded());
     assert_eq!(started.session.save(&sample(0.6), "s"), SaveOutcome::Held);
+    // 内存里只是默认值，用户要求覆盖也不做，也不能拿它盖掉别处有效的配置。
+    let refused = started.session.overwrite_invalid(&sample(0.6), "s");
+    assert_eq!(refused, SaveOutcome::Held);
+    fs::write(dir.config("custom"), encode(&config)).unwrap();
+    let custom = started.session.rules().classify(&dir.0.join("custom"));
+    let moved = started
+        .session
+        .move_to(&custom, Resolution::Overwrite, &sample(0.6), "s");
+    assert_eq!(moved, Ok(MoveOutcome::Conflict));
     assert_eq!(fs::read_to_string(dir.config("roaming")).unwrap(), broken);
     let fixed = encode(&config).into_bytes();
     assert_eq!(started.session.external(0, fixed), Some(config));
@@ -319,15 +331,18 @@ fn broken_custom_file_is_left_alone() {
     assert_eq!(session.save(&changed, "s"), SaveOutcome::Held);
     assert_eq!(fs::read_to_string(dir.config("custom")).unwrap(), "{ broken");
     // 重启后也只是说明原因，不隔离。
-    // 自选文件夹里的文件可能正被别的电脑编辑，启动时也不能改它的名字。
-    let mut restarted = dir.open().session;
-    assert!(matches!(restarted.state(), FileState::Invalid(_)));
-    assert_eq!(dir.count("custom", "corrupt"), 0);
+    // 用户点了「用当前设置覆盖」。
     assert!(matches!(
-        restarted.overwrite_invalid(&changed, "s"),
+        session.overwrite_invalid(&changed, "s"),
         SaveOutcome::Saved(Some(_))
     ));
     assert_eq!(stored(&dir, "custom"), changed);
+    assert_eq!(dir.count("custom", "corrupt"), 1);
+    // 自选文件夹里的文件可能正被别的电脑编辑，启动时也不能改它的名字。
+    fs::write(dir.config("custom"), "{ broken").unwrap();
+    let restarted = dir.open().session;
+    assert!(matches!(restarted.state(), FileState::Invalid(_)));
+    assert_eq!(dir.count("custom", "corrupt"), 1);
 }
 
 /// U 盘没插：用默认配置运行、不写盘、不在原路径上新建；插上后读入并恢复写盘。
@@ -340,7 +355,8 @@ fn missing_custom_folder_recovers_when_it_returns() {
     session.move_to(&custom, Resolution::Ask, &config, "s").unwrap();
     fs::rename(dir.0.join("custom"), dir.0.join("unplugged")).unwrap();
     // 运行中拔掉：改动先留在内存里。
-    assert_eq!(session.save(&sample(0.6), "s"), SaveOutcome::Held);
+    let held = sample(0.6);
+    assert_eq!(session.save(&held, "s"), SaveOutcome::Held);
     let rules = LocationRules::new(dir.0.join("roaming"), Some(dir.0.join("app")));
     let mut started = ConfigSession::open(rules, "s");
     assert_eq!(started.session.state(), &FileState::Missing);
@@ -349,8 +365,13 @@ fn missing_custom_folder_recovers_when_it_returns() {
     // 重新插上：后台线程送来内容后，配置换回用户的，写盘也恢复。
     fs::rename(dir.0.join("unplugged"), dir.0.join("custom")).unwrap();
     let bytes = fs::read(dir.config("custom")).unwrap();
+    // 一直开着的那个：文件没变，恢复正常，断开期间的改动这时补上。
+    let writes = session.writes().load(Ordering::SeqCst);
+    assert_eq!(session.external(writes, bytes.clone()), None);
+    assert!(session.is_dirty(&held));
+    // 重新启动过的那个：读入文件，换掉默认值。
     assert_eq!(started.session.external(0, bytes), Some(config));
-    assert_eq!(started.session.save(&sample(0.7), "s"), SaveOutcome::Saved(None));
+    assert_eq!(session.save(&held, "s"), SaveOutcome::Saved(None));
 }
 
 /// 自选文件夹不在时恢复默认位置：用默认位置里留下的那份，不拿内存里的默认值盖掉它。

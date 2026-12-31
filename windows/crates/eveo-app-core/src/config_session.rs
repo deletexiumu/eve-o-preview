@@ -281,10 +281,16 @@ impl ConfigSession {
         if !self.is_dirty(config) {
             return SaveOutcome::Unchanged;
         }
+        let was_invalid = matches!(self.state, FileState::Invalid(_));
         match fs::read(self.store.path()) {
             Ok(bytes) if self.known.as_ref() != Some(&bytes) => {
                 if let Some(external) = self.take(bytes) {
                     return SaveOutcome::Adopted(Box::new(external));
+                }
+                // 刚刚才发现读不懂：可能正好赶上编辑器写到一半，先不动它。后台线程等文件稳定后会送来内容，
+                // 调用方那时再保存一次；仍读不懂才当成改坏了处理。
+                if !was_invalid {
+                    return SaveOutcome::Held;
                 }
             }
             // 与记着的相同：之前若是改坏的，现在已经改回来了。
@@ -304,7 +310,7 @@ impl ConfigSession {
         match &self.state {
             FileState::Ready => self.write(config, None),
             // 改坏的文件：自己的文件夹里先存一份副本再写，自选文件夹里等用户改好（别的电脑可能也在用）。
-            FileState::Invalid(_) if self.loaded && self.location.kind != LocationKind::Custom => {
+            FileState::Invalid(_) if self.location.kind != LocationKind::Custom => {
                 self.overwrite_invalid(config, stamp)
             }
             _ => SaveOutcome::Held,
@@ -312,13 +318,21 @@ impl ConfigSession {
     }
 
     /// 用当前配置覆盖读不懂的文件，原文件先复制为 `config.corrupt-<stamp>.json`。
+    /// 没有读到过配置时不做：内存里只是默认值，盖上去等于清空用户的设置。
     pub fn overwrite_invalid(&mut self, config: &AppConfig, stamp: &str) -> SaveOutcome {
-        if !matches!(self.state, FileState::Invalid(_)) {
+        if !self.loaded || !matches!(self.state, FileState::Invalid(_)) {
             return SaveOutcome::Held;
         }
         let copy = self.store.quarantine_path(stamp);
         match fs::copy(self.store.path(), &copy) {
-            Ok(_) => self.write(config, Some(copy)),
+            Ok(_) => {
+                let outcome = self.write(config, Some(copy.clone()));
+                // 没写成时原文件还在原处，副本没有用；不删的话每次重试都会多出一份。
+                if matches!(outcome, SaveOutcome::Failed(_)) {
+                    let _ = fs::remove_file(&copy);
+                }
+                outcome
+            }
             // 存不下副本就不覆盖，用户改到一半的内容还在原处。
             Err(error) => SaveOutcome::Failed(io_error(FileOperation::Quarantine, copy, &error)),
         }
@@ -415,6 +429,8 @@ impl ConfigSession {
         let resolution = match (kind, self.loaded) {
             (LocationKind::Default, true) => Resolution::Overwrite,
             (LocationKind::Default, false) => Resolution::UseExisting,
+            // 同样的道理：不拿默认值覆盖别处有效的设置。界面上这时没有「覆盖」这一项。
+            (_, false) if resolution == Resolution::Overwrite => Resolution::Ask,
             _ => resolution,
         };
         // 不是本应用的文件：无论怎么选都不能用、不能动。默认文件夹是本应用自己的，那里的不用怀疑。

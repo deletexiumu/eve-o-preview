@@ -152,12 +152,18 @@ public struct ConfigSession: Sendable {
     /// 保存。保存前核对一次文件，不覆盖别的程序刚写进去的改动。
     public mutating func save(_ config: AppConfig) -> ConfigSaveOutcome {
         guard isDirty(config) else { return .unchanged }
+        var wasInvalid = false
+        if case .invalid = state { wasInvalid = true }
         if let data = try? Data(contentsOf: store.fileURL) {
             if data == known {
                 // 之前若是改坏的，现在已经改回来了。
                 state = .ready
             } else if let external = take(data) {
                 return .adopted(external)
+            } else if !wasInvalid {
+                // 刚刚才发现读不懂：可能正好赶上编辑器写到一半，先不动它。后台队列等文件稳定后会送来内容，
+                // 调用方那时再保存一次；仍读不懂才当成改坏了处理。
+                return .held
             }
         } else if location.kind == .custom, !Self.isFolder(location.folder) {
             // 自选的文件夹整个不见了（移动硬盘拔了）：等它回来，不在原来的路径上另建一个。
@@ -169,7 +175,7 @@ public struct ConfigSession: Sendable {
         switch state {
         case .ready:
             return write(config, brokenCopy: nil)
-        case .invalid where isLoaded && location.kind != .custom:
+        case .invalid where location.kind != .custom:
             // 改坏的文件：自己的文件夹里先存一份副本再写，自选文件夹里等用户改好（别的电脑可能也在用）。
             return overwriteInvalid(config)
         default:
@@ -178,8 +184,9 @@ public struct ConfigSession: Sendable {
     }
 
     /// 用当前配置覆盖读不懂的文件，原文件先复制为 `config.corrupt-<时间>.json`。
+    /// 没有读到过配置时不做：内存里只是默认值，盖上去等于清空用户的设置。
     public mutating func overwriteInvalid(_ config: AppConfig) -> ConfigSaveOutcome {
-        guard case .invalid = state else { return .held }
+        guard isLoaded, case .invalid = state else { return .held }
         let copy = store.quarantineURL(at: Date())
         do {
             try FileManager.default.copyItem(at: store.fileURL, to: copy)
@@ -187,7 +194,10 @@ public struct ConfigSession: Sendable {
             // 存不下副本就不覆盖，用户改到一半的内容还在原处。
             return .failed(.ioFailure(.quarantine, path: copy.path, reason: error.localizedDescription))
         }
-        return write(config, brokenCopy: copy)
+        let outcome = write(config, brokenCopy: copy)
+        // 没写成时原文件还在原处，副本没有用；不删的话每次重试都会多出一份。
+        if case .failed = outcome { try? ConfigLocationRules.removeIfExists(copy) }
+        return outcome
     }
 
     /// 写盘并记下写了什么。
@@ -280,7 +290,14 @@ public struct ConfigSession: Sendable {
                         _ data: Data) throws(ConfigMoveError) -> Choice {
         // 回默认位置不用问：那里的是迁出时留下的旧副本，覆盖它（先存一份）。
         // 但现在没有读到配置时，内存里只是默认值，那份旧副本反而是用户的设置，拿来用。
-        let decided = kind == .standard ? (isLoaded ? .overwrite : .useExisting) : resolution
+        // 同样的道理，没读到配置时也不覆盖别处有效的设置，界面上这时没有「覆盖」这一项。
+        let decided: ConfigMoveResolution
+        switch (kind, isLoaded) {
+        case (.standard, true): decided = .overwrite
+        case (.standard, false): decided = .useExisting
+        case (_, false) where resolution == .overwrite: decided = .ask
+        default: decided = resolution
+        }
         // 不是本应用的文件：无论怎么选都不能用、不能动。默认文件夹是本应用自己的，那里的不用怀疑。
         guard kind == .standard || ConfigContent.isOurs(data) else { throw .foreign }
         let content = ConfigContent(data)

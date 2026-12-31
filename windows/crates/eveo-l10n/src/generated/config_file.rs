@@ -50,6 +50,8 @@ pub trait ConfigFileStrings: Sync {
     // 提示
     /// 自选文件夹里的配置文件不在（U 盘没插、网络盘没连上）。
     fn missing_notice(&self, path: &str) -> String;
+    /// 运行中自选文件夹断开了：继续用现在的设置，文件恢复后补上保存。上一条用在启动时就没读到文件的情形。
+    fn missing_held_notice(&self, path: &str) -> String;
     /// 配置文件被改坏了，继续用原来的设置。detail 是解析器的英文说明，带行列号。
     fn invalid_notice(&self, detail: &str) -> String;
     /// 配置文件来自更新的版本，没有读入，也不会覆盖。
@@ -126,6 +128,9 @@ impl ConfigFileStrings for ConfigFileStringsEn {
     }
     fn missing_notice(&self, path: &str) -> String {
         format!("Config file not found: {}. Running with defaults; changes will not be saved. The file will be loaded when it appears.", path)
+    }
+    fn missing_held_notice(&self, path: &str) -> String {
+        format!("Config file not found: {}. Your current settings stay in use, and changes will be saved when the file is back.", path)
     }
     fn invalid_notice(&self, detail: &str) -> String {
         format!("The config file has an error and was not loaded ({}). It will be loaded once you fix and save it.", detail)
@@ -211,6 +216,9 @@ impl ConfigFileStrings for ConfigFileStringsZh {
     fn missing_notice(&self, path: &str) -> String {
         format!("找不到配置文件 {}。现在使用默认设置，改动不会保存；文件出现后会自动读入。", path)
     }
+    fn missing_held_notice(&self, path: &str) -> String {
+        format!("找不到配置文件 {}。继续使用现在的设置，文件恢复后会保存这期间的改动。", path)
+    }
     fn invalid_notice(&self, detail: &str) -> String {
         format!("配置文件有错误，没有读入（{}）。改正并保存后会自动读入。", detail)
     }
@@ -294,6 +302,9 @@ impl ConfigFileStrings for ConfigFileStringsRu {
     }
     fn missing_notice(&self, path: &str) -> String {
         format!("Файл конфигурации не найден: {}. Используются настройки по умолчанию; изменения не будут сохранены. Файл загрузится, как только появится.", path)
+    }
+    fn missing_held_notice(&self, path: &str) -> String {
+        format!("Файл конфигурации не найден: {}. Действуют текущие настройки; изменения сохранятся, когда файл снова появится.", path)
     }
     fn invalid_notice(&self, detail: &str) -> String {
         format!("В файле конфигурации ошибка, он не загружен ({}). Исправьте и сохраните файл — он загрузится сам.", detail)
@@ -379,6 +390,9 @@ impl ConfigFileStrings for ConfigFileStringsJa {
     fn missing_notice(&self, path: &str) -> String {
         format!("設定ファイル {} が見つかりません。デフォルト設定で動作しているため、変更は保存されません。ファイルが見つかると自動で読み込みます。", path)
     }
+    fn missing_held_notice(&self, path: &str) -> String {
+        format!("設定ファイル {} が見つかりません。現在の設定のまま動作し、その間の変更はファイルが戻ると保存されます。", path)
+    }
     fn invalid_notice(&self, detail: &str) -> String {
         format!("設定ファイルに誤りがあるため読み込みませんでした（{}）。修正して保存すると自動で読み込みます。", detail)
     }
@@ -462,6 +476,9 @@ impl ConfigFileStrings for ConfigFileStringsKo {
     }
     fn missing_notice(&self, path: &str) -> String {
         format!("설정 파일 {}을(를) 찾을 수 없습니다. 기본 설정으로 실행 중이며 변경 사항은 저장되지 않습니다. 파일이 나타나면 자동으로 불러옵니다.", path)
+    }
+    fn missing_held_notice(&self, path: &str) -> String {
+        format!("설정 파일 {}을(를) 찾을 수 없습니다. 현재 설정을 계속 사용하며, 변경 사항은 파일이 돌아오면 저장됩니다.", path)
     }
     fn invalid_notice(&self, detail: &str) -> String {
         format!("설정 파일에 오류가 있어 불러오지 않았습니다({}). 고쳐서 저장하면 자동으로 불러옵니다.", detail)
@@ -547,6 +564,9 @@ impl ConfigFileStrings for ConfigFileStringsFr {
     fn missing_notice(&self, path: &str) -> String {
         format!("Fichier de configuration introuvable : {}. Réglages par défaut utilisés ; les modifications ne seront pas enregistrées. Le fichier sera chargé dès qu'il réapparaîtra.", path)
     }
+    fn missing_held_notice(&self, path: &str) -> String {
+        format!("Fichier de configuration introuvable : {}. Les réglages actuels restent utilisés ; les modifications seront enregistrées à son retour.", path)
+    }
     fn invalid_notice(&self, detail: &str) -> String {
         format!("Le fichier de configuration contient une erreur et n'a pas été chargé ({}). Il le sera une fois corrigé et enregistré.", detail)
     }
@@ -631,6 +651,9 @@ impl ConfigFileStrings for ConfigFileStringsDe {
     fn missing_notice(&self, path: &str) -> String {
         format!("Konfigurationsdatei nicht gefunden: {}. Es gelten die Standardwerte; Änderungen werden nicht gesichert. Sobald die Datei da ist, wird sie geladen.", path)
     }
+    fn missing_held_notice(&self, path: &str) -> String {
+        format!("Konfigurationsdatei nicht gefunden: {}. Die aktuellen Einstellungen gelten weiter; Änderungen werden gesichert, sobald die Datei wieder da ist.", path)
+    }
     fn invalid_notice(&self, detail: &str) -> String {
         format!("Die Konfigurationsdatei enthält einen Fehler und wurde nicht geladen ({}). Nach dem Korrigieren und Speichern wird sie automatisch geladen.", detail)
     }
@@ -714,6 +737,9 @@ impl ConfigFileStrings for ConfigFileStringsEs {
     }
     fn missing_notice(&self, path: &str) -> String {
         format!("No se encuentra el archivo de configuración: {}. Se usan los valores predeterminados; los cambios no se guardarán. El archivo se cargará cuando aparezca.", path)
+    }
+    fn missing_held_notice(&self, path: &str) -> String {
+        format!("No se encuentra el archivo de configuración: {}. Se mantienen los ajustes actuales; los cambios se guardarán cuando el archivo vuelva.", path)
     }
     fn invalid_notice(&self, detail: &str) -> String {
         format!("El archivo de configuración tiene un error y no se ha cargado ({}). Se cargará cuando lo corrijas y lo guardes.", detail)

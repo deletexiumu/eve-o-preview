@@ -26,6 +26,8 @@ export global ConfigFileModel {
     in property <bool> choosing;
     // 选中的文件夹里已有配置，等用户选；空串表示没有。
     in property <string> conflict-folder;
+    // 可以覆盖那份配置；没有读到过自己的配置时不行，那样盖上去的只是默认值。
+    in property <bool> conflict-overwritable;
     // 上一次操作的结果；空串表示没有。
     in property <string> message;
     // 上一次操作失败了，结果用提醒的颜色。
@@ -114,7 +116,7 @@ component ConflictCard inherits Rectangle {
                 primary: true;
                 clicked => { ConfigFileModel.resolve-conflict(true); }
             }
-            Button {
+            if ConfigFileModel.conflict-overwritable: Button {
                 text: ConfigFileText.overwrite;
                 clicked => { ConfigFileModel.resolve-conflict(false); }
             }

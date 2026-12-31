@@ -27,6 +27,7 @@ overwrite = "用当前设置覆盖"
 
 # 提示。
 missingNotice = "找不到配置文件 {path}。现在使用默认设置，改动不会保存；文件出现后会自动读入。"
+missingHeldNotice = "找不到配置文件 {path}。继续使用现在的设置，文件恢复后会保存这期间的改动。"
 invalidNotice = "配置文件有错误，没有读入（{detail}）。改正并保存后会自动读入。"
 newerNotice = "配置文件的版本是 {found}，本版本只支持到 {supported}。没有读入，也不会覆盖它。"
 saveFailedNotice = "配置没有保存（{message}）。稍后会自动重试。"

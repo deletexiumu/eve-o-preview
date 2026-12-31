@@ -22,6 +22,7 @@ struct ConfigFileStringsRU: ConfigFileStrings {
     var overwrite: String { "Заменить текущими настройками" }
     // MARK: 提示
     func missingNotice(_ path: String) -> String { "Файл конфигурации не найден: \(path). Используются настройки по умолчанию; изменения не будут сохранены. Файл загрузится, как только появится." }
+    func missingHeldNotice(_ path: String) -> String { "Файл конфигурации не найден: \(path). Действуют текущие настройки; изменения сохранятся, когда файл снова появится." }
     func invalidNotice(_ detail: String) -> String { "В файле конфигурации ошибка, он не загружен (\(detail)). Исправьте и сохраните файл — он загрузится сам." }
     func newerNotice(found: Int, supported: Int) -> String { "Файл конфигурации имеет версию \(found), а эта сборка поддерживает версии до \(supported). Он не загружен и не будет перезаписан." }
     func saveFailedNotice(_ message: String) -> String { "Настройки не сохранены (\(message)). Скоро будет повторная попытка." }

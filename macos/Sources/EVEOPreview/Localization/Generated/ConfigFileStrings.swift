@@ -41,6 +41,8 @@ protocol ConfigFileStrings: Sendable {
     // MARK: 提示
     /// 自选文件夹里的配置文件不在（U 盘没插、网络盘没连上）。
     func missingNotice(_ path: String) -> String
+    /// 运行中自选文件夹断开了：继续用现在的设置，文件恢复后补上保存。上一条用在启动时就没读到文件的情形。
+    func missingHeldNotice(_ path: String) -> String
     /// 配置文件被改坏了，继续用原来的设置。detail 是解析器的英文说明，带行列号。
     func invalidNotice(_ detail: String) -> String
     /// 配置文件来自更新的版本，没有读入，也不会覆盖。
