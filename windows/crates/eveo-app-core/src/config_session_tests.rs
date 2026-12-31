@@ -84,6 +84,7 @@ fn first_run_saves_default_once() {
     let Opened {
         mut session, config, ..
     } = dir.open();
+    // 文件还不存在，默认配置也要写一次，用户才能在文件夹里找到它。
     assert!(session.is_dirty(&config));
     assert_eq!(session.save(&config, "s"), SaveOutcome::Saved(None));
     assert_eq!(session.save(&config, "s"), SaveOutcome::Unchanged);
@@ -101,9 +102,11 @@ fn moves_to_app_folder_and_survives_restart() {
     assert_eq!(outcome, MoveOutcome::Moved);
     let changed = sample(0.7);
     assert_eq!(session.save(&changed, "s"), SaveOutcome::Saved(None));
+    // 像重新启动那样从头打开：位置从标记文件里认出来。
     let restarted = dir.open();
     assert_eq!(restarted.session.location(), &target);
     assert_eq!(restarted.config, changed);
+    // 默认位置里还是迁移那一刻的内容，回滚到旧版本时可以用。
     assert_eq!(stored(&dir, "roaming"), config);
 }
 
@@ -115,6 +118,7 @@ fn portable_folder_works_on_another_computer() {
     let mut session = opened(&dir, &config);
     let target = session.rules().app_location().unwrap();
     session.move_to(&target, Resolution::Ask, &config, "s").unwrap();
+    // 另一台电脑：默认文件夹是空的，只有 exe 旁边的文件跟了过去。
     let other = LocationRules::new(dir.folder("other-pc"), Some(dir.0.join("app")));
     assert_eq!(ConfigSession::open(other, "s").config, config);
 }
@@ -129,7 +133,9 @@ fn custom_folder_and_back_to_default() {
     session.move_to(&custom, Resolution::Ask, &config, "s").unwrap();
     assert_eq!(dir.open().session.location(), &custom);
     // 再选同一个文件夹（写法不同）什么也不做，不会把正在用的配置当成「已有的」。
-    let same = session.rules().classify(&dir.0.join("custom").join("..").join("custom"));
+    let same = session
+        .rules()
+        .classify(&dir.0.join("custom").join("..").join("custom"));
     let again = session.move_to(&same, Resolution::Ask, &config, "s");
     assert_eq!(again, Ok(MoveOutcome::AlreadyThere));
     let changed = sample(0.6);
@@ -137,6 +143,7 @@ fn custom_folder_and_back_to_default() {
     let outcome = session.move_to(&default, Resolution::Ask, &changed, "s").unwrap();
     assert_eq!(outcome, MoveOutcome::Moved);
     assert_eq!(dir.open().config, changed);
+    // 被盖掉的旧副本另存了一份。
     assert_eq!(dir.count("roaming", "replaced"), 1);
     // 自选文件夹里的那份原样留着：别的电脑可能还在用。
     assert_eq!(stored(&dir, "custom"), config);
@@ -153,6 +160,7 @@ fn existing_config_needs_a_choice() {
     let ask = session.move_to(&custom, Resolution::Ask, &mine, "s").unwrap();
     assert_eq!(ask, MoveOutcome::Conflict);
     assert_eq!(session.location().kind, LocationKind::Default);
+    // 使用那份：内存里换成对方的配置，且不需要再写盘。
     let used = session.move_to(&custom, Resolution::UseExisting, &mine, "s");
     assert_eq!(used, Ok(MoveOutcome::Switched(Box::new(theirs.clone()))));
     assert!(!session.is_dirty(&theirs));
@@ -165,6 +173,7 @@ fn existing_config_needs_a_choice() {
     let mut again = dir.open().session;
     drop(session);
     let moved = again.move_to(&custom, Resolution::Overwrite, &mine, "s").unwrap();
+    // 覆盖：那里换成当前的配置，对方原来的另存一份。
     assert_eq!(moved, MoveOutcome::Moved);
     assert_eq!(stored(&dir, "custom"), mine);
     assert_eq!(dir.count("custom", "replaced"), 1);
@@ -180,6 +189,7 @@ fn foreign_or_newer_target_is_refused() {
     let newer = r#"{"schemaVersion": 99, "profiles": []}"#;
     for (text, is_foreign) in [("{\"theme\": 1}", true), ("not json", true), (newer, false)] {
         fs::write(dir.config("app"), text).unwrap();
+        // 三种选择都要拒绝：界面不该问，问了也不能照做。
         for resolution in [Resolution::Ask, Resolution::UseExisting, Resolution::Overwrite] {
             let error = session.move_to(&target, resolution, &config, "s").unwrap_err();
             assert_eq!(error == MoveError::Foreign, is_foreign, "{text}");
@@ -195,6 +205,7 @@ fn failed_move_is_undone() {
     let dir = TempDir::new("undo");
     let config = sample(0.5);
     let mut session = opened(&dir, &config);
+    // 同名的文件夹让写标记这一步失败；这时目标的 config.json 已经写好了。
     dir.folder(&format!("app/{MARKER_FILE_NAME}"));
     let target = session.rules().app_location().unwrap();
     let error = session
@@ -228,6 +239,7 @@ fn stale_content_is_dropped() {
     let dir = TempDir::new("stale");
     let old = sample(0.5);
     let mut session = opened(&dir, &old);
+    // 后台线程在这之前读到了旧内容，还没交过来。
     let writes = session.writes().load(Ordering::SeqCst);
     let new = sample(0.6);
     assert_eq!(session.save(&new, "s"), SaveOutcome::Saved(None));
@@ -240,6 +252,7 @@ fn stale_content_is_dropped() {
 fn save_yields_to_external_edit() {
     let dir = TempDir::new("yield");
     let mut session = opened(&dir, &sample(0.5));
+    // 后台线程一秒才看一次，保存可能抢在它前面。
     let external = sample(0.9);
     fs::write(dir.config("roaming"), encode(&external)).unwrap();
     let outcome = session.save(&sample(0.6), "s");
@@ -258,6 +271,7 @@ fn broken_edit_is_reported_and_kept_aside() {
     fs::write(dir.config("roaming"), &broken).unwrap();
     assert_eq!(session.external(writes, broken.clone()), None);
     assert!(matches!(session.state(), FileState::Invalid(detail) if detail.contains("line")));
+    // 改回原样：内容与记着的相同，不算改动，但状态要恢复。
     assert_eq!(session.external(writes, encode(&config).into_bytes()), None);
     assert_eq!(session.state(), &FileState::Ready);
     let SaveOutcome::Saved(Some(copy)) = session.save(&sample(0.6), "s") else {
@@ -305,6 +319,7 @@ fn broken_custom_file_is_left_alone() {
     assert_eq!(session.save(&changed, "s"), SaveOutcome::Held);
     assert_eq!(fs::read_to_string(dir.config("custom")).unwrap(), "{ broken");
     // 重启后也只是说明原因，不隔离。
+    // 自选文件夹里的文件可能正被别的电脑编辑，启动时也不能改它的名字。
     let mut restarted = dir.open().session;
     assert!(matches!(restarted.state(), FileState::Invalid(_)));
     assert_eq!(dir.count("custom", "corrupt"), 0);
@@ -331,6 +346,7 @@ fn missing_custom_folder_recovers_when_it_returns() {
     assert_eq!(started.session.state(), &FileState::Missing);
     assert_eq!(started.session.save(&sample(0.7), "s"), SaveOutcome::Held);
     assert!(!dir.0.join("custom").exists());
+    // 重新插上：后台线程送来内容后，配置换回用户的，写盘也恢复。
     fs::rename(dir.0.join("unplugged"), dir.0.join("custom")).unwrap();
     let bytes = fs::read(dir.config("custom")).unwrap();
     assert_eq!(started.session.external(0, bytes), Some(config));
@@ -345,6 +361,7 @@ fn restoring_default_without_loaded_config_uses_old_copy() {
     let mut session = opened(&dir, &config);
     let custom = session.rules().classify(&dir.0.join("custom"));
     session.move_to(&custom, Resolution::Ask, &config, "s").unwrap();
+    // U 盘丢了，再也回不来：只能靠恢复默认位置脱困。
     fs::remove_dir_all(dir.0.join("custom")).unwrap();
     let rules = LocationRules::new(dir.0.join("roaming"), Some(dir.0.join("app")));
     let mut started = ConfigSession::open(rules, "s");

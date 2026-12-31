@@ -62,6 +62,7 @@ export component ConfigFileNotice inherits VerticalLayout {
             border-radius: 6px;
             border-width: 1px;
             border-color: Theme.caution;
+            // 说明在左，按钮在右；没有按钮时说明占满整行。
             HorizontalLayout {
                 padding: 14px;
                 padding-left: 18px;
@@ -108,6 +109,7 @@ component ConflictCard inherits Rectangle {
             spacing: 8px;
             // 使用已有的不会丢东西，放在前面作主按钮。
             Button {
+                // 两个选择都会先存副本或不动原文件，不需要再确认一次。
                 text: ConfigFileText.use-existing;
                 primary: true;
                 clicked => { ConfigFileModel.resolve-conflict(true); }
@@ -129,6 +131,7 @@ export component ConfigFileSection inherits VerticalLayout {
     SectionHeader { text: SettingsText.config-file; }
     // 现在的位置。
     SettingRow {
+        // 文件名就是标题，不翻译；说明是完整的路径。
         title: "config.json";
         description: ConfigFileModel.path;
         Button {
@@ -168,6 +171,7 @@ export component ConfigFileSection inherits VerticalLayout {
         description: ConfigFileText.choose-folder-help;
         Button {
             text: ConfigFileText.choose-button;
+            // 选择窗口开着时不能再开一个。
             enabled: !ConfigFileModel.choosing;
             clicked => { ConfigFileModel.choose-folder(); }
         }

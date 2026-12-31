@@ -35,6 +35,8 @@ Erfordert 64‑Bit‑Windows 10 22H2 oder Windows 11.
 
 Die Einstellungen liegen in `%APPDATA%\EVE-O Preview\config.json`, die Protokolle in `%LOCALAPPDATA%\EVE-O Preview\logs\`. Einstellungen des ursprünglichen EVE-O Preview werden nicht übernommen. Zum Deinstallieren beenden Sie die App über das Menü im Infobereich, schalten „Beim Anmelden bei Windows starten“ aus, falls aktiviert, und löschen dann den App-Ordner und die beiden Ordner oben. Das Bauen aus dem Quellcode beschreibt [windows/README.md](windows/README.md).
 
+`config.json` lässt sich direkt bearbeiten: „Profile“ > „Bearbeiten“ öffnet die Datei im Editor, gespeicherte Änderungen gelten sofort. „In den App-Ordner verschieben“ auf derselben Seite legt sie neben die exe, sodass Sie den ganzen Ordner auf einen anderen Computer kopieren können. Auch ein anderer Ordner ist möglich, etwa ein synchronisierter. Protokolle, Caches und API-Schlüssel ziehen nicht mit um.
+
 Der Rest dieses Dokuments beschreibt die macOS-App.
 
 ## Funktionen
@@ -284,6 +286,8 @@ Die Konfiguration wird in `~/Library/Application Support/EVE-O Preview/config.js
 - Änderungen werden 0,5 Sekunden nach dem Vornehmen automatisch gesichert und beim Beenden noch einmal.
 - Ist die Datei beschädigt, wird sie in `config.corrupt-<date-time>.json` umbenannt, und die App verwendet die Standardkonfiguration.
 - Stammt die Datei von einer neueren Version, läuft die App mit der Standardkonfiguration, schreibt während dieser Sitzung nichts auf die Festplatte und überschreibt die Datei nicht.
+- „Profile“ > „Bearbeiten“ öffnet die Datei in einem Texteditor. Gespeicherte Änderungen gelten sofort. Enthält sie einen Fehler, behält die App die bisherigen Einstellungen und zeigt, wo der Fehler steckt.
+- „In einen anderen Ordner verschieben“ auf derselben Seite verschiebt die Datei, etwa in einen synchronisierten Ordner, den mehrere Macs nutzen. Die alte Datei bleibt an ihrem Ort.
 
 Die Seite „Profile“ hat eine Schaltfläche „Im Finder zeigen“.
 

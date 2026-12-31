@@ -124,6 +124,7 @@ pub fn show(ui: &SettingsWindow, view: &ConfigFileView) {
         AppFolder::Hidden | AppFolder::Available | AppFolder::InUse => "",
     };
     model.set_app_folder_problem(problem.into());
+    // 已在默认位置时没有「恢复默认位置」这一行。
     model.set_in_default_folder(!view.away_from_default);
     model.set_choosing(view.choosing);
     model.set_conflict_folder(view.conflict.as_deref().unwrap_or_default().into());
@@ -131,6 +132,7 @@ pub fn show(ui: &SettingsWindow, view: &ConfigFileView) {
     // 只有改坏的文件能覆盖：不在的、版本太新的与读写失败的，覆盖不是办法。
     model.set_notice_overwritable(matches!(view.notice, Some(Notice::Invalid(_))));
     model.set_message(view.outcome.as_ref().map(outcome_text).unwrap_or_default().into());
+    // 失败用提醒的颜色，成功用普通的说明文字颜色。
     model.set_message_failed(matches!(view.outcome, Some(Outcome::MoveFailed(_))));
 }
 

@@ -88,6 +88,7 @@ impl ConfigFile {
         let app_folder = std::env::current_exe()
             .ok()
             .and_then(|exe| exe.parent().map(Path::to_owned));
+        // 取不到 exe 的位置时（极少见）只是没有「应用所在文件夹」这一项，其余照常。
         let rules = LocationRules::new(paths.roaming.clone(), app_folder);
         let Opened {
             session,
@@ -101,7 +102,9 @@ impl ConfigFile {
         ));
         log_state(session.state());
         warnings.iter().for_each(logging::config_warning);
+        // 文件不存在时读入会给出这条警告；协调器据它决定要不要打开设置窗口。
         let first_run = warnings.contains(&ConfigWarning::CreatedDefault);
+        // 其余警告（迁移旧版本、改正越界的值）只写日志，不打扰用户。
         let quarantined = warnings.into_iter().find_map(|warning| match warning {
             ConfigWarning::CorruptFileQuarantined(path) => Some(path),
             _ => None,
@@ -149,6 +152,7 @@ impl ConfigFile {
         if rules.app_location().is_none() {
             return AppFolder::Hidden;
         }
+        // 已经在那里时不用再试能不能写。
         if self.session.location().kind == LocationKind::AppFolder {
             return AppFolder::InUse;
         }
@@ -171,6 +175,7 @@ impl ConfigFile {
             }
             FileState::Invalid(detail) => return Some(Notice::Invalid(detail.clone())),
             FileState::Newer { found, supported } => {
+                // 界面要区分「一直没读到」与「运行中被换成了更新版本的文件」，两句话不同。
                 return Some(Notice::Newer {
                     found: *found,
                     supported: *supported,
@@ -231,6 +236,7 @@ impl App {
             }
             ConfigFileInput::Reveal => shell::reveal(self.config_file.session.path()),
             ConfigFileInput::MoveToAppFolder => {
+                // 按钮置灰时点不到这里；仍取一次位置，取不到就什么也不做。
                 if let Some(target) = self.config_file.session.rules().app_location() {
                     self.move_config(target, Resolution::Ask, runtime);
                 }
@@ -245,6 +251,7 @@ impl App {
                     self.move_config(target, resolution, runtime);
                 }
             }
+            // 两边的文件都没有动过，忘掉目标就行。
             ConfigFileInput::CancelConflict => self.config_file.conflict = None,
             ConfigFileInput::OverwriteBroken => {
                 let config = self.coordinator.config().clone();
@@ -261,6 +268,7 @@ impl App {
     /// 定时器里调用：外部改动、选好的文件夹、到点的写盘。
     pub(super) fn config_file_tick(&mut self, runtime: &Rc<Runtime>) {
         if let Some(change) = self.config_file.watcher.as_ref().and_then(ConfigWatcher::latest) {
+            // 状态变了才记日志：同一个错误的文件每次保存都会再送一次内容。
             let before = self.config_file.session.state().clone();
             let adopted = self.config_file.session.external(change.writes, change.bytes);
             if *self.config_file.session.state() != before {
@@ -272,6 +280,7 @@ impl App {
             self.refresh_config_file();
         }
         if let Some(chosen) = self.config_file.dialog.as_ref().and_then(FolderDialog::poll) {
+            // 先清掉再迁移：迁移失败时按钮要能再按。
             self.config_file.dialog = None;
             if let Some(folder) = chosen {
                 let target = self.config_file.session.rules().classify(&folder);
@@ -345,6 +354,7 @@ impl App {
         if self.config_file.dialog.is_some() {
             return;
         }
+        // 挂在设置窗口上：选择期间设置窗口不能点，也不会盖住选择窗口。
         let owner = self.settings.as_ref().and_then(|w| window_hwnd(w.window()));
         let title = eveo_l10n::config_file(self.language).choose_folder();
         match FolderDialog::open(owner, title) {
@@ -365,6 +375,7 @@ impl App {
             self.coordinator.config(),
             &local_timestamp(),
         );
+        // 提示里用完整路径，用户可能选过好几个文件夹。
         let path = target.config_file().display().to_string();
         match moved {
             Ok(MoveOutcome::AlreadyThere) => {}
@@ -403,6 +414,7 @@ impl App {
         file.save_at = None;
         file.save_error = None;
         file.quarantined = None;
+        // 旧线程随旧的 watcher 一起停下，它还没取走的内容也跟着丢掉。
         file.watcher = watch(&file.session);
     }
 

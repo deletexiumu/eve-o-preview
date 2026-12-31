@@ -35,6 +35,8 @@ Nécessite Windows 10 22H2 ou Windows 11 en 64 bits.
 
 Les réglages sont enregistrés dans `%APPDATA%\EVE-O Preview\config.json` et les journaux dans `%LOCALAPPDATA%\EVE-O Preview\logs\`. Les réglages de l'EVE-O Preview original ne sont pas importés. Pour désinstaller, quittez l'application depuis le menu de la zone de notification, désactivez « Démarrer à l'ouverture de session Windows » si vous l'aviez activé, puis supprimez le dossier de l'application et les deux dossiers ci-dessus. Pour compiler depuis les sources, voir [windows/README.md](windows/README.md).
 
+Vous pouvez modifier `config.json` à la main : « Profils » > « Modifier » l'ouvre dans le Bloc-notes, et les changements enregistrés s'appliquent aussitôt. « Déplacer dans le dossier de l'application », sur la même page, le place à côté de l'exe : vous pouvez alors copier tout le dossier sur un autre ordinateur. Vous pouvez aussi choisir un autre dossier, par exemple un dossier synchronisé. Les journaux, les caches et les clés API ne sont pas déplacés.
+
 La suite de ce document décrit l'application macOS.
 
 ## Fonctionnalités
@@ -284,6 +286,8 @@ La configuration est enregistrée dans `~/Library/Application Support/EVE-O Prev
 - Les modifications sont enregistrées automatiquement 0,5 seconde après avoir été faites, puis une dernière fois en quittant.
 - Si le fichier est corrompu, il est renommé en `config.corrupt-<date-time>.json` et l'app utilise la configuration par défaut.
 - Si le fichier provient d'une version plus récente, l'app fonctionne avec la configuration par défaut, n'écrit rien sur le disque pendant cette session et n'écrase pas le fichier.
+- « Profils » > « Modifier » ouvre le fichier dans un éditeur de texte. Les changements enregistrés s'appliquent aussitôt. En cas d'erreur, l'app garde les réglages actuels et indique où elle se trouve.
+- « Déplacer dans un autre dossier », sur la même page, déplace le fichier, par exemple dans un dossier synchronisé partagé par plusieurs Mac. L'ancien fichier reste à sa place.
 
 La page « Profils » comporte un bouton « Afficher dans le Finder ».
 
