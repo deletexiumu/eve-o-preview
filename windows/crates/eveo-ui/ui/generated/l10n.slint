@@ -533,6 +533,62 @@ export global CombatText {
     in property <string> stats-label-repair-out: "OUT";
 }
 
+// 配置文件的编辑、位置与问题提示。
+export global ConfigFileText {
+    // 用文本编辑器打开配置文件的按钮。
+    in property <string> edit: "Edit";
+    // 编辑按钮旁的说明：保存后自动生效。
+    in property <string> edit-help: "Opens in a text editor. Changes apply when you save; no restart needed.";
+    // 一行的标题：把配置文件放到 exe 所在的文件夹（便携使用）。
+    in property <string> move-to-app-folder: "Move to the app's folder";
+    // 上一行的说明：整个文件夹可以拷到别的电脑；API Key 不会跟着走。
+    in property <string> move-to-app-folder-help: "Keeps the config next to the exe, so you can copy the whole folder to another PC. API keys are not included.";
+    // 迁移的按钮，宜短。
+    in property <string> move-button: "Move";
+    // 配置已经在 exe 所在的文件夹时，代替说明显示。
+    in property <string> in-app-folder: "The config is already in the app's folder.";
+    // exe 所在的文件夹不能写入时的说明，按钮置灰。
+    in property <string> app-folder-not-writable: "The app's folder is read-only. Move the app to another folder first.";
+    // 应用直接从压缩包里运行时的说明，按钮置灰。
+    in property <string> app-folder-temporary: "The app is running from a temporary folder. Extract the zip to a permanent folder first.";
+    // 一行的标题：把配置文件放到用户选的文件夹。
+    in property <string> choose-folder: "Move to another folder";
+    // 上一行的说明：例如放进同步盘，几台电脑共用。
+    in property <string> choose-folder-help: "For example a synced folder, to share one config between computers.";
+    // 选择文件夹的按钮，也是选择窗口的标题。
+    in property <string> choose-button: "Choose Folder…";
+    // 一行的标题：把配置文件移回默认文件夹。只在不在默认位置时显示。
+    in property <string> restore-default: "Back to the default location";
+    // 上一行的说明。
+    in property <string> restore-default-help: "Moves the current config back to the default folder.";
+    // 移回默认文件夹的按钮，宜短。
+    in property <string> restore-button: "Restore";
+    // 选中的文件夹里已经有配置文件，要用户选一个。
+    pure callback conflict(folder: string) -> string;
+    // 使用那个文件夹里已有的配置。
+    in property <string> use-existing: "Use That Config";
+    // 用现在的设置覆盖文件。选中的文件夹里已有配置、或文件被改坏时用。
+    in property <string> overwrite: "Overwrite with Current Settings";
+    // 自选文件夹里的配置文件不在（U 盘没插、网络盘没连上）。
+    pure callback missing-notice(path: string) -> string;
+    // 配置文件被改坏了，继续用原来的设置。detail 是解析器的英文说明，带行列号。
+    pure callback invalid-notice(detail: string) -> string;
+    // 配置文件来自更新的版本，没有读入，也不会覆盖。
+    pure callback newer-notice(found: int, supported: int) -> string;
+    // 写配置文件失败，稍后自动重试。message 是具体的说明。
+    pure callback save-failed-notice(message: string) -> string;
+    // 迁移成功。原来的文件还留着。
+    pure callback moved(path: string) -> string;
+    // 已换成选中的文件夹里原有的配置。
+    pure callback switched(path: string) -> string;
+    // 覆盖改坏的文件之前，把它另存了一份。
+    pure callback broken-copy-kept(path: string) -> string;
+    // 迁移失败，仍用原来的位置。message 是原因。
+    pure callback move-failed(message: string) -> string;
+    // 迁移失败的原因：目标文件夹里的 config.json 是别的软件的。放进 `moveFailed`。
+    in property <string> foreign-file: "the config.json in this folder does not belong to this app";
+}
+
 // 诊断域的文字。
 export global DiagnosticsText {
     // 工具项「报告问题…」。

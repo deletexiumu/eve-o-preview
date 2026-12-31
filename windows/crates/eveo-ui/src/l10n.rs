@@ -5,7 +5,7 @@
 use eveo_core::model::AppLanguage;
 use slint::ComponentHandle;
 
-use crate::{ProblemReportWindow, SettingsWindow, UpdateWindow, SettingsText, CombatText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, OverviewText, TranslationText, UpdateText};
+use crate::{ProblemReportWindow, SettingsWindow, UpdateWindow, SettingsText, CombatText, ConfigFileText, DiagnosticsText, HotkeyText, IntelText, LoadText, OverlayText, OverviewText, TranslationText, UpdateText};
 
 /// 填一个窗口的全部全局。
 macro_rules! fill {
@@ -280,6 +280,34 @@ macro_rules! fill {
     text.set_stats_label_outgoing(combat.stats_label_outgoing().into());
     text.set_stats_label_repair_in(combat.stats_label_repair_in().into());
     text.set_stats_label_repair_out(combat.stats_label_repair_out().into());
+    let config_file = eveo_l10n::config_file(language);
+    let text = ui.global::<ConfigFileText>();
+    text.set_edit(config_file.edit().into());
+    text.set_edit_help(config_file.edit_help().into());
+    text.set_move_to_app_folder(config_file.move_to_app_folder().into());
+    text.set_move_to_app_folder_help(config_file.move_to_app_folder_help().into());
+    text.set_move_button(config_file.move_button().into());
+    text.set_in_app_folder(config_file.in_app_folder().into());
+    text.set_app_folder_not_writable(config_file.app_folder_not_writable().into());
+    text.set_app_folder_temporary(config_file.app_folder_temporary().into());
+    text.set_choose_folder(config_file.choose_folder().into());
+    text.set_choose_folder_help(config_file.choose_folder_help().into());
+    text.set_choose_button(config_file.choose_button().into());
+    text.set_restore_default(config_file.restore_default().into());
+    text.set_restore_default_help(config_file.restore_default_help().into());
+    text.set_restore_button(config_file.restore_button().into());
+    text.on_conflict(move |folder| config_file.conflict(&folder).into());
+    text.set_use_existing(config_file.use_existing().into());
+    text.set_overwrite(config_file.overwrite().into());
+    text.on_missing_notice(move |path| config_file.missing_notice(&path).into());
+    text.on_invalid_notice(move |detail| config_file.invalid_notice(&detail).into());
+    text.on_newer_notice(move |found, supported| config_file.newer_notice(i64::from(found), i64::from(supported)).into());
+    text.on_save_failed_notice(move |message| config_file.save_failed_notice(&message).into());
+    text.on_moved(move |path| config_file.moved(&path).into());
+    text.on_switched(move |path| config_file.switched(&path).into());
+    text.on_broken_copy_kept(move |path| config_file.broken_copy_kept(&path).into());
+    text.on_move_failed(move |message| config_file.move_failed(&message).into());
+    text.set_foreign_file(config_file.foreign_file().into());
     let diagnostics = eveo_l10n::diagnostics(language);
     let text = ui.global::<DiagnosticsText>();
     text.set_menu_report_problem(diagnostics.menu_report_problem().into());

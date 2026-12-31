@@ -1,0 +1,39 @@
+# config_file 域的文字（fr）。键的用途见 ../keys/config_file.toml。
+
+[ConfigFileStrings]
+
+# 编辑。
+edit = "Modifier"
+editHelp = "Ouvre le fichier dans un éditeur de texte. Les changements s'appliquent à l'enregistrement, sans redémarrage."
+
+# 位置。
+moveToAppFolder = "Déplacer dans le dossier de l'application"
+moveToAppFolderHelp = "Place la configuration à côté de l'exe : tout le dossier peut être copié sur un autre PC. Les clés API ne sont pas incluses."
+moveButton = "Déplacer"
+inAppFolder = "La configuration est déjà dans le dossier de l'application."
+appFolderNotWritable = "Le dossier de l'application est en lecture seule. Déplacez d'abord l'application dans un autre dossier."
+appFolderTemporary = "L'application est lancée depuis un dossier temporaire. Extrayez d'abord le zip dans un dossier permanent."
+chooseFolder = "Déplacer dans un autre dossier"
+chooseFolderHelp = "Par exemple un dossier synchronisé, pour partager une configuration entre plusieurs ordinateurs."
+chooseButton = "Choisir un dossier…"
+restoreDefault = "Revenir à l'emplacement par défaut"
+restoreDefaultHelp = "Remet la configuration actuelle dans le dossier par défaut."
+restoreButton = "Rétablir"
+
+# 已有配置。
+conflict = "{folder} contient déjà une configuration."
+useExisting = "Utiliser celle-ci"
+overwrite = "Remplacer par les réglages actuels"
+
+# 提示。
+missingNotice = "Fichier de configuration introuvable : {path}. Réglages par défaut utilisés ; les modifications ne seront pas enregistrées. Le fichier sera chargé dès qu'il réapparaîtra."
+invalidNotice = "Le fichier de configuration contient une erreur et n'a pas été chargé ({detail}). Il le sera une fois corrigé et enregistré."
+newerNotice = "Le fichier de configuration est au format {found} ; cette version gère jusqu'au format {supported}. Il n'a pas été chargé et ne sera pas remplacé."
+saveFailedNotice = "La configuration n'a pas été enregistrée ({message}). Nouvel essai dans un instant."
+
+# 结果。
+moved = "La configuration est maintenant dans {path}. L'ancien fichier est resté en place."
+switched = "La configuration utilisée est maintenant {path}."
+brokenCopyKept = "Le fichier contenant l'erreur a été conservé sous {path}."
+moveFailed = "Non déplacé : {message}"
+foreignFile = "le fichier config.json de ce dossier n'appartient pas à cette application"

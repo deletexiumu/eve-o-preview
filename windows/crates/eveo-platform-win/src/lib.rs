@@ -21,6 +21,7 @@ pub mod discovery;
 mod driver_dll;
 pub mod esi;
 pub mod events;
+pub mod folder_dialog;
 pub mod hotkey;
 pub mod http;
 pub mod ime_follow;

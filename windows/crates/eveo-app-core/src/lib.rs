@@ -3,6 +3,8 @@
 // Windows 版的应用层逻辑（架构文档 3.1 节、3.3 节）：
 // - coordinator：协调器。对应 macOS 的 AppCoordinator，事件进、效果出，自己不碰任何系统接口。
 // - config_store：config.json 的读写，对应 macOS 的 JSONFileConfigStore。
+// - config_location：config.json 放在哪里（默认、exe 旁边、自选文件夹）；config_session：读写、认出外部改动与迁移；
+//   config_watch：后台看文件有没有被别的程序改过。设计见 docs/design-config-location.md。
 // - session：会话标记 session.json 与上一次崩溃的证据（WER 报告目录、日志里的 fault 行）。
 // - report：问题报告的收集（读日志与 WER 报告、脱敏）与压缩包的写出。
 // - log：全局的日志入口与写日志文件（带轮转、限速，panic 时记一条 fault）。
@@ -22,7 +24,10 @@
 mod atomic_file;
 pub mod chat;
 pub mod chat_log;
+pub mod config_location;
+pub mod config_session;
 pub mod config_store;
+pub mod config_watch;
 pub mod coordinator;
 pub mod event;
 pub mod flash;

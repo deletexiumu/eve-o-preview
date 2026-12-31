@@ -1,0 +1,39 @@
+# config_file 域的文字（zh）。键的用途见 ../keys/config_file.toml。
+
+[ConfigFileStrings]
+
+# 编辑。
+edit = "编辑"
+editHelp = "用文本编辑器打开。保存后自动生效，不用重启。"
+
+# 位置。
+moveToAppFolder = "迁移到应用所在文件夹"
+moveToAppFolderHelp = "把配置放到 exe 旁边，整个文件夹拷到别的电脑就能直接用。API Key 不会一起带走。"
+moveButton = "一键迁移"
+inAppFolder = "配置已在应用所在文件夹里。"
+appFolderNotWritable = "应用所在的文件夹不能写入。把应用移到别的文件夹后再试。"
+appFolderTemporary = "应用正从临时文件夹运行。先把压缩包解压到固定的文件夹。"
+chooseFolder = "放到其他文件夹"
+chooseFolderHelp = "例如放进同步盘，几台电脑共用一份配置。"
+chooseButton = "选择文件夹…"
+restoreDefault = "恢复默认位置"
+restoreDefaultHelp = "把当前的配置移回默认文件夹。"
+restoreButton = "恢复"
+
+# 已有配置。
+conflict = "{folder} 里已经有一份配置。"
+useExisting = "使用那份配置"
+overwrite = "用当前设置覆盖"
+
+# 提示。
+missingNotice = "找不到配置文件 {path}。现在使用默认设置，改动不会保存；文件出现后会自动读入。"
+invalidNotice = "配置文件有错误，没有读入（{detail}）。改正并保存后会自动读入。"
+newerNotice = "配置文件的版本是 {found}，本版本只支持到 {supported}。没有读入，也不会覆盖它。"
+saveFailedNotice = "配置没有保存（{message}）。稍后会自动重试。"
+
+# 结果。
+moved = "配置已迁移到 {path}。原来的文件仍留在原处。"
+switched = "已改用 {path} 里的配置。"
+brokenCopyKept = "有错误的文件已另存为 {path}。"
+moveFailed = "没有迁移：{message}"
+foreignFile = "这个文件夹里的 config.json 不是本应用的配置"

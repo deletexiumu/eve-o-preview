@@ -1,0 +1,39 @@
+# config_file 域的文字（de）。键的用途见 ../keys/config_file.toml。
+
+[ConfigFileStrings]
+
+# 编辑。
+edit = "Bearbeiten"
+editHelp = "Öffnet die Datei im Texteditor. Änderungen gelten nach dem Speichern, ohne Neustart."
+
+# 位置。
+moveToAppFolder = "In den App-Ordner verschieben"
+moveToAppFolderHelp = "Legt die Konfiguration neben die exe; der ganze Ordner lässt sich auf einen anderen PC kopieren. API-Schlüssel sind nicht enthalten."
+moveButton = "Verschieben"
+inAppFolder = "Die Konfiguration liegt bereits im App-Ordner."
+appFolderNotWritable = "Der App-Ordner ist schreibgeschützt. Die App zuerst in einen anderen Ordner verschieben."
+appFolderTemporary = "Die App läuft aus einem temporären Ordner. Die Zip-Datei zuerst in einen festen Ordner entpacken."
+chooseFolder = "In einen anderen Ordner verschieben"
+chooseFolderHelp = "Zum Beispiel in einen synchronisierten Ordner, um eine Konfiguration auf mehreren Computern zu nutzen."
+chooseButton = "Ordner auswählen …"
+restoreDefault = "Zurück zum Standardordner"
+restoreDefaultHelp = "Verschiebt die aktuelle Konfiguration zurück in den Standardordner."
+restoreButton = "Zurücksetzen"
+
+# 已有配置。
+conflict = "{folder} enthält bereits eine Konfiguration."
+useExisting = "Diese verwenden"
+overwrite = "Mit aktuellen Einstellungen überschreiben"
+
+# 提示。
+missingNotice = "Konfigurationsdatei nicht gefunden: {path}. Es gelten die Standardwerte; Änderungen werden nicht gesichert. Sobald die Datei da ist, wird sie geladen."
+invalidNotice = "Die Konfigurationsdatei enthält einen Fehler und wurde nicht geladen ({detail}). Nach dem Korrigieren und Speichern wird sie automatisch geladen."
+newerNotice = "Die Konfigurationsdatei hat Version {found}; dieser Build unterstützt höchstens Version {supported}. Sie wurde nicht geladen und wird nicht überschrieben."
+saveFailedNotice = "Die Konfiguration wurde nicht gesichert ({message}). Es wird gleich erneut versucht."
+
+# 结果。
+moved = "Die Konfiguration liegt jetzt unter {path}. Die alte Datei ist noch vorhanden."
+switched = "Es wird jetzt die Konfiguration unter {path} verwendet."
+brokenCopyKept = "Die fehlerhafte Datei wurde als {path} aufbewahrt."
+moveFailed = "Nicht verschoben: {message}"
+foreignFile = "die config.json in diesem Ordner gehört nicht zu dieser App"

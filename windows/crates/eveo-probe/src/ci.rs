@@ -41,6 +41,7 @@ use crate::option;
 
 mod app;
 mod combat_stats;
+mod config_file;
 mod event_loop;
 mod ime_follow;
 mod load_page;

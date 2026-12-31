@@ -533,6 +533,7 @@ mod tests {
         crate::switching::tests::check_page(&ui);
         crate::switching::tests::check_scope_radio_click(&ui);
         crate::profiles::tests::check_page(&ui);
+        crate::config_file::tests::check_page(&ui);
         crate::general::tests::check_page(&ui);
         crate::load::tests::check_page(&ui);
         crate::overview::tests::check_page(&ui);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// 「配置方案」页，对应 macOS 的 ProfilesPage：方案列表、切换、新建、复制、改名、删除，以及配置文件的位置。
+// 「配置方案」页，对应 macOS 的 ProfilesPage：方案列表、切换、新建、复制、改名、删除；页尾的「配置文件」一节在
+// config_file.slint。
 // 名称规则由 Core 的 profile_editor 判断（去掉首尾空白后 1～64 字，不区分大小写唯一），Rust 校验后把问题写进
 // name-error，页面据此置灰确定按钮并显示原因。最后一个方案不能删除。
 //
@@ -11,6 +12,7 @@
 import { Button, LineEdit } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { PageHeader, SectionHeader, SettingRow } from "components.slint";
+import { ConfigFileSection } from "config_file.slint";
 import { SettingsText } from "generated/l10n.slint";
 
 // 一个配置方案。
@@ -27,8 +29,6 @@ export struct ProfileRow {
 export global ProfilesModel {
     // 全部方案，按配置里的顺序。
     in property <[ProfileRow]> profiles;
-    // 配置文件的完整路径。
-    in property <string> config-path;
     // 正在编辑的方案 id；新建时是 "new"，不在编辑时为空串。
     in-out property <string> editing-id;
     // 编辑的种类："add"、"rename" 或 "clone"。
@@ -47,8 +47,6 @@ export global ProfilesModel {
     callback confirm-edit();
     // 确定删除。
     callback confirm-delete(string);
-    // 在资源管理器里显示配置文件。
-    callback reveal-config();
 
     // 开始编辑：记下种类与初始名称，再让 Rust 校验一次（初始名称可能已被占用，例如「副本」）。
     public function start-edit(mode: string, id: string, initial: string) {
@@ -262,19 +260,8 @@ export component ProfilesPage inherits VerticalLayout {
         }
     }
 
-    SectionHeader { text: SettingsText.config-file; }
-    // 配置文件的位置：路径可以选中复制；按钮打开资源管理器并选中这个文件。
-    SettingRow {
-        title: "config.json";
-        // 完整路径：%APPDATA% 下的 EVE-O Preview 文件夹。
-        description: ProfilesModel.config-path;
-        Button {
-            text: SettingsText.reveal-config;
-            clicked => {
-                ProfilesModel.reveal-config();
-            }
-        }
-    }
+    // 配置文件的编辑与位置，见 config_file.slint。
+    ConfigFileSection { }
     // 页底留白，滚到底时最后一张卡片不贴着窗口边。
     Rectangle { height: 24px; }
 }

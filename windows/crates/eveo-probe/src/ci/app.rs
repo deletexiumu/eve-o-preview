@@ -109,6 +109,7 @@ pub(super) fn check(app: &Path, clients: &[EveClient], out: &Path, report: &mut 
     if let Some(config) = read_json(&config_path) {
         super::combat_stats::check(app, &config, out, report);
         super::load_page::check(app, &config, out, report);
+        super::config_file::check(app, &config, out, report);
     }
 }
 

@@ -15,7 +15,6 @@ use std::process::ExitCode;
 use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
-use eveo_app_core::config_store::{ConfigWarning, JsonFileConfigStore, default_config};
 use eveo_app_core::game_log::GameLogTailer;
 use eveo_app_core::log;
 use eveo_app_core::paths::DataPaths;
@@ -24,9 +23,7 @@ use eveo_core::combat_log::CombatLogStatus;
 use eveo_core::geometry::ScreenInfo;
 use eveo_core::model::{AppLanguage, Pid, WindowId};
 use eveo_platform_win::discovery::{ClientFilter, candidate_windows};
-use eveo_platform_win::events::{
-    WindowEvent, WindowEventHooks, foreground_window, local_timestamp, window_pid,
-};
+use eveo_platform_win::events::{WindowEvent, WindowEventHooks, foreground_window, window_pid};
 use eveo_platform_win::hotkey::{HotkeyMessage, HotkeyWindow};
 use eveo_platform_win::process::current_process_elevated;
 use eveo_platform_win::recorder::HotkeyRecorder;
@@ -46,6 +43,7 @@ pub(crate) use thumbnail_input::{cursor_for, gesture_button};
 
 mod alerts;
 mod chat;
+mod config_file;
 mod diagnostics;
 mod environment;
 mod frame_cap;
@@ -75,8 +73,6 @@ const POLL_INTERVAL: Duration = Duration::from_millis(1000);
 const EVENT_POLL_SPACING: Duration = Duration::from_millis(150);
 /// 设置窗口的首选尺寸（逻辑像素），与 settings.slint 的 preferred-width、preferred-height 相同。
 const SETTINGS_SIZE: (f64, f64) = (1040.0, 760.0);
-/// 配置改动后延迟多久写盘，连续改动合并成一次（与 macOS 的 ConfigController 相同）。
-const SAVE_DELAY: Duration = Duration::from_millis(500);
 
 /// 送进应用的输入。
 enum Input {
@@ -104,6 +100,8 @@ enum Input {
     Record(String, String),
     /// 「配置方案」页的操作。
     Profiles(profiles::ProfilesInput),
+    /// 「配置文件」一节的操作。
+    ConfigFile(config_file::ConfigFileInput),
     /// 「通用」与「关于」页的操作。
     General(general::GeneralInput),
     /// 「帧率与负载」页的操作。
@@ -157,12 +155,8 @@ impl Runtime {
 struct App {
     /// 协调器。
     coordinator: Coordinator,
-    /// 配置文件。
-    store: JsonFileConfigStore,
-    /// 配置能否写盘：读配置失败（新版本的文件、读文件出错）时本次会话不写，避免覆盖用户的文件。
-    writable: bool,
-    /// 下次写盘的时刻。
-    save_at: Option<Instant>,
+    /// 配置文件：读写、外部改动与迁移。
+    config_file: config_file::ConfigFile,
     /// 单调时钟的起点，协调器的时间从这里算起。
     started: Instant,
     /// 协调器要求的唤醒时刻（单调时钟秒数）。
@@ -249,22 +243,7 @@ pub fn run() -> ExitCode {
     // 本次运行的会话编号：日志的会话头与 session.json 用同一个，上一次崩溃时靠它在日志里找到那次会话。
     let session_id = eveo_core::config::new_id();
     logging::start(&logs_dir, &session_id);
-    let store = JsonFileConfigStore::new(paths.config_file());
-    let (config, writable, first_run) = match store.load(&local_timestamp()) {
-        Ok(result) => {
-            result.warnings.iter().for_each(logging::config_warning);
-            let first_run = result.warnings.contains(&ConfigWarning::CreatedDefault);
-            (result.config, true, first_run)
-        }
-        // 新版本的配置或读文件失败：用默认配置运行，本次会话不写盘，避免覆盖用户的文件。
-        Err(error) => {
-            logging::LOG.error(format_args!(
-                "读配置失败，用默认配置运行，本次不写盘：{}",
-                log::redact(&error.to_string())
-            ));
-            (default_config(), false, false)
-        }
-    };
+    let (config_file, config, first_run) = config_file::ConfigFile::open(&paths);
     logging::apply_level(&config);
     // 上一次自动更新换上的 exe：确认或回滚。回滚时已经启动了旧版，本进程直接退出。
     let update_launch = match update_launch::start(&paths) {
@@ -294,10 +273,7 @@ pub fn run() -> ExitCode {
     let clipboard_owner = tray.hwnd();
     let app = App {
         coordinator: Coordinator::new(config, screens.clone()),
-        store,
-        writable,
-        // 第一次运行时把默认配置写下来，用户能在文件夹里找到它。
-        save_at: first_run.then_some(now),
+        config_file,
         started: now,
         wake_at: None,
         poll_at: now,
@@ -370,7 +346,7 @@ pub fn run() -> ExitCode {
         .take()
         .unwrap_or_else(|| logging::QuitTimer::start("主循环结束"));
     quit.mark("主循环返回");
-    quit.step("写配置", || app.flush());
+    quit.step("写配置", || app.config_file_quit());
     quit.step("核对限帧", || app.load_quit());
     app.chat_stop(&mut quit);
     quit.step("停止游戏日志", || app.stop_game_logs());
@@ -439,6 +415,7 @@ impl App {
             // 录制的结果不经回调，由定时器从录制器取（见 check_recording）。
             Input::Record(slot, text) => self.toggle_recording(&slot, text),
             Input::Profiles(input) => self.profiles_input(input, runtime),
+            Input::ConfigFile(input) => self.config_file_input(input, runtime),
             Input::General(input) => self.general_input(input, runtime),
             Input::Load(input) => self.load_input(input, runtime),
             Input::Overview(input) => self.overview_input(input, runtime),
@@ -492,10 +469,10 @@ impl App {
         self.show_privileges(window);
     }
 
-    /// 填「配置方案」页：方案列表来自整份配置，路径是配置文件的位置。
+    /// 填「配置方案」页：方案列表来自整份配置，「配置文件」一节另填。
     fn show_profiles(&self, window: &eveo_ui::SettingsWindow) {
-        let path = self.store.path().display().to_string();
-        eveo_ui::profiles::show_profiles(window, self.coordinator.config(), &path);
+        eveo_ui::profiles::show_profiles(window, self.coordinator.config());
+        self.show_config_file(window);
     }
 
     /// 填「切换与热键」页：热键规划的问题、注册失败项与录制状态一起交给绑定层。
@@ -565,9 +542,7 @@ impl App {
             // 配置变化：推迟写盘，连续改动（例如拖动后又改设置）只写一次。
             // 设置窗口开着时把新配置显示出来：改动可能来自拖动缩略图、托盘或热键，不只来自设置窗口。
             Effect::ConfigChanged(config) => {
-                if self.writable {
-                    self.save_at = Some(Instant::now() + SAVE_DELAY);
-                }
+                self.config_file.save_soon();
                 if let (Some(window), Some(profile)) = (&self.settings, config.active_profile()) {
                     bind::show_previews(window, profile);
                 }
@@ -662,10 +637,8 @@ impl App {
             self.wake_at = None;
             self.send(Event::Wake, runtime);
         }
-        // 延迟写盘到点：期间又有改动时 save_at 已被推后，这里只写最后一份。
-        if self.save_at.is_some_and(|at| now >= at) {
-            self.flush();
-        }
+        // 配置文件：外部改动、选好的文件夹与到点的延迟写盘。
+        self.config_file_tick(runtime);
     }
 
     /// 枚举一次窗口，顺带核对屏幕与前台（事件可能丢）。
@@ -715,16 +688,6 @@ impl App {
         if self.foreground != Some(owner) {
             self.foreground = Some(owner);
             self.send(Event::ForegroundChanged(owner), runtime);
-        }
-    }
-
-    /// 把配置写盘。失败时不重试：下一次改动会再写。
-    fn flush(&mut self) {
-        if self.save_at.take().is_some()
-            && self.writable
-            && let Err(error) = self.store.save(self.coordinator.config())
-        {
-            logging::LOG.error(format_args!("写配置失败：{}", log::redact(&error.to_string())));
         }
     }
 
@@ -833,6 +796,7 @@ impl App {
             );
             switching_page::connect(&window, runtime);
             profiles::connect(&window, runtime);
+            config_file::connect(&window, runtime);
             general::connect(&window, runtime);
             load_page::connect(&window, runtime);
             overview::connect(&window, runtime);

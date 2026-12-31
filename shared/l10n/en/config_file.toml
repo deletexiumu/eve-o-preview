@@ -1,0 +1,39 @@
+# config_file 域的文字（en）。键的用途见 ../keys/config_file.toml。
+
+[ConfigFileStrings]
+
+# 编辑。
+edit = "Edit"
+editHelp = "Opens in a text editor. Changes apply when you save; no restart needed."
+
+# 位置。
+moveToAppFolder = "Move to the app's folder"
+moveToAppFolderHelp = "Keeps the config next to the exe, so you can copy the whole folder to another PC. API keys are not included."
+moveButton = "Move"
+inAppFolder = "The config is already in the app's folder."
+appFolderNotWritable = "The app's folder is read-only. Move the app to another folder first."
+appFolderTemporary = "The app is running from a temporary folder. Extract the zip to a permanent folder first."
+chooseFolder = "Move to another folder"
+chooseFolderHelp = "For example a synced folder, to share one config between computers."
+chooseButton = "Choose Folder…"
+restoreDefault = "Back to the default location"
+restoreDefaultHelp = "Moves the current config back to the default folder."
+restoreButton = "Restore"
+
+# 已有配置。
+conflict = "{folder} already contains a config."
+useExisting = "Use That Config"
+overwrite = "Overwrite with Current Settings"
+
+# 提示。
+missingNotice = "Config file not found: {path}. Running with defaults; changes will not be saved. The file will be loaded when it appears."
+invalidNotice = "The config file has an error and was not loaded ({detail}). It will be loaded once you fix and save it."
+newerNotice = "The config file is version {found}; this build supports up to {supported}. It was not loaded and will not be overwritten."
+saveFailedNotice = "The config was not saved ({message}). Retrying shortly."
+
+# 结果。
+moved = "The config is now at {path}. The old file was left in place."
+switched = "Now using the config at {path}."
+brokenCopyKept = "The file with the error was kept as {path}."
+moveFailed = "Not moved: {message}"
+foreignFile = "the config.json in this folder does not belong to this app"
