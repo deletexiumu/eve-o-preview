@@ -305,7 +305,8 @@ public struct ConfigSession: Sendable {
                 throw .file(.ioFailure(.backup, path: copy.path, reason: error.localizedDescription))
             }
         }
-        do {
+        // 块里有 throw 语句，编译器不推断错误类型，要写明。
+        do throws(ConfigError) {
             let data = try JSONFileConfigStore.encode(config)
             try store.write(data)
             // 读回核对：有的网络盘写入「成功」却读不到，这时不能切换过去。
