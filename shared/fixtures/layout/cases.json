@@ -1062,7 +1062,7 @@
    ],
    "aspectRatio": null,
    "expected": [
-    192,
+    96,
     540
    ]
   },
@@ -1098,8 +1098,8 @@
    ],
    "aspectRatio": 4,
    "expected": [
-    432,
-    108
+    216,
+    54
    ]
   },
   {
@@ -1341,7 +1341,7 @@
      "x": 100,
      "y": 200,
      "width": 1000,
-     "height": 100
+     "height": 40
     }
    },
    "screens": [
@@ -1368,7 +1368,7 @@
      100,
      200,
      960,
-     108
+     54
     ],
     "isAutoPlaced": false
    }

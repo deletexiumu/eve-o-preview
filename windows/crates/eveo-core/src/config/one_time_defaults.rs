@@ -7,8 +7,9 @@
 
 //! 一次性补上的默认值。
 
+use crate::geometry::ScreenSize;
 use crate::hotkeys::HotkeySpec;
-use crate::model::{AppConfig, DEFAULT_TOGGLE_HIDE_ALL, Profile};
+use crate::model::{AppConfig, DEFAULT_TOGGLE_HIDE_ALL, Profile, ThumbnailSettings};
 
 /// 「全部隐藏」的默认热键（`DEFAULT_TOGGLE_HIDE_ALL`），macOS v1.2 新增。
 pub const TOGGLE_HIDE_ALL_HOTKEY: &str = "hotkeys.toggleHideAll.ctrlOptCmdH";
@@ -16,8 +17,31 @@ pub const TOGGLE_HIDE_ALL_HOTKEY: &str = "hotkeys.toggleHideAll.ctrlOptCmdH";
 /// 「高亮活动客户端」默认打开（`OverlaySettings::highlight_enabled`），macOS v1.2.1 新增。
 pub const HIGHLIGHT_ACTIVE_CLIENT: &str = "overlay.highlightEnabled.on";
 
+/// 缩略图的缩放下限从 192×108 降到 96×54（`ThumbnailSettings::minimum_size`），1.16.0 新增。
+/// 配置文件里总是写着下限，只改默认值对已有配置不起作用，所以要下调一次。
+pub const SMALLER_MINIMUM_SIZE: &str = "thumbnail.minimumSize.96x54";
+
+/// 1.16.0 之前的默认下限，只有下限仍是它的配置方案才下调。
+const PREVIOUS_MINIMUM_SIZE: ScreenSize = ScreenSize::new(192.0, 108.0);
+
 /// 全部的项，按加入的先后。以后新增的一次性默认值追加在末尾。
-pub const ALL: [&str; 2] = [TOGGLE_HIDE_ALL_HOTKEY, HIGHLIGHT_ACTIVE_CLIENT];
+pub const ALL: [&str; 3] = [
+    TOGGLE_HIDE_ALL_HOTKEY,
+    HIGHLIGHT_ACTIVE_CLIENT,
+    SMALLER_MINIMUM_SIZE,
+];
+
+/// Windows 版启动时要补的项。前两项在 Windows 版第一次发布时就已经是默认值，
+/// 现有配置里与它们不同的值都是用户自己改的，不能再补。
+const AT_STARTUP: [&str; 1] = [SMALLER_MINIMUM_SIZE];
+
+/// Windows 版启动时还没补过的项。
+pub fn pending_at_startup(applied: &[String]) -> Vec<&'static str> {
+    pending(applied)
+        .into_iter()
+        .filter(|id| AT_STARTUP.contains(id))
+        .collect()
+}
 
 /// 还没补过的项，保持 `ALL` 里的顺序。
 pub fn pending(applied: &[String]) -> Vec<&'static str> {
@@ -35,11 +59,19 @@ pub fn apply<S: AsRef<str>>(ids: &[S], config: &AppConfig) -> AppConfig {
                 TOGGLE_HIDE_ALL_HOTKEY => add_default_toggle_hide_all(profile),
                 // 每个配置方案都打开高亮；颜色与粗细保留用户原来的设置。
                 HIGHLIGHT_ACTIVE_CLIENT => profile.overlay.highlight_enabled = true,
+                SMALLER_MINIMUM_SIZE => lower_minimum_size(profile),
                 _ => {}
             }
         }
     }
     result
+}
+
+/// 下限还是旧默认值时换成新默认值；宽高有一个不同就说明用户改过，保持不动。已有缩略图的大小不变。
+fn lower_minimum_size(profile: &mut Profile) {
+    if profile.thumbnail.minimum_size == PREVIOUS_MINIMUM_SIZE {
+        profile.thumbnail.minimum_size = ThumbnailSettings::default().minimum_size;
+    }
 }
 
 /// 「全部隐藏」还没有任何热键、且默认组合没被这个方案的其他动作占用时，绑定默认热键。

@@ -17,8 +17,15 @@ public enum OneTimeDefaults {
     /// 旧版默认关闭，已有配置文件里写的是 false，所以要补开一次；之后用户关掉不会再被打开。
     public static let highlightActiveClient = "overlay.highlightEnabled.on"
 
+    /// 缩略图的缩放下限从 192×108 降到 96×54（`ThumbnailSettings.minimumSize`），v1.16.0 新增。
+    /// 配置文件里总是写着下限，只改默认值对已有配置不起作用，所以要下调一次。
+    public static let smallerMinimumSize = "thumbnail.minimumSize.96x54"
+
+    /// 1.16.0 之前的默认下限，只有下限仍是它的配置方案才下调。
+    static let previousMinimumSize = ScreenSize(width: 192, height: 108)
+
     /// 全部的项，按加入的先后。以后新增的一次性默认值追加在末尾。
-    public static let all: [String] = [toggleHideAllHotkey, highlightActiveClient]
+    public static let all: [String] = [toggleHideAllHotkey, highlightActiveClient, smallerMinimumSize]
 
     /// 还没补过的项，保持 `all` 里的顺序。
     public static func pending(applied: [String]) -> [String] {
@@ -34,11 +41,18 @@ public enum OneTimeDefaults {
                 case toggleHideAllHotkey: addDefaultToggleHideAll(to: &result.profiles[index])
                 // 每个配置方案都打开高亮；颜色与粗细保留用户原来的设置。
                 case highlightActiveClient: result.profiles[index].overlay.highlightEnabled = true
+                case smallerMinimumSize: lowerMinimumSize(of: &result.profiles[index])
                 default: break
                 }
             }
         }
         return result
+    }
+
+    /// 下限还是旧默认值时换成新默认值；宽高有一个不同就说明用户改过，保持不动。已有缩略图的大小不变。
+    private static func lowerMinimumSize(of profile: inout Profile) {
+        guard profile.thumbnail.minimumSize == previousMinimumSize else { return }
+        profile.thumbnail.minimumSize = ThumbnailSettings().minimumSize
     }
 
     /// 「全部隐藏」还没有任何热键、且 ⌃⌥⌘H 没被这个方案的其他动作占用时，绑定默认热键。

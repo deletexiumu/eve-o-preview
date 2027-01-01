@@ -311,7 +311,7 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
 }
 public struct ThumbnailSettings: Sendable, Equatable, Codable {
     public var defaultSize: ScreenSize      // 384×216
-    public var minimumSize: ScreenSize      // 192×108
+    public var minimumSize: ScreenSize      // 96×54（1.16.0 前是 192×108）
     public var maximumSize: ScreenSize      // 960×540
     public var opacity: Double              // 0.5，范围 0.2～1.0
     public var zoomEnabled: Bool            // false

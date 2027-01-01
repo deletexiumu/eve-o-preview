@@ -92,11 +92,11 @@ struct LayoutResolverEdgeCaseTests {
         #expect(result == ScreenRect(x: 0, y: 33, width: 2000, height: 1500))
     }
 
-    /// 宽高比无法与最小、最大尺寸同时满足时范围优先：比例 100 时宽封顶 960、高保底 108。
+    /// 宽高比无法与最小、最大尺寸同时满足时范围优先：比例 100 时宽封顶 960、高保底 54。
     @Test func clampSizeImpossibleRatio() {
         let size = LayoutResolver.clampSize(ScreenSize(width: 400, height: 400), settings: ThumbnailSettings(),
                                             aspectRatio: 100)
-        #expect(size == ScreenSize(width: 960, height: 108))
+        #expect(size == ScreenSize(width: 960, height: 54))
     }
 }
 

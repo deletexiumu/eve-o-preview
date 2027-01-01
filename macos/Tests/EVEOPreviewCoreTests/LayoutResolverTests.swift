@@ -26,10 +26,10 @@ struct LayoutResolverTests {
 
     /// 有记录且尺寸越界：夹到最小与最大尺寸之间。
     @Test func recordedSizeIsClamped() {
-        let layout = ThumbnailLayout(x: 100, y: 200, width: 1000, height: 100)
+        let layout = ThumbnailLayout(x: 100, y: 200, width: 1000, height: 40)
         let result = LayoutResolver.frame(for: pilotA, loginIndex: 0, profile: profile(["Pilot Alpha": layout]),
                                           screens: screens, occupied: [])
-        #expect(result.frame.size == ScreenSize(width: 960, height: 108))
+        #expect(result.frame.size == ScreenSize(width: 960, height: 54))
     }
 
     /// 无记录：从主屏可用区域左上角起，边距 16 点。
@@ -74,7 +74,7 @@ struct LayoutResolverTests {
     @Test func clampSizeWithoutRatio() {
         let settings = ThumbnailSettings()
         #expect(LayoutResolver.clampSize(ScreenSize(width: 10, height: 10000), settings: settings, aspectRatio: nil)
-            == ScreenSize(width: 192, height: 540))
+            == ScreenSize(width: 96, height: 540))
     }
 
     /// 尺寸夹取：带宽高比时按宽算高，高越界时按高的边界算宽。
@@ -85,7 +85,7 @@ struct LayoutResolverTests {
         #expect(LayoutResolver.clampSize(ScreenSize(width: 900, height: 100), settings: settings, aspectRatio: 1)
             == ScreenSize(width: 540, height: 540))
         #expect(LayoutResolver.clampSize(ScreenSize(width: 200, height: 100), settings: settings, aspectRatio: 4)
-            == ScreenSize(width: 432, height: 108))
+            == ScreenSize(width: 216, height: 54))
     }
 
     /// 屏幕外的记录被拉回最近屏幕的可用区域内，尺寸不变。

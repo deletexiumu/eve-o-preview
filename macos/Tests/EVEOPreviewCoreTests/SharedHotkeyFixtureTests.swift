@@ -190,6 +190,9 @@ struct SharedHotkeyFixtureTests {
                 if let color = expectation["highlightColor"] as? String {
                     #expect(profile.overlay.highlightColor == color, "\(at)")
                 }
+                if let size = expectation["minimumSize"] as? [Double], size.count == 2 {
+                    #expect(profile.thumbnail.minimumSize == ScreenSize(width: size[0], height: size[1]), "\(at)")
+                }
             }
         }
     }
