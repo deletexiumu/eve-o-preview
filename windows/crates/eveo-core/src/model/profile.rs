@@ -88,8 +88,9 @@ config_struct! {
         /// 没有尺寸记录的缩略图使用的尺寸，默认 384×216。新窗口优先沿用已调好的尺寸，
         /// 见 [`crate::layout::size_sync::new_window_size`]。
         req default_size: ScreenSize = ScreenSize::new(384.0, 216.0), "defaultSize";
-        /// 缩放下限，默认 192×108。
-        req minimum_size: ScreenSize = ScreenSize::new(192.0, 108.0), "minimumSize";
+        /// 缩放下限，默认 96×54（1.16.0 前是 192×108，已有配置由
+        /// [`crate::config::one_time_defaults`] 下调一次）。
+        req minimum_size: ScreenSize = ScreenSize::new(96.0, 54.0), "minimumSize";
         /// 缩放上限，默认 960×540。悬停放大后的尺寸不受它限制。
         req maximum_size: ScreenSize = ScreenSize::new(960.0, 540.0), "maximumSize";
         /// 未悬停时的不透明度，默认 0.5，范围 0.2～1.0；悬停时总是 1.0。

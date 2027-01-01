@@ -1353,7 +1353,8 @@
         "applied": [],
         "expect": [
           "hotkeys.toggleHideAll.ctrlOptCmdH",
-          "overlay.highlightEnabled.on"
+          "overlay.highlightEnabled.on",
+          "thumbnail.minimumSize.96x54"
         ]
       },
       {
@@ -1363,14 +1364,16 @@
           "x.y"
         ],
         "expect": [
-          "hotkeys.toggleHideAll.ctrlOptCmdH"
+          "hotkeys.toggleHideAll.ctrlOptCmdH",
+          "thumbnail.minimumSize.96x54"
         ]
       },
       {
         "name": "都补过",
         "applied": [
           "overlay.highlightEnabled.on",
-          "hotkeys.toggleHideAll.ctrlOptCmdH"
+          "hotkeys.toggleHideAll.ctrlOptCmdH",
+          "thumbnail.minimumSize.96x54"
         ],
         "expect": []
       }
@@ -1445,6 +1448,50 @@
           {
             "toggleHideAll": [],
             "highlightEnabled": true
+          }
+        ]
+      },
+      {
+        "name": "缩放下限还是旧默认值时下调；改过的不动",
+        "ids": [
+          "thumbnail.minimumSize.96x54"
+        ],
+        "profiles": [
+          {
+            "id": "p1",
+            "name": "1",
+            "thumbnail": {
+              "minimumSize": {
+                "width": 192,
+                "height": 108
+              }
+            }
+          },
+          {
+            "id": "p2",
+            "name": "2",
+            "thumbnail": {
+              "minimumSize": {
+                "width": 192,
+                "height": 120
+              }
+            }
+          }
+        ],
+        "expect": [
+          {
+            "toggleHideAll": [],
+            "minimumSize": [
+              96,
+              54
+            ]
+          },
+          {
+            "toggleHideAll": [],
+            "minimumSize": [
+              192,
+              120
+            ]
           }
         ]
       },

@@ -213,6 +213,14 @@ fn strings(value: &Value) -> Vec<String> {
     serde_json::from_value(value.clone()).expect("字符串数组")
 }
 
+/// Windows 版启动时只补 1.16.0 起新增的项：更早的两项从第一版起就是默认值，不能覆盖用户改过的。
+#[test]
+fn startup_defaults_skip_items_older_than_windows() {
+    let only = one_time_defaults::SMALLER_MINIMUM_SIZE;
+    assert_eq!(one_time_defaults::pending_at_startup(&[]), [only]);
+    assert!(one_time_defaults::pending_at_startup(&[only.to_owned()]).is_empty());
+}
+
 /// 一次性默认值：待补的项与补后的结果。
 #[test]
 fn one_time_defaults() {
@@ -244,6 +252,14 @@ fn one_time_defaults() {
             }
             if let Some(color) = want["highlightColor"].as_str() {
                 assert_eq!(profile.overlay.highlight_color, color, "{at}");
+            }
+            if let Some(size) = want["minimumSize"].as_array() {
+                let got = profile.thumbnail.minimum_size;
+                assert_eq!(
+                    [Some(got.width), Some(got.height)],
+                    [size[0].as_f64(), size[1].as_f64()],
+                    "{at}"
+                );
             }
         }
     }

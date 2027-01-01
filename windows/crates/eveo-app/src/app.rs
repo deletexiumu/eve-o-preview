@@ -243,7 +243,7 @@ pub fn run() -> ExitCode {
     // 本次运行的会话编号：日志的会话头与 session.json 用同一个，上一次崩溃时靠它在日志里找到那次会话。
     let session_id = eveo_core::config::new_id();
     logging::start(&logs_dir, &session_id);
-    let (config_file, config, first_run) = config_file::ConfigFile::open(&paths);
+    let (mut config_file, config, first_run) = config_file::ConfigFile::open(&paths);
     logging::apply_level(&config);
     // 上一次自动更新换上的 exe：确认或回滚。回滚时已经启动了旧版，本进程直接退出。
     let update_launch = match update_launch::start(&paths) {
@@ -254,6 +254,8 @@ pub fn run() -> ExitCode {
         }
     };
 
+    // 回滚到旧版的情形已经退出，这里才改配置。
+    let config = config_file.apply_one_time_defaults(config, &paths);
     general::repair_autostart();
     let screens = screens::screens();
     // 热键窗口与托盘窗口是应用能运行的前提；建不了（系统资源耗尽）时直接退出。

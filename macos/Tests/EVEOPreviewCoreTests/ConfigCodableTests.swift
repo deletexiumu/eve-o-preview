@@ -125,7 +125,7 @@ struct ConfigCodableTests {
     /// 默认值与 5.2 节的注释一致。
     @Test func documentedDefaults() {
         let t = ThumbnailSettings()
-        #expect(t.minimumSize == ScreenSize(width: 192, height: 108))
+        #expect(t.minimumSize == ScreenSize(width: 96, height: 54))
         #expect(t.maximumSize == ScreenSize(width: 960, height: 540))
         #expect(t.opacity == 0.5 && !t.zoomEnabled && t.zoomFactor == 2 && t.zoomAnchor == .nw)
         #expect(t.snapEnabled && !t.lockAspectRatio && !t.syncResize)

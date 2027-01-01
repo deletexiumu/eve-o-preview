@@ -107,8 +107,8 @@
                   "width": 960
                 },
                 "minimumSize": {
-                  "height": 108,
-                  "width": 192
+                  "height": 54,
+                  "width": 96
                 },
                 "opacity": 0.5,
                 "snapEnabled": true,

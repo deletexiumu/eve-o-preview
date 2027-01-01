@@ -132,7 +132,7 @@ public struct Profile: Sendable, Equatable, Codable, Identifiable {
 public struct ThumbnailSettings: Sendable, Equatable, Codable {
     /// 没有尺寸记录的缩略图使用的尺寸，默认 384×216。新窗口优先沿用已调好的尺寸，见 `Profile.newThumbnailSize(clients:)`。
     public var defaultSize: ScreenSize
-    /// 缩放下限，默认 192×108。
+    /// 缩放下限，默认 96×54（1.16.0 前是 192×108，已有配置由 `OneTimeDefaults` 下调一次）。
     public var minimumSize: ScreenSize
     /// 缩放上限，默认 960×540。悬停放大后的尺寸不受它限制。
     public var maximumSize: ScreenSize
@@ -153,7 +153,7 @@ public struct ThumbnailSettings: Sendable, Equatable, Codable {
 
     /// 用各字段建缩略图设置，默认值见各属性。
     public init(defaultSize: ScreenSize = ScreenSize(width: 384, height: 216),
-                minimumSize: ScreenSize = ScreenSize(width: 192, height: 108),
+                minimumSize: ScreenSize = ScreenSize(width: 96, height: 54),
                 maximumSize: ScreenSize = ScreenSize(width: 960, height: 540),
                 opacity: Double = 0.5, zoomEnabled: Bool = false, zoomFactor: Int = 2,
                 zoomAnchor: ZoomAnchor = .nw, snapEnabled: Bool = true, lockAspectRatio: Bool = false,

@@ -9,6 +9,7 @@
 // - chat.manualLocations（docs/macos/design-intel-translate.md 6.2 节）：角色名 → 手动设置的位置。
 //   角色登录后一直停在同一个星系时，聊天日志与游戏日志都没有线索，靠它在重启后恢复位置。
 // - diagnostics（v1.1 设计 3.3、6.3 节）：待报告的崩溃 pendingCrash 与用户选过「不报告」的会话编号（最多 20 个）。
+// - appliedDefaults：已经补到配置里的一次性默认值（eveo_core::config::one_time_defaults 的 id）。
 // - updates：自动更新的记录（update/state.rs），替换 exe 后等待确认的记录与最近一次安装的结果。
 //
 // 读取的规则与 macOS 相同：文件不存在、不是合法 JSON、顶层不是对象或 stateVersion 不是 1 时用默认状态，不报错、
@@ -42,6 +43,8 @@ const MANUAL_KEY: &str = "manualLocations";
 const DIAGNOSTICS_KEY: &str = "diagnostics";
 /// 更新记录所在的键，与 macOS 相同。
 const UPDATES_KEY: &str = "updates";
+/// 补过的一次性默认值所在的键，与 macOS 相同。
+const APPLIED_DEFAULTS_KEY: &str = "appliedDefaults";
 /// 最多记住几个「不报告」的会话编号。
 pub const MAX_DISMISSED_SESSIONS: usize = 20;
 
@@ -154,6 +157,8 @@ pub struct AppState {
     pub diagnostics: DiagnosticsState,
     /// 更新记录。
     pub updates: UpdateState,
+    /// 已经补到配置里的一次性默认值的 id，按补上的先后。
+    pub applied_defaults: Vec<String>,
     /// 顶层不认识的键（更新、诊断等），写回时原样保留。
     other: Map<String, Value>,
     /// chat 里不认识的键，同样原样保留。
@@ -184,10 +189,16 @@ impl AppState {
             .unwrap_or_default();
         let diagnostics = DiagnosticsState::decode(root.remove(DIAGNOSTICS_KEY));
         let updates = UpdateState::decode(root.remove(UPDATES_KEY));
+        // 缺这个键（旧版写的文件）或内容不对时按一项都没补过。
+        let applied_defaults = root
+            .remove(APPLIED_DEFAULTS_KEY)
+            .and_then(|value| serde_json::from_value(value).ok())
+            .unwrap_or_default();
         Self {
             manual_locations,
             diagnostics,
             updates,
+            applied_defaults,
             other: root,
             chat_other,
         }
@@ -204,6 +215,10 @@ impl AppState {
         root.insert(CHAT_KEY.to_owned(), Value::Object(chat));
         root.insert(DIAGNOSTICS_KEY.to_owned(), self.diagnostics.encode());
         root.insert(UPDATES_KEY.to_owned(), self.updates.encode());
+        root.insert(
+            APPLIED_DEFAULTS_KEY.to_owned(),
+            Value::from(self.applied_defaults.clone()),
+        );
         root.insert(VERSION_KEY.to_owned(), Value::from(STATE_VERSION));
         let mut bytes = serde_json::to_vec_pretty(&Value::Object(root)).unwrap_or_default();
         bytes.push(b'\n');
@@ -271,6 +286,17 @@ impl StateStore {
         self.save()
     }
 
+    /// 记下刚补过的一次性默认值并写盘；没有新的时不写。
+    pub fn add_applied_defaults(&mut self, ids: &[&str]) -> io::Result<()> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        self.state
+            .applied_defaults
+            .extend(ids.iter().map(|id| (*id).to_owned()));
+        self.save()
+    }
+
     /// 整份写盘（原子写入）。
     pub fn save(&self) -> io::Result<()> {
         crate::atomic_file::write_atomic(&self.path, &self.state.encode(), "state")
@@ -305,6 +331,7 @@ mod tests {
         assert_eq!(state.manual_locations.get("Pilot A"), Some(&manual(30_000_142)));
         let again: Value = serde_json::from_slice(&state.encode()).unwrap();
         assert_eq!(again["updates"]["etag"], "x");
+        assert_eq!(state.applied_defaults, ["a"]);
         assert_eq!(again["appliedDefaults"][0], "a");
         assert_eq!(again["chat"]["future"], 1);
         assert_eq!(
@@ -376,6 +403,12 @@ mod tests {
         fs::remove_file(&path).unwrap();
         store.set_manual_locations(table).unwrap();
         assert!(!path.exists());
+        // 补过的一次性默认值：空列表不写；记下后读回相同，再记时接在后面。
+        store.add_applied_defaults(&[]).unwrap();
+        assert!(!path.exists());
+        store.add_applied_defaults(&["a"]).unwrap();
+        store.add_applied_defaults(&["b"]).unwrap();
+        assert_eq!(StateStore::load(&path).state().applied_defaults, ["a", "b"]);
         let _ = fs::remove_dir_all(&dir);
     }
 }

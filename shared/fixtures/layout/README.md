@@ -9,7 +9,7 @@
 | `snapResize` | 上面这些，加 `movingEdges`（`left`、`right`、`top`、`bottom`）、`minimum`、`maximum`、`aspectRatio`（宽 ÷ 高，可为 `null`） | 同上 |
 | `resizeEdges` | `point`、`rect`、`margin` | 边的名字列表 |
 | `edgeGrip` | `point`、`rect`（边缘带 6、角区 14） | 边的名字列表 |
-| `clampSize` | `size`、`aspectRatio`，缩略图设置取默认值（最小 192×108，最大 960×540） | 尺寸 |
+| `clampSize` | `size`、`aspectRatio`，缩略图设置取默认值（最小 96×54，最大 960×540） | 尺寸 |
 | `clampToScreens` | `rect`、`screens`、`minimumVisible` | 矩形 |
 | `resolveFrame` | `identity`（`kind` 是 `character`、`login` 或 `unknown`）、`loginIndex`、`layouts`（同配置文件里的写法）、`screens`、`occupied`，其余设置取默认值 | `frame`、`isAutoPlaced` |
 | `zoom` | `base`、`factor`、`anchor`（同配置里的 zoomAnchor） | 矩形 |

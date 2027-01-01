@@ -12,7 +12,7 @@ Windows 把 `opt` 读成 `alt`、`cmd` 读成 `win`，规范写法是 `ctrl+alt+
 | `parse` | `input`：一条热键字符串 | 规范写法；解析失败为 `null`。规范写法要能解析回自己 |
 | `plan` | `profile`：配置方案（同配置文件里的写法，缺的键取默认值） | `bindings` 与 `issues`，见下 |
 | `mouseMatcher` | `steps`：按顺序执行的步骤，见下 | 每步自带期望 |
-| `oneTimeDefaults` | `pending`：`applied` → 待补的项；`apply`：`ids` 与 `profiles` → 每个配置方案补后的 `toggleHideAll`（以及给出时的 `highlightEnabled`、`highlightColor`） | 见左 |
+| `oneTimeDefaults` | `pending`：`applied` → 待补的项；`apply`：`ids` 与 `profiles` → 每个配置方案补后的 `toggleHideAll`（以及给出时的 `highlightEnabled`、`highlightColor`、`minimumSize`（`[宽, 高]`）） | 见左 |
 
 `plan` 的结果：
 

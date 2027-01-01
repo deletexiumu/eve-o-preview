@@ -21,6 +21,8 @@ use eveo_app_core::config_store::{ConfigWarning, FileOperation, StoreError};
 use eveo_app_core::config_watch::ConfigWatcher;
 use eveo_app_core::log::{self, Logger};
 use eveo_app_core::paths::DataPaths;
+use eveo_app_core::state_store::StateStore;
+use eveo_core::config::one_time_defaults;
 use eveo_core::model::AppConfig;
 use eveo_l10n::ConfigFileOperation;
 use eveo_platform_win::events::local_timestamp;
@@ -122,6 +124,31 @@ impl ConfigFile {
             app_folder_problem: OnceCell::new(),
         };
         (file, config, first_run)
+    }
+
+    /// 把还没补过的一次性默认值补进刚读入的配置，补过的项记进 state.json，对应 macOS 的 `applyOneTimeDefaults`。
+    ///
+    /// 没有读到配置时什么也不做，也不记下：等能读到配置的那次启动再补。
+    /// 要在 `App` 读 state.json 之前调用，两份状态不会互相覆盖。
+    pub(super) fn apply_one_time_defaults(&mut self, config: AppConfig, paths: &DataPaths) -> AppConfig {
+        if !self.session.is_loaded() {
+            return config;
+        }
+        let mut store = StateStore::load(paths.state_file());
+        let pending = one_time_defaults::pending_at_startup(&store.state().applied_defaults);
+        if pending.is_empty() {
+            return config;
+        }
+        let updated = one_time_defaults::apply(&pending, &config);
+        if updated != config {
+            self.save_soon();
+        }
+        // 记不下来时下次启动会再补一次，只影响又手动改回旧默认值的人。
+        if let Err(error) = store.add_applied_defaults(&pending) {
+            LOG.error(format_args!("写 state.json 失败：{:?}", error.kind()));
+        }
+        LOG.info(format_args!("已补上一次性默认值：{}", pending.join(", ")));
+        updated
     }
 
     /// 配置变了：推迟写盘，连续改动只写一次。没有要写的（例如刚读入外部改动）时，到点后什么也不做。
